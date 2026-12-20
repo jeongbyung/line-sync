@@ -1,0 +1,33 @@
+{
+  "data": "MoRoOp v1.1.0 (KTH, CC BY 4.0) — kit supply jobs",
+  "rows_used": 1027,
+  "cap_sec_p99": 2719.8,
+  "validation": "교대 단위 9-fold (GroupKFold)",
+  "target": "요청→완료 리드타임(초)",
+  "features": [
+    "hour",
+    "queue_len",
+    "payload_qty"
+  ],
+  "lead_median_sec": 171.0,
+  "exec_median_sec": 162.4,
+  "mae_baseline_sec": 119.3,
+  "mae_model_sec": 80.8,
+  "mae_improvement_pct": 32.3,
+  "late_rate": 0.182,
+  "late_recall_baseline": 0.0,
+  "late_recall_model": 0.85,
+  "late_f1_baseline": 0.0,
+  "late_f1_model": 0.832,
+  "late_rate_by_queue": {
+    "0": 0.029,
+    "1": 0.6,
+    "2": 1.0,
+    "3": 1.0
+  },
+  "feature_importance": {
+    "hour": 0.373,
+    "queue_len": 0.56,
+    "payload_qty": 0.067
+  }
+}

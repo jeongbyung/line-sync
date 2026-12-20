@@ -1,0 +1,314 @@
+[
+ {
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+   "username": "jeonghun",
+   "first_name": "김정훈",
+   "password": "pbkdf2_sha256$1000000$cellsyncdemo$gF/LtZoQQE400LvtCEnaqx+pRLT7+7654ESaEs7jCOs=",
+   "is_active": true,
+   "date_joined": "2026-12-10T00:00:00Z"
+  }
+ },
+ {
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+   "username": "byeonggwan",
+   "first_name": "김병관",
+   "password": "pbkdf2_sha256$1000000$cellsyncdemo$gF/LtZoQQE400LvtCEnaqx+pRLT7+7654ESaEs7jCOs=",
+   "is_active": true,
+   "date_joined": "2026-12-10T00:00:00Z"
+  }
+ },
+ {
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+   "username": "night_lead",
+   "first_name": "야간 조장(예시)",
+   "password": "pbkdf2_sha256$1000000$cellsyncdemo$gF/LtZoQQE400LvtCEnaqx+pRLT7+7654ESaEs7jCOs=",
+   "is_active": true,
+   "date_joined": "2026-12-10T00:00:00Z"
+  }
+ },
+ {
+  "model": "auth.user",
+  "pk": 4,
+  "fields": {
+   "username": "quality01",
+   "first_name": "품질 담당(예시)",
+   "password": "pbkdf2_sha256$1000000$cellsyncdemo$gF/LtZoQQE400LvtCEnaqx+pRLT7+7654ESaEs7jCOs=",
+   "is_active": true,
+   "date_joined": "2026-12-10T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handover",
+  "pk": 1,
+  "fields": {
+   "author": 2,
+   "shift": "DAY",
+   "title": "12/15 주간 → 야간 인계",
+   "memo": "AMR-2 배터리 잔량 낮음, 야간 시작 전 충전 확인 바랍니다.",
+   "ai_report": null,
+   "ai_meta": {},
+   "likes": [
+    1,
+    3
+   ],
+   "created_at": "2026-12-15T08:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handover",
+  "pk": 2,
+  "fields": {
+   "author": 3,
+   "shift": "NIGHT",
+   "title": "12/16 야간 → 주간 인계",
+   "memo": "교차로 대기 시간이 평소보다 길었습니다. 2대 동시 운반 시 AMR-1 우선 통과로 조정했습니다.",
+   "ai_report": null,
+   "ai_meta": {},
+   "likes": [
+    1,
+    2,
+    4
+   ],
+   "created_at": "2026-12-15T22:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handover",
+  "pk": 3,
+  "fields": {
+   "author": 1,
+   "shift": "DAY",
+   "title": "12/16 주간 → 야간 인계",
+   "memo": "B차종 도어 모듈 로트 교체 시점입니다. L016 잔량 2개 남았습니다.",
+   "ai_report": null,
+   "ai_meta": {},
+   "likes": [
+    2
+   ],
+   "created_at": "2026-12-16T08:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handover",
+  "pk": 4,
+  "fields": {
+   "author": 4,
+   "shift": "DAY",
+   "title": "체결 재검토 2건 공유",
+   "memo": "접촉면 파손 유형과 비슷한 파형이 2건 나왔습니다. 지그 접촉면 점검 요청합니다.",
+   "ai_report": null,
+   "ai_meta": {},
+   "likes": [
+    1,
+    2,
+    3
+   ],
+   "created_at": "2026-12-16T10:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handover",
+  "pk": 5,
+  "fields": {
+   "author": 2,
+   "shift": "NIGHT",
+   "title": "12/17 야간 → 주간 인계",
+   "memo": "컨베이어 투입 센서 감지 지연 1회. 재시작 후 정상입니다.",
+   "ai_report": null,
+   "ai_meta": {},
+   "likes": [
+    1
+   ],
+   "created_at": "2026-12-16T22:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handover",
+  "pk": 6,
+  "fields": {
+   "author": 1,
+   "shift": "DAY",
+   "title": "12/18 주간 → 야간 인계",
+   "memo": "공급 지연 위험 상위 건은 모두 처리했습니다. 대기열 2건 이상이면 우선순위 조정 필요합니다.",
+   "ai_report": null,
+   "ai_meta": {},
+   "likes": [
+    2,
+    3,
+    4
+   ],
+   "created_at": "2026-12-17T08:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 1,
+  "fields": {
+   "handover": 1,
+   "author": 1,
+   "content": "확인했습니다. 충전 스테이션 상태 같이 볼게요.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 2,
+  "fields": {
+   "handover": 1,
+   "author": 3,
+   "content": "야간 시작 전 충전 완료했습니다.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 3,
+  "fields": {
+   "handover": 2,
+   "author": 2,
+   "content": "우선 통과 조정 좋네요. 내일 SimPy 실험 조건에도 반영하겠습니다.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 4,
+  "fields": {
+   "handover": 3,
+   "author": 4,
+   "content": "L017 입고 확인했습니다.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 5,
+  "fields": {
+   "handover": 4,
+   "author": 1,
+   "content": "재검토 사유에 지그 점검 결과 남겨 주세요.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 6,
+  "fields": {
+   "handover": 4,
+   "author": 2,
+   "content": "접촉면 점검했고 이상 없었습니다. 나사 로트 확인 중입니다.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 7,
+  "fields": {
+   "handover": 5,
+   "author": 3,
+   "content": "센서 위치 재조정했습니다.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.handovercomment",
+  "pk": 8,
+  "fields": {
+   "handover": 6,
+   "author": 4,
+   "content": "확인했습니다.",
+   "created_at": "2026-12-18T09:00:00Z"
+  }
+ },
+ {
+  "model": "cell.follow",
+  "pk": 1,
+  "fields": {
+   "follower": 1,
+   "following": 2,
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.follow",
+  "pk": 2,
+  "fields": {
+   "follower": 2,
+   "following": 1,
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.follow",
+  "pk": 3,
+  "fields": {
+   "follower": 1,
+   "following": 4,
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.follow",
+  "pk": 4,
+  "fields": {
+   "follower": 3,
+   "following": 1,
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.follow",
+  "pk": 5,
+  "fields": {
+   "follower": 4,
+   "following": 2,
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.interest",
+  "pk": 1,
+  "fields": {
+   "user": 1,
+   "kind": "part",
+   "value": "DM-B01",
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.interest",
+  "pk": 2,
+  "fields": {
+   "user": 1,
+   "kind": "defect",
+   "value": "202_broken-contact-surface",
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.interest",
+  "pk": 3,
+  "fields": {
+   "user": 2,
+   "kind": "part",
+   "value": "DM-A01",
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ },
+ {
+  "model": "cell.interest",
+  "pk": 4,
+  "fields": {
+   "user": 4,
+   "kind": "defect",
+   "value": "205_different-material",
+   "created_at": "2026-12-12T00:00:00Z"
+  }
+ }
+]

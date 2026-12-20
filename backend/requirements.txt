@@ -1,0 +1,10 @@
+Django==5.2.20
+django-cors-headers==4.9.0
+djangorestframework==3.18.3
+joblib==1.6.0
+numpy==2.4.6
+pandas==3.1.2
+pyarrow==26.0.1
+python-dotenv==1.2.4
+requests==2.34.2
+scikit-learn==1.9.1

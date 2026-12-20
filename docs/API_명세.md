@@ -1,0 +1,79 @@
+# CellSync API 명세
+
+- 기본 주소: `/api/`
+- 인증: `Authorization: Token <token>` (회원가입·로그인 제외 전부 필요). 토큰이 없으면 401.
+- 목록 API는 `?page=N`으로 50건씩 나눠 받습니다. 응답: `{count, page, pages, results}`
+- 오류 응답: `{"detail": "..."}` — 400 잘못된 입력, 403 권한 없음, 404 없음, 409 현재 상태에서 불가, 503 외부 키·자료 없음
+
+## 계정
+
+| 메서드 | 주소 | 설명 | 응답 |
+| --- | --- | --- | --- |
+| POST | `/accounts/signup/` | 회원가입 `{username, password, first_name}` | 201 `{token, user}` |
+| POST | `/accounts/login/` | 로그인 | 200 `{token, user}` |
+| POST | `/accounts/logout/` | 토큰 삭제 | 204 |
+| GET | `/accounts/me/` | 내 정보 | 200 |
+| GET | `/users/<username>/` | 프로필: 작성 글, 팔로워·팔로잉 수, 관심 항목 | 200 |
+| POST / DELETE | `/users/<username>/followers/` | 팔로우 / 취소 | 201 / 204, 자기 자신은 400 |
+
+## 교대 현황 · 추천
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/dashboard/` | KPI, AMR 상태, 개인화된 '먼저 확인할 작업', 실데이터 건수 |
+| GET | `/recommendations/` | 공급 지연 위험 + 체결 재검토를 한 점수로 합친 추천 (내 관심 항목 +1.0) |
+| GET | `/recommendations/supply-risk/` | 납기 여유가 작은 공급 요청 순 |
+| GET | `/recommendations/fastening-review/` | 기준 곡선 편차가 큰 체결 순, DTW 최근접 불량 유형 포함 |
+| GET / POST | `/me/interests/` | 내 관심 항목 목록 / 추가 `{kind: "part" \| "defect", value}` |
+| DELETE | `/me/interests/<id>/` | 관심 항목 삭제 (204) |
+
+## AMR 공급
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/supply-tasks/` | 공급 요청 목록 (납기 여유 순, 위험도 포함) |
+| POST | `/supply-tasks/` | 작업지시에서 공급 요청 자동 생성. 새로 만들면 201, 없으면 200 |
+| GET | `/supply-tasks/<id>/` | 상세 + 이벤트 타임라인 |
+| PATCH | `/supply-tasks/<id>/` | `{priority_boost}` 변경. 대기 상태가 아니면 409 |
+| GET | `/supply-tasks/<id>/events/` | 이벤트 목록 |
+| POST | `/supply-tasks/<id>/events/` | 이벤트 기록 `{event_type, amr_id, source, payload}`. `event_type`이 없으면 MOCK 다음 단계 진행 (더 없으면 409) |
+| POST | `/dispatches/` | 빈 AMR에 가장 급한 요청 1건 배차. 빈 AMR·대기 요청이 없으면 409 |
+
+## 작업지시 · 추적
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/work-orders/` | 작업지시 목록 |
+| GET | `/work-orders/<code>/` | 상세: 공급·체결·이벤트·조치 메모 |
+| POST | `/work-orders/<code>/events/` | `AT_STATION`, `FASTENED` 이벤트 (Isaac Sim 연동) |
+| GET / POST | `/work-orders/<code>/notes/` | 조치 메모 |
+| GET | `/work-orders/<code>/similar-fastenings/` | 기준 곡선 비교 + DTW 유사 과거 불량 3건. 자료가 없으면 503 |
+| GET | `/trace/?q=<차량번호 또는 로트번호>` | 차량 → 로트, 로트 → 차량 추적. 빈 검색어 400, 없으면 404 |
+
+## 실데이터
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/kit-jobs/?shift=&late=&min_queue=` | MoRoOp 키트 공급 job 1,038건 |
+| GET | `/kit-jobs/summary/` | 교대별·대기열별 지연율, 모델 검증 지표 |
+| GET | `/screw-runs/?defect_class=&condition=&flagged=` | PyScrew 체결 기록 5,000건 |
+| GET | `/screw-runs/<id>/` | 체결 상세 + 기준 곡선 비교 + 유사 불량 |
+| GET | `/defect-classes/` | 불량 유형 25종의 곡선 재검토율 vs 체결기 NOK율 |
+
+## 외부 API
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/videos/?q=` 또는 `?defect_class=` | YouTube Data API v3 검색 결과 (10분 캐시). 키가 없으면 503, 호출 실패 502 |
+
+## 교대 인계 커뮤니티
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/handovers/?author=&following=true` | 글 목록 (작성자별, 팔로우한 사람만) |
+| POST | `/handovers/` | 글 작성 (201) |
+| GET / PATCH / DELETE | `/handovers/<id>/` | 상세 / 수정 / 삭제. 작성자가 아니면 403 |
+| GET / POST | `/handovers/<id>/comments/` | 댓글 목록 / 작성 |
+| DELETE | `/handovers/<id>/comments/<comment_id>/` | 댓글 삭제 (작성자만) |
+| POST / DELETE | `/handovers/<id>/likes/` | 좋아요 / 취소 |
+| POST | `/ai-reports/` | GMS AI 인계 리포트 생성. 실패 시 규칙 기반 리포트 |
