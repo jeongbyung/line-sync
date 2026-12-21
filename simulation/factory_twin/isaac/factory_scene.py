@@ -83,7 +83,7 @@ def _disable_collisions(prim) -> None:
 
 
 def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, start_nodes: list[str],
-                        lite: bool = True, style: str = "warehouse", roof: bool = True):
+                        lite: bool = True, style: str = "warehouse", roof: bool = True, amr_physics: bool = False):
     """lite=True: 장식용 조립 로봇은 그리퍼 없이, 컨베이어는 충돌체 없이 (물리 부하 절감)."""
     from isaacsim.core.prims import SingleArticulation
     from pxr import Gf, UsdLux
@@ -102,7 +102,28 @@ def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, sta
         X0, X1, Y0, Y1 = build_shell(b, X0, X1, Y0 - 2, Y1 + 4, roof=roof)
     else:
         _open_hall(b, world, X0, X1, Y0, Y1)
-    return _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style)
+    out = _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style, amr_physics)
+    if lite:   # 배경 소품(건물·랙 상자·팔레트 등)은 물리에서 뺀다: AMR은 바닥(GroundPlane)만 있으면 된다
+        out["static_counts"] = _strip_physics(world.stage, ["/World/Building", "/World/Floor", "/World/FG",
+                                                            "/World/WHA", "/World/WHB", "/World/WHC"])
+    return out
+
+
+def _strip_physics(stage, roots) -> dict:
+    from pxr import Usd, UsdPhysics
+    n_col = n_rb = 0
+    for r in roots:
+        prim = stage.GetPrimAtPath(r)
+        if not prim.IsValid():
+            continue
+        for p in Usd.PrimRange(prim):
+            if p.HasAPI(UsdPhysics.CollisionAPI):
+                UsdPhysics.CollisionAPI(p).GetCollisionEnabledAttr().Set(False)
+                n_col += 1
+            if p.HasAPI(UsdPhysics.RigidBodyAPI):
+                UsdPhysics.RigidBodyAPI(p).GetRigidBodyEnabledAttr().Set(False)
+                n_rb += 1
+    return {"collisions_off": n_col, "rigidbodies_off": n_rb}
 
 
 def _open_hall(b, world, X0, X1, Y0, Y1):
@@ -144,7 +165,7 @@ def _open_hall(b, world, X0, X1, Y0, Y1):
         px += 12
 
 
-def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style):
+def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style, amr_physics=False):
     from isaacsim.core.prims import SingleArticulation
 
     # ---------- 차선 (일방통행 경계선 + 화살표) ----------
@@ -270,8 +291,12 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
         nxt = N[next(iter(layout.adj[sn]))]
         yaw = math.atan2(nxt.y - s.y, nxt.x - s.x)
         path = f"/World/AMR{i + 1:02d}"
-        b.ref("/Isaac/Robots/Idealworks/iwhub/iw_hub.usd", path, (s.x, s.y, 0.0), yaw=yaw)
-        arts.append(world.scene.add(SingleArticulation(path, name=f"amr{i + 1:02d}")))
+        if amr_physics:      # 바퀴 물리로 주행 (정밀하지만 무겁고, 30Hz에선 흔들림)
+            b.ref("/Isaac/Robots/Idealworks/iwhub/iw_hub.usd", path, (s.x, s.y, 0.0), yaw=yaw)
+            arts.append(world.scene.add(SingleArticulation(path, name=f"amr{i + 1:02d}")))
+        else:                # 운동학 주행 (물리 없는 시각 모델)
+            b.ref("/Isaac/Robots/Idealworks/iwhub/iw_hub_static.usd", path, (s.x, s.y, 0.0), yaw=yaw)
+            arts.append(b._xf(path))
         cp = {}
         for kind, usd in carry_usd.items():
             p = f"/World/Carry/c{i + 1:02d}_{kind}"

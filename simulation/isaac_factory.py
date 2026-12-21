@@ -20,11 +20,17 @@ ap.add_argument("--snap-every", type=float, default=0.0)
 ap.add_argument("--no-forklift", action="store_true")
 ap.add_argument("--seed", type=int, default=1)
 ap.add_argument("--debug-at", type=float, default=0.0)
-ap.add_argument("--physics-hz", type=int, default=30)
+ap.add_argument("--physics-hz", type=int, default=60)
 ap.add_argument("--full-arms", action="store_true", help="장식용 조립 로봇에도 그리퍼를 단다 (무거움)")
 ap.add_argument("--style", choices=["warehouse", "open"], default="warehouse", help="warehouse: 지붕·조명 있는 창고 건물")
 ap.add_argument("--no-roof", action="store_true", help="천장을 빼고 위에서 내려다보기")
 ap.add_argument("--view", choices=["inside", "overview", "cell"], default="inside")
+ap.add_argument("--trace", action="store_true", help="주행 중인 AMR의 자세·속도를 매 스텝 기록")
+ap.add_argument("--db", default="", help="이벤트를 저장할 SQLite 파일 (기본: 메모리)")
+ap.add_argument("--no-tune", action="store_true")
+ap.add_argument("--amr-physics", action="store_true", help="AMR를 바퀴 물리로 주행 (기본: 차동구동 운동학)")
+ap.add_argument("--amr-iters", type=int, default=8)
+ap.add_argument("--arm-iters", type=int, default=4)
 args = ap.parse_args()
 
 from isaacsim import SimulationApp
@@ -59,16 +65,37 @@ starts = start_nodes(layout, args.amr)
 world = World(stage_units_in_meters=1.0, physics_dt=1 / args.physics_hz, rendering_dt=1 / args.physics_hz)
 t_build = time.time()
 scene = build_factory_scene(world, layout, args.amr, get_assets_root_path(), starts, lite=not args.full_arms,
-                            style=args.style, roof=not args.no_roof)
+                            style=args.style, roof=not args.no_roof, amr_physics=args.amr_physics)
 world.reset()
-print(f"[scene] {scene['prims']} prims, built in {time.time() - t_build:.1f}s", flush=True)
+print(f"[scene] {scene['prims']} prims, built in {time.time() - t_build:.1f}s, static={scene.get('static_counts')}",
+      flush=True)
+
+# 물리 부하 절감: 관절 반복 계산 횟수 낮추고 자기 충돌 끔 (관절 강성은 그대로)
+def tune(art, pos_iters, vel_iters=1):
+    try:
+        art.set_solver_position_iteration_count(pos_iters)
+        art.set_solver_velocity_iteration_count(vel_iters)
+        art.set_enabled_self_collisions(False)
+    except Exception as ex:
+        print("[warn] tune failed", art.name, ex, flush=True)
+
+
+if not args.no_tune:
+    for art in scene["arts"]:
+        if hasattr(art, "dof_names"):
+            tune(art, args.amr_iters)
+    for arms in scene["cell_arms"].values():
+        for arm in arms:
+            tune(arm, args.arm_iters)
+    print(f"[tune] amr_iters={args.amr_iters} arm_iters={args.arm_iters} "
+          f"default_was={scene['arts'][0].get_solver_position_iteration_count() if False else 'n/a'}", flush=True)
 
 robots = [IsaacAMR(f"AMR{i + 1:02d}", layout, n, art) for i, (n, art) in enumerate(zip(starts, scene["arts"]))]
 for r in robots:
     r.sense()
 stations = [Station(sid, sid, transfer_sec=v.get("transfer_sec", 12.0)) for sid, v in layout.stations.items()]
 bus = EventBus()
-log = EventLog(str(OUT / "factory_events.sqlite"), run_id=f"isaac-factory-n{args.amr}-{int(time.time())}")
+log = EventLog(args.db or ":memory:", run_id=f"isaac-factory-n{args.amr}-{int(time.time())}")
 bus.subscribe(log)
 QUIET = {"TASK_CREATED", "LOADED", "PICKUP_ARRIVED", "AMR_ARRIVED"}
 bus.subscribe(lambda e: None if e["type"] in QUIET else print(
@@ -146,6 +173,7 @@ def animate_arms(now):
 dt = 1 / args.physics_hz
 k_step = 0
 carry_shown = [None] * len(robots)
+trace = []
 bad_pose = {}
 from collections import defaultdict
 prof = defaultdict(float)
@@ -170,6 +198,12 @@ while app.is_running():
     _t3 = time.perf_counter(); prof["fork"] += _t3 - _t2
     for r in robots:
         r.control(dt)
+    if args.trace and orch.now > 20:
+        for r in robots:
+            if r.target is not None:
+                z = float(r.art.get_world_pose()[0][2]) if not r.kinematic else 0.0
+                trace.append((round(orch.now, 3), r.id, round(r.position()[0], 3), round(r.position()[1], 3),
+                              round(r.heading(), 4), round(r._v, 3), r.safety, r.next_target is not None, round(z, 4)))
     _t4 = time.perf_counter(); prof["control"] += _t4 - _t3
     if k_step % 6 == 0:
         animate_arms(orch.now)
@@ -226,6 +260,8 @@ while app.is_running():
               flush=True)
         next_status += 30.0
 
+if args.trace:
+    json.dump(trace, open(OUT / "trace.json", "w"))
 log.commit()
 done = [t for t in orch.tasks if t.state == TaskState.DONE]
 report = {"sim_sec": round(orch.now, 1), "wall_sec": round(time.time() - t0, 1),

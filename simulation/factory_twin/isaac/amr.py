@@ -36,13 +36,16 @@ class IsaacAMR:
                  arrive_tol: float = 0.12, pass_tol: float = 0.45,
                  stop_len: float = 1.2, slow_len: float = 2.6, half_width: float = 0.45, body_front: float = 0.75):
         self.id, self.layout, self.node, self.art = rid, layout, node, art
+        # art가 관절(Articulation)이 없는 프림이면 운동학 모드: 차동구동 식으로 자세를 직접 적분해 놓는다
+        self.kinematic = not hasattr(art, "dof_names")
         self.v_max, self.w_max, self.tol, self.pass_tol = v_max, w_max, arrive_tol, pass_tol
         self.stop_len, self.slow_len, self.half_w, self.front = stop_len, slow_len, half_width, body_front
         self.target: str | None = None
         self.next_target: str | None = None
         self.broken = False
-        names = list(art.dof_names)
-        self._wl, self._wr = names.index("left_wheel_joint"), names.index("right_wheel_joint")
+        if not self.kinematic:
+            names = list(art.dof_names)
+            self._wl, self._wr = names.index("left_wheel_joint"), names.index("right_wheel_joint")
         self._pose = (0.0, 0.0, 0.0)
         self._v = 0.0
         self.travel_m = 0.0
@@ -98,6 +101,8 @@ class IsaacAMR:
 
     # ---------- 물리 스텝마다 ----------
     def sense(self) -> None:
+        if self.kinematic and self._pose != (0.0, 0.0, 0.0):
+            return                                    # 운동학 모드: 자세는 control()이 직접 갱신
         p, q = self.art.get_world_pose()
         if not np.all(np.isfinite(p)) or not np.all(np.isfinite(q)) or float(np.dot(q, q)) < 1e-9:
             return                                    # 물리 값이 잠깐 비정상이면 직전 자세 유지
@@ -161,6 +166,17 @@ class IsaacAMR:
                 self.safety_stops += 1
         else:
             self.stop_time = 0.0
+        if self.kinematic:
+            # 차동구동 운동학: 바퀴 접촉 물리 없이 (v, w)를 적분 → 흔들림 없음, 물리 비용 0
+            x, y, th = self._pose
+            th2 = th + w * dt
+            x += self._v * math.cos((th + th2) / 2) * dt
+            y += self._v * math.sin((th + th2) / 2) * dt
+            self.travel_m += abs(self._v) * dt
+            self._pose = (x, y, wrap(th2))
+            self.art.set_world_pose(position=np.array([x, y, 0.0]),
+                                    orientation=np.array([math.cos(th2 / 2), 0.0, 0.0, math.sin(th2 / 2)]))
+            return
         vel = np.zeros(self.art.num_dof)
         vel[self._wl] = (self._v - w * TRACK_WIDTH / 2) / WHEEL_RADIUS
         vel[self._wr] = (self._v + w * TRACK_WIDTH / 2) / WHEEL_RADIUS
