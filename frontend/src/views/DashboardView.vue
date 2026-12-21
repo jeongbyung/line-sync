@@ -80,7 +80,9 @@ onUnmounted(() => clearInterval(timer))
               <span v-if="a.task" class="sub"> {{ a.task }} · {{ a.vehicle_no }}</span>
             </div>
           </div>
-          <p class="sub" style="margin-top:12px">AMR이 비면 납기 여유가 가장 작은 요청 1건만 시뮬레이션 관제로 보냅니다.</p>
+          <p v-if="!d.amrs.length" class="empty">운반 중인 AMR이 없습니다.</p>
+          <p v-if="d.rmf_mode === 'rmf'" class="sub" style="margin-top:12px">시뮬레이션 관제가 배차 대기 1순위부터 가져가 운반합니다. 지금 운반 중인 AMR만 표시합니다.</p>
+          <p v-else class="sub" style="margin-top:12px">AMR이 비면 납기 여유가 가장 작은 요청 1건만 시뮬레이션 관제로 보냅니다.</p>
           <h2 class="mt-4">실데이터</h2>
           <p class="m-0"><RouterLink to="/kit-jobs">MoRoOp 공급 이력 {{ d.data_counts.kit_jobs.toLocaleString() }}건</RouterLink></p>
           <p class="m-0"><RouterLink to="/screw-runs">PyScrew 체결 기록 {{ d.data_counts.screw_runs.toLocaleString() }}건</RouterLink></p>

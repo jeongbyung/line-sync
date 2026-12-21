@@ -3,7 +3,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -169,6 +169,22 @@ class ApiTests(TestCase):
         self.assertTrue(d["next_checks"])
         slacks = [r["slack_sec"] for r in self.c.get("/api/recommendations/supply-risk/").data]
         self.assertEqual(slacks, sorted(slacks))
+
+    def test_dashboard_amrs_mock_lists_fixed_ids(self):
+        with override_settings(RMF_MODE="mock"):
+            ids = [a["amr_id"] for a in self.c.get("/api/dashboard/").data["amrs"]]
+        self.assertEqual(ids, ["AMR-1", "AMR-2"])
+
+    def test_dashboard_amrs_rmf_lists_controller_amrs_in_transit(self):
+        """rmf 모드: 관제(시뮬레이션)가 고른 AMR(AMR11 등)이 운반 중이면 그 AMR이 보인다."""
+        task = SupplyTask.objects.filter(status=SupplyTask.Status.PENDING).first()
+        apply_event("DISPATCHED", task=task, amr_id="AMR11", source="isaac", payload={"expected_travel_sec": 90})
+        with override_settings(RMF_MODE="rmf"):
+            amrs = self.c.get("/api/dashboard/").data["amrs"]
+        busy = {a["amr_id"]: a for a in amrs}
+        self.assertIn("AMR11", busy)
+        self.assertEqual(busy["AMR11"]["task"], f"ST-{task.pk}")
+        self.assertTrue(all(a["busy"] for a in amrs))
 
     def test_personalized_recommendation_uses_interest(self):
         # jeonghun은 fixture에서 DM-B01(B차종 도어 모듈)을 관심 부품으로 등록해 둠

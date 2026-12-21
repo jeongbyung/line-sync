@@ -50,9 +50,15 @@ def dashboard(request):
     now = timezone.now()
     open_tasks = list(SupplyTask.objects.filter(status__in=[SupplyTask.Status.PENDING, *ACTIVE_STATUSES]))
     risks = [risk_level(slack_sec(t, now)) for t in open_tasks]
+    # mock: 웹이 배차하는 고정 AMR 목록. rmf: 관제(시뮬레이션)가 어떤 AMR을 쓸지 정하므로 지금 운반 중인 AMR만 보인다
+    active = {}
+    for t in (SupplyTask.objects.filter(status__in=ACTIVE_STATUSES).exclude(amr_id="")
+              .select_related("work_order").order_by("dispatched_at")):
+        active.setdefault(t.amr_id, t)
+    ids = sorted(active) if settings.RMF_MODE == "rmf" else settings.AMR_IDS
     amrs = []
-    for amr in settings.AMR_IDS:
-        t = SupplyTask.objects.filter(amr_id=amr, status__in=ACTIVE_STATUSES).select_related("work_order").first()
+    for amr in ids:
+        t = active.get(amr)
         amrs.append({"amr_id": amr, "busy": bool(t), "task": f"ST-{t.pk}" if t else None, "task_id": t.pk if t else None,
                      "vehicle_no": t.work_order.vehicle_no if t else None,
                      "status_label": t.get_status_display() if t else "대기"})
