@@ -1,9 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import sim_map, views
 
 urlpatterns = [
     path("dashboard/", views.dashboard),
+    # 시뮬레이션 2D 지도 (관제 브리지 → 웹)
+    path("sim/layout/", sim_map.sim_layout),
+    path("sim/state/", sim_map.sim_state),
     # 공급 작업 · 배차
     path("supply-tasks/", views.supply_tasks),
     path("supply-tasks/<int:pk>/", views.supply_task_detail),
