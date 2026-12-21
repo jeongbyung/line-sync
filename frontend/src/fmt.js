@@ -11,5 +11,5 @@ export const EVENT_LABEL = {
   AT_STATION: '체결 위치 도착',
   FASTENED: '체결 완료',
 }
-// 예상 시간 출처: model = MoRoOp 학습 모델, rmf = RMF가 보고한 예상 시간, fallback = 대체값
-export const SOURCE_LABEL = { model: 'MoRoOp 학습 모델', rmf: 'RMF 보고', fallback: '대체값' }
+// 예상 시간 출처: model = MoRoOp 학습 모델, rmf = 시뮬레이션 관제가 보고한 예상 시간, fallback = 대체값
+export const SOURCE_LABEL = { model: 'MoRoOp 학습 모델', rmf: '관제 보고', fallback: '대체값' }
