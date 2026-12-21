@@ -8,6 +8,7 @@ const routes = [
   { path: '/map', component: () => import('../views/FactoryMapView.vue') },
   { path: '/supply', component: () => import('../views/SupplyListView.vue') },
   { path: '/supply/:id', component: () => import('../views/SupplyDetailView.vue') },
+  { path: '/work-orders', component: () => import('../views/WorkOrderListView.vue') },
   { path: '/work-orders/:code', component: () => import('../views/WorkOrderView.vue') },
   { path: '/trace', component: () => import('../views/TraceView.vue') },
   { path: '/kit-jobs', component: () => import('../views/KitJobsView.vue') },

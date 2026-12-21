@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -88,6 +90,44 @@ class WorkOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = WorkOrder
         fields = ["id", "code", "vehicle_no", "car_type", "sequence", "planned_at", "status", "status_label", "hold_reason"]
+
+
+class WorkOrderCreateSerializer(serializers.ModelSerializer):
+    """차량 투입 계획 등록 (F02). 작업지시 번호와 투입 순서는 비워 두면 다음 번호로 붙인다."""
+
+    sequence = serializers.IntegerField(required=False, min_value=1)
+
+    class Meta:
+        model = WorkOrder
+        fields = ["vehicle_no", "car_type", "sequence", "planned_at"]
+        # 중복 검사는 아래 validate_*에서 (대문자로 맞춘 뒤, 한국어 문구로)
+        extra_kwargs = {"vehicle_no": {"validators": []}}
+
+    def validate_vehicle_no(self, value):
+        value = value.strip().upper()
+        if not value:
+            raise serializers.ValidationError("차량 번호를 입력하세요.")
+        if WorkOrder.objects.filter(vehicle_no=value).exists():
+            raise serializers.ValidationError(f"{value}는 이미 등록된 차량입니다.")
+        return value
+
+    def validate_sequence(self, value):
+        if WorkOrder.objects.filter(sequence=value).exists():
+            raise serializers.ValidationError(f"투입 순서 {value}번은 이미 있습니다.")
+        return value
+
+    def validate_planned_at(self, value):
+        if value < timezone.now() - timedelta(minutes=1):
+            raise serializers.ValidationError("셀 도착 예정 시각은 지금 이후여야 합니다.")
+        return value
+
+    def create(self, data):
+        last = WorkOrder.objects.order_by("-sequence").first()
+        seq = data.get("sequence") or ((last.sequence + 1) if last else 1)
+        nums = [int(c[3:]) for c in WorkOrder.objects.values_list("code", flat=True) if c[3:].isdigit()]
+        code = f"WO-{(max(nums) + 1) if nums else 1:03d}"
+        return WorkOrder.objects.create(code=code, sequence=seq, vehicle_no=data["vehicle_no"],
+                                        car_type=data["car_type"], planned_at=data["planned_at"])
 
 
 class WorkOrderDetailSerializer(WorkOrderSerializer):

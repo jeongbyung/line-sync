@@ -161,6 +161,33 @@ class ApiTests(TestCase):
         self.assertEqual(self.c.get("/api/trace/?q=v024").data["rows"][0]["lot_no"], "L017")
         self.assertEqual(self.c.get("/api/trace/?q=ZZZ").status_code, 404)
 
+    # ---- 차량 투입 계획 등록 (F02)
+    def test_register_work_order_then_generate_supply(self):
+        planned = (timezone.now() + timedelta(minutes=20)).isoformat()
+        res = self.c.post("/api/work-orders/", {"vehicle_no": "v101", "car_type": "B", "planned_at": planned}, format="json")
+        self.assertEqual(res.status_code, 201)
+        last = WorkOrder.objects.exclude(pk=res.data["id"]).order_by("-sequence").first()
+        self.assertEqual(res.data["vehicle_no"], "V101")
+        self.assertEqual(res.data["sequence"], last.sequence + 1)
+        self.assertEqual(res.data["status"], "REQUESTED")
+        self.assertTrue(res.data["code"].startswith("WO-"))
+        created = self.c.post("/api/supply-tasks/").data
+        self.assertIn(res.data["code"], [t["work_order"] for t in created])
+
+    def test_register_work_order_validation(self):
+        planned = (timezone.now() + timedelta(minutes=20)).isoformat()
+        dup = WorkOrder.objects.first()
+        res = self.c.post("/api/work-orders/", {"vehicle_no": dup.vehicle_no, "car_type": "A", "planned_at": planned}, format="json")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("이미 등록된 차량", str(res.data["vehicle_no"]))
+        res = self.c.post("/api/work-orders/", {"vehicle_no": dup.vehicle_no.lower(), "car_type": "A", "planned_at": planned}, format="json")
+        self.assertEqual(res.status_code, 400)
+        past = (timezone.now() - timedelta(hours=1)).isoformat()
+        res = self.c.post("/api/work-orders/", {"vehicle_no": "V900", "car_type": "Z", "planned_at": past}, format="json")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("car_type", res.data)
+        self.assertIn("planned_at", res.data)
+
     # ---- 추천 (F1301)
     def test_dashboard_and_recommendations(self):
         d = self.c.get("/api/dashboard/").data

@@ -17,8 +17,9 @@ async function logout() {
       <RouterLink to="/" class="navbar-brand brand">CellSync <span>의장 셀 교대 관제</span></RouterLink>
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><RouterLink class="nav-link" to="/" exact-active-class="active">교대 현황</RouterLink></li>
-        <li class="nav-item"><RouterLink class="nav-link" to="/map" active-class="active">공장 지도</RouterLink></li>
+        <li class="nav-item"><RouterLink class="nav-link" to="/work-orders" active-class="active">투입 계획</RouterLink></li>
         <li class="nav-item"><RouterLink class="nav-link" to="/supply" active-class="active">AMR 공급</RouterLink></li>
+        <li class="nav-item"><RouterLink class="nav-link" to="/map" active-class="active">공장 지도</RouterLink></li>
         <li class="nav-item"><RouterLink class="nav-link" to="/kit-jobs" active-class="active">공급 이력</RouterLink></li>
         <li class="nav-item"><RouterLink class="nav-link" to="/screw-runs" active-class="active">체결 이력</RouterLink></li>
         <li class="nav-item"><RouterLink class="nav-link" to="/trace" active-class="active">차량·로트 추적</RouterLink></li>
