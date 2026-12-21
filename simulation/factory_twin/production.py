@@ -96,6 +96,8 @@ class Production:
             self._cell_by_in(t.dropoff).semi += 1
         elif t.kind == "finished":
             self.finished += 1
+        elif t.kind == "hold":
+            self.held_out += 1
 
     def _cell_by_in(self, n):
         return next(c for c in self.cells if c.in_dock == n)
@@ -150,8 +152,10 @@ class Production:
         return {
             "finished": self.finished,
             "finished_per_h": round(self.finished / T * 3600, 1),
+            "held": sum(c.held for c in self.cells),
             "cells": {f"C{c.k}": {"busy%": round(100 * c.t_busy / T), "starved%": round(100 * c.t_starved / T),
-                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced} for c in self.cells},
+                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced, "held": c.held}
+                      for c in self.cells},
         }
 
 
@@ -173,6 +177,7 @@ class ParallelCell:
     t_starved: float = 0.0
     t_blocked: float = 0.0
     produced: int = 0
+    held: int = 0                 # 품번 불일치(HOLD)로 체결하지 않고 내보낸 대수
     want: str | None = None       # 외부(웹)에서 받아야 할 다음 부품 종류
     ext_ready: list = field(default_factory=list)   # 셀에 도착한 외부 작업 번호 (모듈 → 작업지시 추적)
     ext_current: str | None = None                  # 지금 조립 중인 제품의 외부 작업 번호
@@ -217,6 +222,8 @@ class ParallelProduction:
         self.external_completion = False
         self.orphan_completions = 0
         self.external: dict[int, set[str]] = {}     # 셀 번호 → 웹이 공급을 지시하는 부품 종류
+        self.hold_check = None      # 외부 작업 번호 → HOLD 여부 (웹 브리지가 넣어 줌)
+        self.held_out = 0           # 보류 구역으로 나간 대수
         orch.bus.subscribe(self._on_event)
 
     # ---------- 외부(웹/MES) 연동 ----------
@@ -262,7 +269,7 @@ class ParallelProduction:
         t = self.by_task.get(e.get("task"))
         if t is None:
             return
-        if e["type"] == "LOADED" and t.kind == "finished":
+        if e["type"] == "LOADED" and t.kind in ("finished", "hold"):
             c = self._cell(t.pickup, "out_dock")
             if c:
                 c.out_waiting -= 1
@@ -305,6 +312,36 @@ class ParallelProduction:
                 bad += k != JIS_SEQUENCE[i % len(JIS_SEQUENCE)]
         return bad, total
 
+    def is_held(self, k: int) -> bool:
+        """셀 k에서 지금 조립하려는 대수가 웹에서 HOLD(품번 불일치)됐는가."""
+        c = self.cells[k - 1]
+        return bool(c.ext_current and self.hold_check and self.hold_check(c.ext_current))
+
+    def hold(self, k: int) -> bool:
+        """HOLD된 대수: 체결하지 않고 빈 도어를 출구로 내보내 보류 구역(완성품 창고 옆)으로 보낸다."""
+        c = self.cells[k - 1]
+        if c.busy_until < 0:
+            self.orphan_completions += 1
+            return False
+        self._finish(c, held=True)
+        return True
+
+    def _finish(self, c, held: bool = False) -> None:
+        now = self.o.now
+        c.busy_until = -1
+        c.out_waiting += 1
+        if held:
+            c.held += 1
+            self.o.bus.emit(now, "CELL_HOLD", cell=c.k, external_id=c.ext_current)
+            c.ext_current = None
+            self._new("hold", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
+            return
+        c.produced += 1
+        self.o.bus.emit(now, "CELL_DONE", cell=c.k, external_id=c.ext_current)
+        c.ext_current = None
+        self._new("finished", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
+        self._new("return", c.out_dock, self.rng.choice(self.wh["C"]), 600)
+
     def complete(self, k: int) -> bool:
         """(연출 연동) 로봇이 실제로 작업을 끝냈다 → 생산 완료 처리."""
         c = self.cells[k - 1]
@@ -345,13 +382,7 @@ class ParallelProduction:
             # 가공
             if c.busy_until >= 0:
                 if now >= c.busy_until:
-                    c.busy_until = -1
-                    c.produced += 1
-                    c.out_waiting += 1
-                    self.o.bus.emit(now, "CELL_DONE", cell=c.k, external_id=c.ext_current)
-                    c.ext_current = None
-                    self._new("finished", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
-                    self._new("return", c.out_dock, self.rng.choice(self.wh["C"]), 600)
+                    self._finish(c, held=self.is_held(c.k))
                 else:
                     c.t_busy += dt
                     continue

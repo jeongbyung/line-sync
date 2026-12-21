@@ -16,7 +16,8 @@
 state_sec(기본 0.5초, 실제 시간)마다 AMR 위치·자세·단계·작업과 셀 상태를 POST /api/sim/state/ 로 보낸다.
 상태는 최신 것만 보낸다(웹이 느려도 밀리지 않음).
 
-AT_STATION 응답에 hold_reason이 있으면(품번 불일치) 그 작업지시는 FASTENED를 보내지 않는다.
+AT_STATION 응답에 hold_reason이 있으면(품번 불일치) 그 작업지시는 FASTENED를 보내지 않고, 시뮬레이션도
+그 대수를 체결하지 않는다(모듈은 불량 상자로, 빈 도어는 보류 구역으로).
 HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면
 해당 셀만 부품을 기다리고(starved) 나머지 공장은 그대로 돈다.
 """
@@ -85,6 +86,7 @@ class WebBridge:
         self._heading: dict[str, tuple] = {}       # 자세를 모르는 로봇(2D)은 이동 방향으로
         kinds = set(PART_KIND.values())
         prod.set_external(cell, kinds)
+        prod.hold_check = self.is_held        # HOLD된 대수는 생산·연출에서 체결하지 않는다
         self.o.bus.subscribe(self._on_event)
         self._threads = [threading.Thread(target=self._poll_loop, daemon=True),
                          threading.Thread(target=self._send_loop, daemon=True),
@@ -293,6 +295,10 @@ class WebBridge:
             self.log(f"[bridge] t={self.o.now:.0f}s {r['code']}({r['work_order']} {r['part_no']}, {r['pickup']}) "
                      f"→ C{self.cell} 작업 {t.id}{' (이어받음)' if resumed else ''}")
             return
+
+    def is_held(self, external_id: str) -> bool:
+        """그 공급 작업의 작업지시가 AT_STATION 응답에서 HOLD(품번 불일치)됐는가."""
+        return self.wo_of.get(external_id) in self.held
 
     def _pickup(self, web_pickup: str, kind: str) -> str:
         """웹 픽업 위치 '창고-B2' → 시뮬레이션 창고 B의 도크. 없는 창고면 부품 기본 창고."""

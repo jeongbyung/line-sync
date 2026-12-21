@@ -215,6 +215,7 @@ class CellState:
     reported: bool = False
     staging: Item | None = None        # 대기 테이블 위 부품(모듈/부품 상자)
     pending_unload: int = 0            # 생산 모델이 알린 가공 완료 수
+    hold: bool = False                 # HOLD(품번 불일치): 모듈은 불량 상자로, 빈 도어는 체결 없이 내보냄
     action: str = "idle"
 
 
@@ -327,7 +328,7 @@ class FlowVisualizer:
     @staticmethod
     def _item_kind(t, geo):
         # 병렬 셀: 빈 도어(blank) → 도어 내판, 모듈 → 파란 모듈, 나사 상자 → 부품 상자, 완성품 → 모듈 달린 도어
-        return {"blank": "bare", "module": "module", "screws": "klt", "finished": "door", "return": "klt",
+        return {"blank": "bare", "module": "module", "screws": "klt", "finished": "door", "return": "klt", "hold": "bare",
                 "semi": "door", "supply": "module"}[t.kind]
 
     # ---------------------------------------------------------------- 집기·놓기 (범용)
@@ -422,15 +423,16 @@ class FlowVisualizer:
         if k is None:
             return None
         g = self.geo[k]
-        if kind == "door":
+        if kind in ("door", "bare"):
             # 출구 끝에 도착한 도어, 없으면 아직 컨베이어 위를 가는 중인 도어(가장 앞선 것)를 가져간다
+            # (bare = HOLD로 체결 없이 나가는 빈 도어)
             if self.queue_out[k]:
                 it = min(self.queue_out[k], key=lambda x: x.data["y"])
                 self.queue_out[k].remove(it)
                 return it
             self.stats["spawned"] += 1
         it = self.take(kind)
-        it.put(*(self.belt_pose(k, kind, g["out_y"]) if kind == "door" else
+        it.put(*(self.belt_pose(k, kind, g["out_y"]) if kind in ("door", "bare") else
                  flat_pose(kind, g["conv_x"] + 0.9, g["out_y"], 0.0, 0.0)))
         return it
 
@@ -454,6 +456,40 @@ class FlowVisualizer:
             return
         head = self._head(k)
         jp, jyaw = g["jig_door"]
+        # 0) HOLD(웹이 품번 불일치로 보류): 모듈은 장착하지 않고 불량 상자로, 빈 도어는 체결 없이 출구로
+        held = getattr(self.prod, "is_held", None) is not None and self.prod.is_held(k)
+        if held and st.jig is not None and st.jig.state == "on_jig" and not st.fastened:
+            if st.needs_install:
+                mod = head if head is not None and head.kind == "module" else \
+                    (st.staging if st.staging is not None and st.staging.kind == "module" else None)
+                if mod is None:
+                    st.action = "hold_wait"          # 모듈이 아직 안 왔다
+                    self.go_home(arm, now)
+                    return
+                self._reject(k, mod, now)
+                st.needs_install = False
+            elif st.jig.kind == "door" and not st.hold:
+                # 품번 확인(AT_STATION)은 마지막 부품이 온 뒤라 모듈이 이미 달려 있다 → 떼어 불량 상자로
+                p, q = st.jig.pose()
+                self.release(st.jig)
+                bare = self.take("bare")
+                bare.put(p, q)
+                bare.state = "on_jig"
+                st.jig = bare
+                mp, myaw = g["module_mount"]
+                mod = self.take("module")
+                mod.put(np.array(mp), qz(myaw))
+                self._reject(k, mod, now)
+            st.hold = True
+            if self._drop_clear(k) and self.pick_place(arm, st.jig, *self.belt_pose(k, st.jig.kind, g["drop_y"]),
+                                                       now, ("belt_out", k), slow=ARM_A_SLOW):
+                st.jig, st.hold, st.fastened, st.reported, st.action = None, False, False, False, "hold_out"
+                if st.staging is not None and st.staging.kind == "klt":
+                    self.release(st.staging)
+                    st.staging = None
+                self.prod.hold(k)
+                self.stats["held"] = self.stats.get("held", 0) + 1
+            return
         # 1) 완성 → 도어를 지그에서 들어 컨베이어에 눕힘, 다 쓴 나사 상자는 치움
         if st.jig is not None and st.fastened and st.reported and self._drop_clear(k):
             if self.pick_place(arm, st.jig, *self.belt_pose(k, "door", g["drop_y"]), now, ("belt_out", k),
@@ -514,6 +550,18 @@ class FlowVisualizer:
             self.stats["to_staging"] += 1
             return True
         return False
+
+    def _reject(self, k, module, now):
+        """HOLD된 모듈을 컨베이어 옆 불량 상자로 밀어낸다 (팔 없이 이송, 12초 뒤 치움)."""
+        if module in self.queue_in[k]:
+            self.queue_in[k].remove(module)
+        st = self.cell[k]
+        if st.staging is module:
+            st.staging = None
+        rx, ry, rz = self.geo[k]["reject"]
+        self.lerp(module, *flat_pose(module.kind, rx, ry, rz, math.pi / 2), now, now + 1.6, ("vanish", now + 14.0),
+                  arc=0.25)
+        self.stats["rejected"] = self.stats.get("rejected", 0) + 1
 
     def _drop_clear(self, k):
         g = self.geo[k]
