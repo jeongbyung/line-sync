@@ -12,6 +12,10 @@
 이 브리지(source)가 배차한 것을 찾아 대기 작업보다 먼저 다시 운반한다 (웹 mock이 배차한 건 건드리지 않음).
 같은 source로 시뮬을 동시에 두 개 돌리면 서로의 작업을 가져갈 수 있으니 한 번에 하나만 돌린다.
 
+웹 2D 지도용 상태: 시작할 때 레이아웃(노드·통로·셀)을 POST /api/sim/layout/ 으로 한 번 보내고,
+state_sec(기본 0.5초, 실제 시간)마다 AMR 위치·자세·단계·작업과 셀 상태를 POST /api/sim/state/ 로 보낸다.
+상태는 최신 것만 보낸다(웹이 느려도 밀리지 않음).
+
 AT_STATION 응답에 hold_reason이 있으면(품번 불일치) 그 작업지시는 FASTENED를 보내지 않는다.
 HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면
 해당 셀만 부품을 기다리고(starved) 나머지 공장은 그대로 돈다.
@@ -19,6 +23,7 @@ HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 �
 from __future__ import annotations
 
 import json
+import math
 import os
 import queue
 import threading
@@ -51,13 +56,14 @@ class BridgeStats:
     failed: int = 0
     held: int = 0
     resumed: int = 0
+    states: int = 0
     last_error: str = ""
     sent: dict = field(default_factory=dict)
 
 
 class WebBridge:
     def __init__(self, prod, base_url: str, token: str, cell: int = 1, poll_sec: float = 2.0,
-                 source: str = "isaac", timeout: float = 3.0, log=print):
+                 source: str = "isaac", timeout: float = 3.0, log=print, state_sec: float = 0.5):
         self.prod, self.o = prod, prod.o
         self.base = base_url.rstrip("/")
         self.token, self.cell, self.poll_sec, self.source, self.timeout = token, cell, poll_sec, source, timeout
@@ -72,11 +78,17 @@ class WebBridge:
         self._lock = threading.Lock()
         self._outbox: queue.Queue = queue.Queue()
         self._stop = threading.Event()
+        self.state_sec = state_sec
+        self._state_slot: dict | None = None      # 보낼 최신 상태 (덮어씀)
+        self._state_cv = threading.Condition()
+        self._last_state = 0.0
+        self._heading: dict[str, tuple] = {}       # 자세를 모르는 로봇(2D)은 이동 방향으로
         kinds = set(PART_KIND.values())
         prod.set_external(cell, kinds)
         self.o.bus.subscribe(self._on_event)
         self._threads = [threading.Thread(target=self._poll_loop, daemon=True),
-                         threading.Thread(target=self._send_loop, daemon=True)]
+                         threading.Thread(target=self._send_loop, daemon=True),
+                         threading.Thread(target=self._state_loop, daemon=True)]
         for t in self._threads:
             t.start()
 
@@ -176,9 +188,94 @@ class WebBridge:
             time.sleep(0.05)
         self._stop.set()
         self._outbox.put(None)
+        with self._state_cv:
+            self._state_cv.notify_all()
+
+    # ---------------- 웹 2D 지도 ----------------
+    def layout_payload(self) -> dict:
+        L = self.o.layout
+        raw = L.raw
+        nodes = [{"id": n, "x": v["pos"][0], "y": v["pos"][1], "kind": v.get("kind", "lane")}
+                 for n, v in raw["nodes"].items()]
+        links = [[a, b, 1] for a, b in raw.get("oneway", [])] + [[a, b, 0] for a, b in raw.get("edges", [])]
+        meta = raw.get("factory", {})
+        cells = [{"k": c["id"], "in": c["in"], "out": c["out"]} for c in meta.get("cells", [])]
+        return {"name": raw.get("name", ""), "nodes": nodes, "links": links, "cells": cells,
+                "warehouses": meta.get("warehouses", {}), "fg": meta.get("fg", []), "web_cell": self.cell}
+
+    def state_payload(self) -> dict:
+        robots = []
+        for rid, a in sorted(self.o.agents.items()):
+            x, y = a.robot.position()
+            if hasattr(a.robot, "heading"):
+                yaw = a.robot.heading()
+            else:
+                px, py, yaw = self._heading.get(rid, (x, y, 0.0))
+                if math.hypot(x - px, y - py) > 0.02:
+                    yaw = math.atan2(y - py, x - px)
+                self._heading[rid] = (x, y, yaw)
+            t = a.task
+            robots.append({"id": rid, "x": round(x, 2), "y": round(y, 2), "yaw": round(yaw, 2),
+                           "phase": a.phase.value, "battery": round(a.battery),
+                           "broken": bool(getattr(a.robot, "broken", False)),
+                           "task": t.id if t else None, "kind": t.kind if t else None,
+                           "loaded": bool(t and t.state.value in ("LOADED", "AT_STATION")),
+                           "ext": t.external_id if t else None,
+                           "goal": a.goal})
+        cells = []
+        for c in self.prod.cells:
+            if c.busy_until >= 0:
+                st = "busy"
+            elif getattr(c, "out_waiting", 0) >= getattr(self.prod.p, "out_cap", 99):
+                st = "blocked"
+            else:
+                st = "starved"
+            cells.append({"k": c.k, "state": st, "made": c.produced, "want": getattr(c, "want", None)})
+        return {"t": round(self.o.now, 1), "robots": robots, "cells": cells, "deadlocks": self.o.deadlocks,
+                "source": self.source, "web_cell": self.cell}
+
+    def _publish_state(self) -> None:
+        now = time.monotonic()
+        if now - self._last_state < self.state_sec:
+            return
+        self._last_state = now
+        snap = self.state_payload()
+        with self._state_cv:
+            self._state_slot = snap
+            self._state_cv.notify()
+
+    def _state_loop(self) -> None:
+        layout_sent = False
+        while not self._stop.is_set():
+            if not layout_sent:
+                try:
+                    self._request("POST", "/api/sim/layout/", self.layout_payload())
+                    layout_sent = True
+                except urllib.error.HTTPError as e:
+                    self._error(f"layout → {e.code}")
+                    if e.code == 404:            # 웹에 지도 기능이 없으면 상태도 안 보낸다
+                        return
+                    self._stop.wait(2.0)
+                    continue
+                except (urllib.error.URLError, OSError) as e:
+                    self._error(f"layout: {e}")
+                    self._stop.wait(2.0)
+                    continue
+            with self._state_cv:
+                while self._state_slot is None and not self._stop.is_set():
+                    self._state_cv.wait(0.5)
+                snap, self._state_slot = self._state_slot, None
+            if snap is None:
+                continue
+            try:
+                self._request("POST", "/api/sim/state/", snap)
+                self.stats.states += 1
+            except (urllib.error.URLError, OSError) as e:
+                self._error(f"state: {e}")
 
     # ---------------- 시뮬레이션 쪽 (메인 루프에서 호출) ----------------
     def tick(self) -> None:
+        self._publish_state()
         kind = self.prod.wants(self.cell)
         if kind is None:
             return

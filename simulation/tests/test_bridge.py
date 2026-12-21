@@ -10,8 +10,12 @@ class FakeWeb:
         """orphans: [(row, 마지막 DISPATCHED의 source)] — 이전 실행이 남긴 운반 중 작업"""
         self.rows, self.hold, self.posts = rows, set(hold), []
         self.orphans = list(orphans)
+        self.sim = {}                       # /api/sim/<layout|state>/ 로 받은 마지막 내용
 
     def __call__(self, method, path, body=None):
+        if path.startswith("/api/sim/"):
+            self.sim[path.split("/")[3]] = body
+            return 201, {}
         if method == "GET" and path.endswith("/events/"):
             src = next(s for r, s in self.orphans if f"/{r['id']}/" in path)
             return 200, [{"event_type": "SUPPLY_REQUESTED", "source": "web", "occurred_at": "1"},
@@ -86,3 +90,12 @@ def test_resumes_own_orphaned_tasks_first_and_leaves_others():
     assert order[0] == "7" and "8" not in order and "1" in order
     assert br.stats.resumed == 1
     assert [e for p, e in web.posts if "/supply-tasks/7/" in p] == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE"]
+
+
+def test_publishes_layout_and_live_state_for_web_map():
+    web = FakeWeb([_row(1, "WO-1")])
+    _, br = _run(web, minutes=3)
+    lay, st = web.sim["layout"], web.sim["state"]
+    assert len(lay["nodes"]) > 100 and lay["links"] and len(lay["cells"]) == 5
+    assert len(st["robots"]) == 20 and {"x", "y", "yaw", "phase", "task"} <= set(st["robots"][0])
+    assert len(st["cells"]) == 5 and st["t"] > 0 and br.stats.states >= 1
