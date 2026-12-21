@@ -301,7 +301,7 @@ if args.trace:
     json.dump(trace, open(OUT / "trace.json", "w"))
 if bridge is not None:
     bridge.close()
-    print(f"[web] claimed={bridge.stats.claimed} sent={bridge.stats.sent} held={bridge.stats.held} "
+    print(f"[web] claimed={bridge.stats.claimed} resumed={bridge.stats.resumed} sent={bridge.stats.sent} held={bridge.stats.held} "
           f"failed={bridge.stats.failed}", flush=True)
 log.commit()
 done = [t for t in orch.tasks if t.state == TaskState.DONE]

@@ -38,5 +38,5 @@ for i in range(int(sc.duration_sec / sc.dt)):
 bridge.close()
 c = prod.cells[args.cell - 1]
 print(f"시뮬 {orch.now:.0f}s, 웹 셀 C{args.cell}: 조립 {c.produced}대, 대기 비율 {100 * c.t_starved / orch.now:.0f}%")
-print(f"브리지: 가져온 공급 작업 {bridge.stats.claimed}건, 보낸 이벤트 {bridge.stats.sent}, "
+print(f"브리지: 가져온 공급 작업 {bridge.stats.claimed}건(이어받음 {bridge.stats.resumed}), 보낸 이벤트 {bridge.stats.sent}, "
       f"HOLD {bridge.stats.held}, 실패 {bridge.stats.failed}")

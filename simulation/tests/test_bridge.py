@@ -6,10 +6,20 @@ from factory_twin.factory_sim import FactoryScenario, build_factory
 
 
 class FakeWeb:
-    def __init__(self, rows, hold=()):
+    def __init__(self, rows, hold=(), orphans=()):
+        """orphans: [(row, 마지막 DISPATCHED의 source)] — 이전 실행이 남긴 운반 중 작업"""
         self.rows, self.hold, self.posts = rows, set(hold), []
+        self.orphans = list(orphans)
 
     def __call__(self, method, path, body=None):
+        if method == "GET" and path.endswith("/events/"):
+            src = next(s for r, s in self.orphans if f"/{r['id']}/" in path)
+            return 200, [{"event_type": "SUPPLY_REQUESTED", "source": "web", "occurred_at": "1"},
+                         {"event_type": "DISPATCHED", "source": src, "occurred_at": "2"}]
+        if method == "GET" and "status=DISPATCHED" in path:
+            return 200, [r for r, _ in self.orphans]
+        if method == "GET" and "status=ARRIVED" in path:
+            return 200, []
         if method == "GET":
             return 200, [r for r in self.rows if r["code"] not in self.dispatched()]
         self.posts.append((path, body["event_type"]))
@@ -23,7 +33,7 @@ class FakeWeb:
 
 
 def _row(i, wo, part="DM-A01"):
-    return {"code": f"ST-{i}", "work_order": wo, "part_no": part, "pickup": "창고-B2",
+    return {"id": i, "code": f"ST-{i}", "work_order": wo, "part_no": part, "pickup": "창고-B2",
             "priority_boost": 0, "slack_sec": i}
 
 
@@ -66,3 +76,13 @@ def test_web_cell_waits_when_web_has_nothing():
     prod, br = _run(FakeWeb([]), minutes=6)
     c = prod.cells[0]
     assert c.want == "module" and br.stats.claimed == 0
+
+
+def test_resumes_own_orphaned_tasks_first_and_leaves_others():
+    """이전 실행이 운반 중에 꺼져 웹에 DISPATCHED로 남은 작업: 이 브리지(isaac)가 배차한 것만 먼저 다시 운반."""
+    web = FakeWeb([_row(1, "WO-1")], orphans=[(_row(7, "WO-7"), "isaac"), (_row(8, "WO-8"), "mock")])
+    _, br = _run(web)
+    order = [p.split("/")[3] for p, e in web.posts if e == "DISPATCHED"]
+    assert order[0] == "7" and "8" not in order and "1" in order
+    assert br.stats.resumed == 1
+    assert [e for p, e in web.posts if "/supply-tasks/7/" in p] == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE"]

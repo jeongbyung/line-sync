@@ -8,6 +8,10 @@
     시뮬 → 웹:  POST /api/supply-tasks/<id>/events/   DISPATCHED · AMR_ARRIVED · HANDOVER_DONE
                POST /api/work-orders/<code>/events/   AT_STATION(조립 시작) · FASTENED(조립 완료)
 
+시작할 때 이전 실행이 운반 중에 꺼져 웹에 '운반 중'(DISPATCHED·ARRIVED)으로 남은 작업 중
+이 브리지(source)가 배차한 것을 찾아 대기 작업보다 먼저 다시 운반한다 (웹 mock이 배차한 건 건드리지 않음).
+같은 source로 시뮬을 동시에 두 개 돌리면 서로의 작업을 가져갈 수 있으니 한 번에 하나만 돌린다.
+
 AT_STATION 응답에 hold_reason이 있으면(품번 불일치) 그 작업지시는 FASTENED를 보내지 않는다.
 HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면
 해당 셀만 부품을 기다리고(starved) 나머지 공장은 그대로 돈다.
@@ -46,6 +50,7 @@ class BridgeStats:
     posted: int = 0
     failed: int = 0
     held: int = 0
+    resumed: int = 0
     last_error: str = ""
     sent: dict = field(default_factory=dict)
 
@@ -62,6 +67,8 @@ class WebBridge:
         self.claimed: set[str] = set()
         self.held: set[str] = set()              # 품번 불일치로 HOLD된 작업지시
         self._pending: list[dict] = []
+        self._resume: list[dict] = []            # 이전 실행이 남긴 운반 중 작업 (먼저 처리)
+        self.resume_ready = threading.Event()
         self._lock = threading.Lock()
         self._outbox: queue.Queue = queue.Queue()
         self._stop = threading.Event()
@@ -88,7 +95,32 @@ class WebBridge:
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             return r.status, json.loads(r.read() or b"null")
 
+    def _find_orphans(self) -> list[dict]:
+        """웹에 '운반 중'으로 남았는데 마지막 배차가 이 브리지(source)였던 작업."""
+        out = []
+        for st in ("DISPATCHED", "ARRIVED"):
+            _, rows = self._request("GET", f"/api/supply-tasks/?status={st}")
+            for r in rows:
+                _, events = self._request("GET", f"/api/supply-tasks/{r['id']}/events/")
+                disp = [e for e in events if e.get("event_type") == "DISPATCHED"]
+                if disp and max(disp, key=lambda e: e.get("occurred_at", ""))["source"] == self.source:
+                    out.append(r)
+        out.sort(key=lambda r: (-r.get("priority_boost", 0), r.get("slack_sec", 0)))
+        return out
+
     def _poll_loop(self) -> None:
+        while not self._stop.is_set() and not self.resume_ready.is_set():
+            try:
+                orphans = self._find_orphans()
+                with self._lock:
+                    self._resume = orphans
+                if orphans:
+                    self.log(f"[bridge] 이전 실행이 남긴 운반 중 작업 {len(orphans)}건 이어받음: "
+                             + ", ".join(r["code"] for r in orphans))
+                self.resume_ready.set()
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                self._error(f"resume: {e}")
+                self._stop.wait(self.poll_sec)
         while not self._stop.is_set():
             try:
                 _, rows = self._request("GET", "/api/supply-tasks/?status=PENDING&sort=slack")
@@ -151,17 +183,18 @@ class WebBridge:
         if kind is None:
             return
         with self._lock:
-            rows = list(self._pending)
-        for r in rows:
+            rows = [(r, True) for r in self._resume] + [(r, False) for r in self._pending]
+        for r, resumed in rows:
             if r["code"] in self.claimed or PART_KIND.get(r["part_no"][:2]) != kind:
                 continue
             t = self.prod.inject(self.cell, kind, self._pickup(r["pickup"], kind), r["code"],
-                                 priority=1 if r.get("priority_boost", 0) > 0 else 0)
+                                 priority=1 if resumed or r.get("priority_boost", 0) > 0 else 0)
             self.claimed.add(r["code"])
             self.wo_of[r["code"]] = r["work_order"]
             self.stats.claimed += 1
+            self.stats.resumed += resumed
             self.log(f"[bridge] t={self.o.now:.0f}s {r['code']}({r['work_order']} {r['part_no']}, {r['pickup']}) "
-                     f"→ C{self.cell} 작업 {t.id}")
+                     f"→ C{self.cell} 작업 {t.id}{' (이어받음)' if resumed else ''}")
             return
 
     def _pickup(self, web_pickup: str, kind: str) -> str:
