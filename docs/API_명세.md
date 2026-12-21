@@ -39,11 +39,21 @@
 | POST | `/supply-tasks/<id>/events/` | 이벤트 기록 `{event_type, amr_id, source, payload}`. `event_type`이 없으면 MOCK 다음 단계 진행 (더 없으면 409) |
 | POST | `/dispatches/` | 빈 AMR에 가장 급한 요청 1건 배차. 빈 AMR·대기 요청이 없으면 409 |
 
+## 시뮬레이션 2D 지도
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/sim/layout/` | 공장 레이아웃(노드·통로·셀·창고). 시뮬레이션이 아직 안 보냈으면 404 |
+| POST | `/sim/layout/` | 레이아웃 등록. `sim-bridge` 계정만 (그 외 403) |
+| GET | `/sim/state/` | AMR 위치·자세·단계·작업, 셀 상태, `online`(3초 안에 받았는지), `age_sec` |
+| POST | `/sim/state/` | 실시간 상태 (0.5초마다). `sim-bridge` 계정만, 204 |
+
 ## 작업지시 · 추적
 
 | 메서드 | 주소 | 설명 |
 | --- | --- | --- |
-| GET | `/work-orders/` | 작업지시 목록 |
+| GET | `/work-orders/` | 작업지시 목록 (투입 순서) |
+| POST | `/work-orders/` | 차량 투입 계획 등록 `{vehicle_no, car_type, planned_at, sequence?}`. 작업지시 번호·투입 순서는 비우면 다음 번호. 중복 차량·지난 시각은 400 |
 | GET | `/work-orders/<code>/` | 상세: 공급·체결·이벤트·조치 메모 |
 | POST | `/work-orders/<code>/events/` | `AT_STATION`, `FASTENED` 이벤트 (Isaac Sim 연동) |
 | GET / POST | `/work-orders/<code>/notes/` | 조치 메모 |
