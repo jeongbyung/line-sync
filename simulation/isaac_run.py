@@ -95,7 +95,7 @@ while app.is_running():
         r.sense()
     orch.tick(dt)
     for r in robots:
-        r.control()
+        r.control(dt)
     # 싣고 있는 상자 표시
     for i, a in enumerate(orch.agents.values()):
         x, y = a.robot.position()
