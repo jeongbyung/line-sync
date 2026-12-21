@@ -2,7 +2,7 @@
 
 실제 연동(RmfBridgeAdapter)과 mock 구현(MockRmfAdapter)이 같은 이벤트 형식(apply_event)을 쓴다.
 그래서 웹은 mock으로 개발하고, 시뮬레이션 PC에서는 RMF_MODE=rmf로 바꾸기만 하면 된다.
-발표 중 RMF가 멈추면 RMF_MODE=mock으로 돌려 웹 흐름을 이어서 시연한다.
+발표 중 시뮬레이션이 멈추면 RMF_MODE=mock으로 돌려 웹 흐름을 이어서 시연한다.
 """
 
 from django.conf import settings
@@ -120,9 +120,13 @@ class MockRmfAdapter(BaseRmfAdapter):
 
 
 class RmfBridgeAdapter(BaseRmfAdapter):
-    """시뮬레이션 PC의 rclpy 브리지로 배송 요청을 넘긴다 (WBS 3.5, 김병관 담당).
+    """시뮬레이션 PC의 관제 브리지로 배송 요청을 넘긴다 (김병관 담당).
 
-    브리지는 RMF 작업·AMR 상태를 POST /api/events/ 로 돌려보내고, 상태 변경은 apply_event가 처리한다.
+    처음 계획(Open-RMF) 때 붙인 이름을 그대로 쓴다. 지금 시뮬레이션은 직접 구현한 다중 AMR 관제와
+    Isaac Sim 디지털 트윈이다. 브리지는 sim-bridge 계정 토큰으로 AMR·설비 상태를 아래 주소로 돌려보내고,
+    상태 변경은 apply_event가 처리한다.
+      - 공급 작업: POST /api/supply-tasks/<id>/events/  (DISPATCHED, AMR_ARRIVED, HANDOVER_DONE)
+      - 작업지시:  POST /api/work-orders/<code>/events/ (AT_STATION, FASTENED)
     """
 
     mode = "rmf"
