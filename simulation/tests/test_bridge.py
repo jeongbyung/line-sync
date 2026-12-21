@@ -69,11 +69,17 @@ def test_web_cell_follows_web_order_and_reports_events():
     assert prod.external == {1: {"module"}}
 
 
-def test_hold_blocks_fastened():
-    web = FakeWeb([_row(1, "WO-1")], hold={"WO-1"})
-    _, br = _run(web)
+def test_hold_blocks_fastened_and_assembly():
+    """HOLD(품번 불일치)된 대수는 웹에 FASTENED를 안 보낼 뿐 아니라, 시뮬레이션도 체결하지 않고 보류 구역으로 보낸다."""
+    web = FakeWeb([_row(1, "WO-1"), _row(2, "WO-2")], hold={"WO-1"})
+    prod, br = _run(web, minutes=15)
     wo1 = [e for p, e in web.posts if "/work-orders/WO-1/" in p]
     assert wo1 == ["AT_STATION"] and br.stats.held == 1
+    c1 = prod.cells[0]
+    assert c1.held == 1                                    # 셀 1에서 한 대가 체결 없이 나감
+    assert [e for p, e in web.posts if "/work-orders/WO-2/" in p] == ["AT_STATION", "FASTENED"]   # 다음 대수는 정상
+    holds = [t for t in prod.o.tasks if t.kind == "hold"]
+    assert len(holds) == 1 and holds[0].pickup == c1.out_dock
 
 
 def test_web_cell_waits_when_web_has_nothing():

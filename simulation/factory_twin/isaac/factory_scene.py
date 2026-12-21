@@ -290,9 +290,15 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
         b.ref(DOOR + "door_jig.usd", f"{root}/jig", (cx - 0.4, 13.6, 0.0), yaw=jig_yaw)
         # 모듈 대기 테이블 (도어보다 모듈이 먼저 오면 잠시 놓아둠)
         b.box(f"{root}/staging", (cx + 0.1, 15.05, 0.39), (0.55, 0.6, 0.78), (0.42, 0.44, 0.47), solid=True)
+        # 불량 상자: HOLD(품번 불일치)된 모듈을 컨베이어 옆으로 밀어내 담는다 (빨간 통)
+        rx, ry = conv_x + 0.95, 14.5
+        b.box(f"{root}/reject_base", (rx, ry, 0.03), (0.7, 0.7, 0.06), (0.55, 0.12, 0.1))
+        for wi, (dx, dy, sx, sy) in enumerate(((0, 0.33, 0.7, 0.04), (0, -0.33, 0.7, 0.04), (0.33, 0, 0.04, 0.7),
+                                                (-0.33, 0, 0.04, 0.7))):
+            b.box(f"{root}/reject_wall{wi}", (rx + dx, ry + dy, 0.14), (sx, sy, 0.28), (0.78, 0.16, 0.12))
         cell_geo[k] = {
             "cx": cx, "conv_x": conv_x, "belt_z": 0.77, "head_y": 18.8, "work_y": 14.5, "out_y": 8.6,
-            "drop_y": 13.3, "staging": (cx + 0.1, 15.05, 0.78),
+            "drop_y": 13.3, "staging": (cx + 0.1, 15.05, 0.78), "reject": (conv_x + 0.95, 14.5, 0.22),
             "arm_in": ((conv_x, 19.95, 0.60), -math.pi / 2), "arm_a": ((cx + 0.55, 14.0, 0.75), math.pi),
             "jig_door": ((cx - 0.4, 13.6, 0.80), jig_yaw),
             "module_mount": ((cx - 0.4 + 0.095, 13.6 - 0.04, 0.80 + 0.33), jig_yaw),
