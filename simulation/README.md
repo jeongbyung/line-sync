@@ -43,6 +43,7 @@ python3 run_fake.py --layout cell cell_loop --amr 2 3 --hours 2 --rate 150 --see
 | layoutgen.py | 레이아웃 생성기. 반시계 일방통행 순환로 + 셀 사이 연결로(북/남 번갈아), 모든 도크는 드라이브스루 |
 | production.py | 직렬 조립 라인: 부품 공급(창고→셀), 반제품(셀→셀), 완성품(셀5→완성품 창고), 빈 상자 회수, 긴급 |
 | factory_sim.py | 공장 시나리오 실행과 KPI (완성품/h, 운반/h, 정시율, AMR 가동률, 셀 가공·부품 대기·막힘 비율) |
+| supply.py | 2차 실험: 목표 택트로 도는 셀 + 공급 방식 4가지 (칸반, JIS 순차, JIS 예측 호출 + 재정렬 버퍼, 키팅) |
 | orchestrator.py | 배터리·충전, 도크 중복 배정 금지, 도착 도크 과밀 제한, 막힌 도크 앞 순환(본선 정지 금지) |
 | viz_live.py | 2D 실시간 시각화 (`--layout factory5 --amr 20 --speed 6`) |
 
@@ -141,4 +142,13 @@ JIS ETA 기준 요청(완성품 +21%, 순서 어긋남 5.8%)과, 실험 중 찾�
 ```bash
 python3 -m experiments.kpi        # 약 1분 30초 (20 프로세스) → docs/kpi/results.json
 python3 -m experiments.plots      # docs/images/kpi_*.png
+```
+
+**2차** [docs/KPI_2차실험.md](docs/KPI_2차실험.md): 목표 택트(180/240/300초)에서 라인을 안 세우는 최소 AMR 대수를 공급 방식 4가지로 비교.
+MoRoOp 실측 운반 변동 반영, 1시간 × 시드 10개. 택트 240초 기준 키팅 10대 · 칸반/JIS 예측 호출 16대 · JIS 순차는 20대로도 불가.
+실험 중 찾은 관제 정지 버그 2개(주차 칸 부족 · 고장 복구 후 도크 점거) 수정 포함.
+
+```bash
+python3 -m experiments.kpi2       # 약 1분 30초 (22 프로세스) → docs/kpi2/results.json
+python3 -m experiments.plots2     # docs/images/kpi2_*.png
 ```
