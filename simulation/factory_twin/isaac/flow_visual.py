@@ -219,7 +219,7 @@ class CellState:
 
 
 class FlowVisualizer:
-    def __init__(self, world, orch, prod, scene, layout, door_dir: str, pool=(24, 24, 24, 30)):
+    def __init__(self, world, orch, prod, scene, layout, door_dir: str, pool=(24, 24, 24, 30), poses=None):
         from isaacsim.core.prims import SingleXFormPrim
         from isaacsim.core.utils.stage import add_reference_to_stage
 
@@ -227,6 +227,7 @@ class FlowVisualizer:
         self.geo = scene["cell_geo"]
         self._ref, self._xf = add_reference_to_stage, SingleXFormPrim
         self.door_dir = door_dir
+        self.poses = poses            # PoseBuffer: 물체 자세를 화면 그릴 때만 몰아서 쓴다
         self.items: list[Item] = []
         self.free = {k: [] for k in ("module", "door", "bare", "klt")}
         self.n = {k: 0 for k in self.free}
@@ -267,7 +268,8 @@ class FlowVisualizer:
             self._ref(self.door_dir + "door_inner.usd", path + "/inner")
             self._ref(self.door_dir + "door_module.usd", path + "/module")
             self._xf(path + "/module", translation=np.array([0.04, 0.095, 0.33]))
-        return Item(kind, self._xf(path, position=np.array([0.0, 0.0, -20.0])))
+        xf = self._xf(path, position=np.array([0.0, 0.0, -20.0]))
+        return Item(kind, self.poses.wrap(xf) if self.poses is not None else xf)
 
     def take(self, kind) -> Item:
         it = self.free[kind].pop() if self.free[kind] else self._new(kind)
