@@ -38,7 +38,7 @@ onUnmounted(() => clearInterval(timer))
         <h1>교대 현황</h1>
         <div class="sub" v-if="d">{{ hms(d.now) }} 기준 · 5초마다 갱신
           <span class="badge" :class="d.rmf_mode === 'mock' ? 'warn' : 'info'" style="margin-left:6px">
-            {{ d.rmf_mode === 'mock' ? 'MOCK 모드' : 'RMF 연동' }}
+            {{ d.rmf_mode === 'mock' ? 'MOCK 모드' : '시뮬레이션 연동' }}
           </span>
         </div>
       </div>
@@ -80,7 +80,7 @@ onUnmounted(() => clearInterval(timer))
               <span v-if="a.task" class="sub"> {{ a.task }} · {{ a.vehicle_no }}</span>
             </div>
           </div>
-          <p class="sub" style="margin-top:12px">AMR이 비면 납기 여유가 가장 작은 요청 1건만 RMF로 보냅니다.</p>
+          <p class="sub" style="margin-top:12px">AMR이 비면 납기 여유가 가장 작은 요청 1건만 시뮬레이션 관제로 보냅니다.</p>
           <h2 class="mt-4">실데이터</h2>
           <p class="m-0"><RouterLink to="/kit-jobs">MoRoOp 공급 이력 {{ d.data_counts.kit_jobs.toLocaleString() }}건</RouterLink></p>
           <p class="m-0"><RouterLink to="/screw-runs">PyScrew 체결 기록 {{ d.data_counts.screw_runs.toLocaleString() }}건</RouterLink></p>
