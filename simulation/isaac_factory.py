@@ -33,6 +33,8 @@ ap.add_argument("--no-flow", action="store_true", help="자재 흐름 연출 끄
 ap.add_argument("--cold", action="store_true", help="빈 공장에서 시작 (기본: 셀마다 재료가 들어와 있는 상태)")
 ap.add_argument("--line", choices=["parallel", "serial"], default="parallel",
                 help="parallel: 병렬 셀 + JIS 순서 공급 / serial: 직렬 라인 (연출은 parallel만 지원)")
+ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env의 CELLSYNC_URL·TOKEN)")
+ap.add_argument("--web-cell", type=int, default=1, help="웹이 공급을 지시하는 셀 번호")
 ap.add_argument("--amr-iters", type=int, default=8)
 ap.add_argument("--arm-iters", type=int, default=4)
 args = ap.parse_args()
@@ -191,6 +193,14 @@ if not args.no_flow:
         prod.external_completion = True        # 로봇이 체결을 끝낸 순간이 생산 완료
     print("[flow] item pool ready", {k: len(v) for k, v in flow.free.items()}, flush=True)
 
+bridge = None
+if args.web:
+    if args.line != "parallel":
+        raise SystemExit("--web은 --line parallel에서만 쓴다")
+    from factory_twin.bridge import WebBridge
+    bridge = WebBridge.from_env(prod, Path(__file__).resolve().parent / ".env", cell=args.web_cell, source="isaac")
+    print(f"[web] {bridge.base} 연동: C{args.web_cell}의 도어 모듈은 웹 공급 요청으로 운반", flush=True)
+
 dt = 1 / args.physics_hz
 k_step = 0
 carry_shown = [None] * len(robots)
@@ -209,6 +219,8 @@ while app.is_running():
     for r in robots:
         r.sense()
     _t1 = time.perf_counter(); prof["sense"] += _t1 - _t
+    if bridge is not None:
+        bridge.tick()
     prod.tick(dt)
     orch.tick(dt)
     _t2 = time.perf_counter(); prof["orch"] += _t2 - _t1
@@ -287,6 +299,10 @@ while app.is_running():
 
 if args.trace:
     json.dump(trace, open(OUT / "trace.json", "w"))
+if bridge is not None:
+    bridge.close()
+    print(f"[web] claimed={bridge.stats.claimed} sent={bridge.stats.sent} held={bridge.stats.held} "
+          f"failed={bridge.stats.failed}", flush=True)
 log.commit()
 done = [t for t in orch.tasks if t.state == TaskState.DONE]
 report = {"sim_sec": round(orch.now, 1), "wall_sec": round(time.time() - t0, 1),

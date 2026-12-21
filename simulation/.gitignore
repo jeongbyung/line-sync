@@ -11,3 +11,6 @@ __pycache__/
 
 # Blender 백업 파일
 *.blend1
+
+# 웹 브리지 토큰 (로컬 전용)
+.env

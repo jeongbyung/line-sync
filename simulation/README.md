@@ -104,3 +104,31 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 성능 (RTX 5090): 물리 30Hz, 장식용 조립 로봇은 그리퍼 없이, 컨베이어 충돌체 끔 → headless 실시간 2.1배, GUI 2배속에서 약 1.45배.
 처음(60Hz, 모든 팔에 그리퍼, 컨베이어 충돌체)에는 headless 0.77배였고, 시간의 90%가 물리 스텝이었다.
 5분 실행: 운반 10건(같은 시드 2D 11건), 교착 0, 로봇 중심 간 최소 2.5m.
+
+## CellSync 웹 연동 (factory_twin/bridge.py)
+
+웹(Django)이 MES, 시뮬레이션이 관제 시스템 역할을 나눈다. 웹은 작업지시와 공급 요청을 만들고 우선순위(수동 가산 → 납기 여유)를 정한다.
+시뮬레이션은 지정한 셀(기본 C1)이 JIS 순서상 도어 모듈이 필요해질 때만 웹의 배차 대기 1순위를 가져가 운반하고, 진행 상황을 웹에 돌려준다.
+웹 코드는 바꾸지 않는다 (웹의 배차 버튼 대신 시뮬레이션이 가져가는 방식).
+
+| 방향 | 호출 | 시점 |
+| --- | --- | --- |
+| 웹 → 시뮬 | GET /api/supply-tasks/?status=PENDING&sort=slack (2초마다) | 셀이 다음 모듈을 기다릴 때 1순위를 가져감 |
+| 시뮬 → 웹 | POST /api/supply-tasks/&lt;id&gt;/events/ DISPATCHED (expected_travel_sec = 관제 ETA) | AMR 배정 |
+| | AMR_ARRIVED · HANDOVER_DONE | 셀 입구 도착 · E84 인계 완료 |
+| | POST /api/work-orders/&lt;code&gt;/events/ AT_STATION | 그 모듈로 조립 시작 |
+| | FASTENED | 조립 완료 (AT_STATION 응답이 HOLD(품번 불일치)면 보내지 않음) |
+
+- 품번 DM(도어 모듈) → 시뮬레이션 module. 웹 픽업 위치 '창고-B2'의 창고 글자로 시뮬레이션 창고를 고른다. 트림(TR)은 공정 앞 재고라 운반하지 않는다.
+- 빈 도어·나사 상자, 나머지 4개 셀은 지금처럼 시뮬레이션이 스스로 요청한다.
+- HTTP는 백그라운드 스레드(조회 1, 전송 1, 실패 시 3회 재시도)라 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면 그 셀만 모듈을 기다린다.
+- 토큰은 `simulation/.env`에만 둔다 (git 제외).
+
+```bash
+# 웹 (backend/.env에 RMF_MODE=rmf)
+python manage.py bridge_token            # sim-bridge 토큰 발급 → simulation/.env 의 CELLSYNC_TOKEN
+python manage.py runserver
+# 시뮬레이션 (simulation/.env: CELLSYNC_URL=http://127.0.0.1:8000, CELLSYNC_TOKEN=...)
+python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
+~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1     # Isaac
+```

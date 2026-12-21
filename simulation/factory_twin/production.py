@@ -173,6 +173,9 @@ class ParallelCell:
     t_starved: float = 0.0
     t_blocked: float = 0.0
     produced: int = 0
+    want: str | None = None       # 외부(웹)에서 받아야 할 다음 부품 종류
+    ext_ready: list = field(default_factory=list)   # 셀에 도착한 외부 작업 번호 (모듈 → 작업지시 추적)
+    ext_current: str | None = None                  # 지금 조립 중인 제품의 외부 작업 번호
 
 
 JIS_SEQUENCE = ("blank", "module", "screws")
@@ -211,7 +214,26 @@ class ParallelProduction:
         self.by_task: dict[str, Task] = {}
         self.external_completion = False
         self.orphan_completions = 0
+        self.external: dict[int, set[str]] = {}     # 셀 번호 → 웹이 공급을 지시하는 부품 종류
         orch.bus.subscribe(self._on_event)
+
+    # ---------- 외부(웹/MES) 연동 ----------
+    def set_external(self, k: int, kinds) -> None:
+        """셀 k의 해당 부품은 직접 요청하지 않고 inject()로 받는다 (JIS 순서는 그대로 지킨다)."""
+        self.external[k] = set(kinds)
+
+    def wants(self, k: int) -> str | None:
+        return self.cells[k - 1].want
+
+    def inject(self, k: int, kind: str, pickup: str, external_id: str, priority: int = 0) -> Task:
+        c = self.cells[k - 1]
+        if c.want != kind:
+            raise ValueError(f"C{k}는 지금 {c.want}를 기다린다 ({kind} 아님)")
+        t = self._new(kind, pickup, c.in_dock, self.p.due_supply, priority)
+        t.external_id = external_id
+        c.want = None
+        c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
+        return t
 
     def warm_start(self, sets: int = 1) -> None:
         for c in self.cells:
@@ -250,6 +272,8 @@ class ParallelProduction:
             c.door += 1
         elif t.kind == "module":
             c.module += 1
+            if t.external_id:
+                c.ext_ready.append(t.external_id)
         elif t.kind == "screws":
             c.screws += 1
         elif t.kind == "finished":
@@ -278,8 +302,11 @@ class ParallelProduction:
                     blocking = inbound
                 if not blocking and have + len(inbound) < limit:
                     kind = JIS_SEQUENCE[c.seq_idx]
-                    self._new(kind, self.rng.choice(self.wh[SOURCE_WH[kind]]), c.in_dock, self.p.due_supply)
-                    c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
+                    if kind in self.external.get(c.k, ()):
+                        c.want = kind               # 웹이 보내 줄 때까지 순서를 멈춘다
+                    else:
+                        self._new(kind, self.rng.choice(self.wh[SOURCE_WH[kind]]), c.in_dock, self.p.due_supply)
+                        c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
             else:                                   # 비교용: 세 가지를 한꺼번에 요청
                 for kind in JIS_SEQUENCE:
                     cnt = getattr(c, {"blank": "door"}.get(kind, kind)) + sum(t.kind == kind for t in inbound)
@@ -291,6 +318,8 @@ class ParallelProduction:
                     c.busy_until = -1
                     c.produced += 1
                     c.out_waiting += 1
+                    self.o.bus.emit(now, "CELL_DONE", cell=c.k, external_id=c.ext_current)
+                    c.ext_current = None
                     self._new("finished", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
                     self._new("return", c.out_dock, self.rng.choice(self.wh["C"]), 600)
                 else:
@@ -303,6 +332,8 @@ class ParallelProduction:
                 c.module -= 1
                 c.screws -= 1
                 c.busy_until = float("inf") if self.external_completion else now + self.p.cycle_sec
+                c.ext_current = c.ext_ready.pop(0) if c.ext_ready else None
+                self.o.bus.emit(now, "CELL_START", cell=c.k, external_id=c.ext_current)
             else:
                 c.t_starved += dt
 

@@ -1,0 +1,68 @@
+"""웹 브리지: HTTP를 가짜로 바꿔서 흐름만 확인한다."""
+import time
+
+from factory_twin.bridge import WebBridge
+from factory_twin.factory_sim import FactoryScenario, build_factory
+
+
+class FakeWeb:
+    def __init__(self, rows, hold=()):
+        self.rows, self.hold, self.posts = rows, set(hold), []
+
+    def __call__(self, method, path, body=None):
+        if method == "GET":
+            return 200, [r for r in self.rows if r["code"] not in self.dispatched()]
+        self.posts.append((path, body["event_type"]))
+        wo = path.split("/")[3]
+        if body["event_type"] == "AT_STATION" and wo in self.hold:
+            return 201, {"payload": {"hold_reason": "품번 불일치"}}
+        return 201, {"payload": {}}
+
+    def dispatched(self):
+        return {f"ST-{p.split('/')[3]}" for p, e in self.posts if e == "DISPATCHED"}
+
+
+def _row(i, wo, part="DM-A01"):
+    return {"code": f"ST-{i}", "work_order": wo, "part_no": part, "pickup": "창고-B2",
+            "priority_boost": 0, "slack_sec": i}
+
+
+def _run(web, minutes=12):
+    sc = FactoryScenario(n_amr=20, seed=0)
+    orch, prod, _ = build_factory(sc)
+    prod.warm_start()
+    WebBridge._request = lambda self, m, p, b=None: web(m, p, b)
+    br = WebBridge(prod, "http://fake", "x", cell=1, poll_sec=0.01, log=lambda *_: None)
+    for _ in range(int(minutes * 60 / sc.dt)):
+        br.tick()
+        prod.tick(sc.dt)
+        orch.tick(sc.dt)
+        if orch.now % 5 < sc.dt:
+            time.sleep(0.02)          # 조회 스레드가 돌 틈
+    br.close()
+    return prod, br
+
+
+def test_web_cell_follows_web_order_and_reports_events():
+    web = FakeWeb([_row(1, "WO-1"), _row(2, "WO-2"), _row(3, "WO-3", part="TR-A01")])
+    prod, br = _run(web)
+    assert br.stats.claimed == 2                       # 트림(TR)은 운반 대상이 아니다
+    events = [e for p, e in web.posts if "/supply-tasks/1/" in p]
+    assert events == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE"]
+    wo1 = [e for p, e in web.posts if "/work-orders/WO-1/" in p]
+    assert wo1 == ["AT_STATION", "FASTENED"]
+    # 다른 셀은 지금처럼 스스로 모듈을 요청한다
+    assert prod.external == {1: {"module"}}
+
+
+def test_hold_blocks_fastened():
+    web = FakeWeb([_row(1, "WO-1")], hold={"WO-1"})
+    _, br = _run(web)
+    wo1 = [e for p, e in web.posts if "/work-orders/WO-1/" in p]
+    assert wo1 == ["AT_STATION"] and br.stats.held == 1
+
+
+def test_web_cell_waits_when_web_has_nothing():
+    prod, br = _run(FakeWeb([]), minutes=6)
+    c = prod.cells[0]
+    assert c.want == "module" and br.stats.claimed == 0

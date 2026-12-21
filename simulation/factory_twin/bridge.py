@@ -1,0 +1,193 @@
+"""CellSync 웹 연동 브리지.
+
+웹(Django)이 MES 역할을 한다: 작업지시와 공급 요청(SupplyTask)을 만들고 우선순위를 정한다.
+시뮬레이션은 관제 시스템 역할을 한다: 지정한 셀이 JIS 순서상 웹 부품(도어 모듈)이 필요해지면
+웹에서 배차 대기 1순위를 가져와 운반하고, 진행 이벤트를 웹에 돌려준다.
+
+    웹 → 시뮬:  GET  /api/supply-tasks/?status=PENDING&sort=slack   (가져가기 방식, 웹 코드 수정 없음)
+    시뮬 → 웹:  POST /api/supply-tasks/<id>/events/   DISPATCHED · AMR_ARRIVED · HANDOVER_DONE
+               POST /api/work-orders/<code>/events/   AT_STATION(조립 시작) · FASTENED(조립 완료)
+
+AT_STATION 응답에 hold_reason이 있으면(품번 불일치) 그 작업지시는 FASTENED를 보내지 않는다.
+HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면
+해당 셀만 부품을 기다리고(starved) 나머지 공장은 그대로 돈다.
+"""
+from __future__ import annotations
+
+import json
+import os
+import queue
+import threading
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# 품번 앞자리 → 시뮬레이션 부품 종류. 도어 트림(TR)은 공정 앞 재고로 쓰므로 운반하지 않는다.
+PART_KIND = {"DM": "module"}
+
+
+def load_env(path: str | Path) -> dict:
+    env = {}
+    p = Path(path)
+    if p.exists():
+        for line in p.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.strip()
+    return env
+
+
+@dataclass
+class BridgeStats:
+    claimed: int = 0
+    posted: int = 0
+    failed: int = 0
+    held: int = 0
+    last_error: str = ""
+    sent: dict = field(default_factory=dict)
+
+
+class WebBridge:
+    def __init__(self, prod, base_url: str, token: str, cell: int = 1, poll_sec: float = 2.0,
+                 source: str = "isaac", timeout: float = 3.0, log=print):
+        self.prod, self.o = prod, prod.o
+        self.base = base_url.rstrip("/")
+        self.token, self.cell, self.poll_sec, self.source, self.timeout = token, cell, poll_sec, source, timeout
+        self.log = log
+        self.stats = BridgeStats()
+        self.wo_of: dict[str, str] = {}          # "ST-9" → "WO-026"
+        self.claimed: set[str] = set()
+        self.held: set[str] = set()              # 품번 불일치로 HOLD된 작업지시
+        self._pending: list[dict] = []
+        self._lock = threading.Lock()
+        self._outbox: queue.Queue = queue.Queue()
+        self._stop = threading.Event()
+        kinds = set(PART_KIND.values())
+        prod.set_external(cell, kinds)
+        self.o.bus.subscribe(self._on_event)
+        self._threads = [threading.Thread(target=self._poll_loop, daemon=True),
+                         threading.Thread(target=self._send_loop, daemon=True)]
+        for t in self._threads:
+            t.start()
+
+    @classmethod
+    def from_env(cls, prod, env_path: str | Path, **kw) -> "WebBridge":
+        env = {**load_env(env_path), **{k: v for k, v in os.environ.items() if k.startswith("CELLSYNC_")}}
+        if not env.get("CELLSYNC_TOKEN"):
+            raise RuntimeError(f"CELLSYNC_TOKEN이 없습니다 ({env_path}). backend에서 manage.py bridge_token 실행")
+        return cls(prod, env.get("CELLSYNC_URL", "http://127.0.0.1:8000"), env["CELLSYNC_TOKEN"], **kw)
+
+    # ---------------- HTTP ----------------
+    def _request(self, method: str, path: str, body: dict | None = None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers={
+            "Authorization": f"Token {self.token}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            return r.status, json.loads(r.read() or b"null")
+
+    def _poll_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                _, rows = self._request("GET", "/api/supply-tasks/?status=PENDING&sort=slack")
+                # 웹과 같은 순서: 수동 가산이 큰 것 먼저, 그다음 납기 여유가 작은 것 먼저
+                rows.sort(key=lambda r: (-r.get("priority_boost", 0), r.get("slack_sec", 0)))
+                with self._lock:
+                    self._pending = rows
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                self._error(f"poll: {e}")
+            self._stop.wait(self.poll_sec)
+
+    def _send_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                item = self._outbox.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if item is None:
+                break
+            path, body, wo = item
+            if wo is not None and body["event_type"] == "FASTENED" and wo in self.held:
+                self.log(f"[bridge] {wo} HOLD → FASTENED 생략")
+                continue
+            for attempt in range(3):
+                try:
+                    status, resp = self._request("POST", path, body)
+                    self.stats.posted += 1
+                    self.stats.sent[body["event_type"]] = self.stats.sent.get(body["event_type"], 0) + 1
+                    hold = (resp or {}).get("payload", {}).get("hold_reason")
+                    if body["event_type"] == "AT_STATION" and hold:
+                        self.held.add(wo)
+                        self.stats.held += 1
+                        self.log(f"[bridge] {wo} HOLD: {hold}")
+                    break
+                except urllib.error.HTTPError as e:      # 4xx는 다시 보내도 같다
+                    self._error(f"{path} {body['event_type']} → {e.code} {e.read()[:200]!r}")
+                    if e.code < 500:
+                        break
+                except (urllib.error.URLError, OSError) as e:
+                    self._error(f"{path} {body['event_type']}: {e}")
+                time.sleep(0.5 * (attempt + 1))
+
+    def _error(self, msg: str) -> None:
+        self.stats.failed += 1
+        if msg != self.stats.last_error:
+            self.log(f"[bridge] {msg}")
+        self.stats.last_error = msg
+
+    def close(self, wait: float = 5.0) -> None:
+        """남은 이벤트를 보내고 멈춘다."""
+        deadline = time.time() + wait
+        while not self._outbox.empty() and time.time() < deadline:
+            time.sleep(0.05)
+        self._stop.set()
+        self._outbox.put(None)
+
+    # ---------------- 시뮬레이션 쪽 (메인 루프에서 호출) ----------------
+    def tick(self) -> None:
+        kind = self.prod.wants(self.cell)
+        if kind is None:
+            return
+        with self._lock:
+            rows = list(self._pending)
+        for r in rows:
+            if r["code"] in self.claimed or PART_KIND.get(r["part_no"][:2]) != kind:
+                continue
+            t = self.prod.inject(self.cell, kind, self._pickup(r["pickup"], kind), r["code"],
+                                 priority=1 if r.get("priority_boost", 0) > 0 else 0)
+            self.claimed.add(r["code"])
+            self.wo_of[r["code"]] = r["work_order"]
+            self.stats.claimed += 1
+            self.log(f"[bridge] t={self.o.now:.0f}s {r['code']}({r['work_order']} {r['part_no']}, {r['pickup']}) "
+                     f"→ C{self.cell} 작업 {t.id}")
+            return
+
+    def _pickup(self, web_pickup: str, kind: str) -> str:
+        """웹 픽업 위치 '창고-B2' → 시뮬레이션 창고 B의 도크. 없는 창고면 부품 기본 창고."""
+        from .production import SOURCE_WH
+        wh = self.prod.wh
+        letter = web_pickup.split("-")[-1][:1].upper() if "-" in web_pickup else ""
+        docks = wh.get(letter) or wh[SOURCE_WH[kind]]
+        return self.prod.rng.choice(docks)
+
+    def _on_event(self, e: dict) -> None:
+        ext = e.get("external_id")
+        if not ext or not str(ext).startswith("ST-"):
+            return
+        typ = e["type"]
+        if typ in ("DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE"):
+            payload = {"sim_t": e["t"], "sim_task": e.get("task")}
+            if typ == "DISPATCHED":
+                payload["expected_travel_sec"] = e.get("expected_travel_sec")
+            body = {"event_type": typ, "amr_id": e.get("robot", ""), "source": self.source, "payload": payload}
+            self._outbox.put((f"/api/supply-tasks/{ext[3:]}/events/", body, None))
+        elif typ in ("CELL_START", "CELL_DONE"):
+            wo = self.wo_of.get(ext)
+            if wo is None:
+                return
+            ev = "AT_STATION" if typ == "CELL_START" else "FASTENED"
+            body = {"event_type": ev, "source": self.source,
+                    "payload": {"sim_t": e["t"], "cell": f"C{e['cell']}", "supply_task": ext}}
+            self._outbox.put((f"/api/work-orders/{wo}/events/", body, wo))
