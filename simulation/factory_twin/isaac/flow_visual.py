@@ -21,9 +21,10 @@ from ..orchestrator import Phase
 
 AMR_TOP = 0.23
 TIP = 0.155                      # UR10e tool0 → 2F-85 손가락 끝
-BELT_SPEED = 0.35                # m/s
+BELT_SPEED = 0.6                 # m/s
 SLOT = 1.25                      # 컨베이어 위 물체 간격
-DOWN = np.array([0.0, 1.0, 0.0, 0.0])
+DOWN = np.array([0.0, 1.0, 0.0, 0.0])                     # 그리퍼가 아래를 봄
+TOWARD_NEG_X = np.array([math.cos(-math.pi / 4), 0.0, math.sin(-math.pi / 4), 0.0])   # 그리퍼가 -x(도어 면)를 봄
 HOME = np.array([0.0, -1.4, 1.6, -1.8, -1.57, 0.0])
 
 
@@ -117,19 +118,24 @@ class ArmScript:
         self.busy_until = -1.0
         self.cache: dict = {}
 
-    def ik(self, tip, seed=None):
-        key = tuple(np.round(tip, 2))
+    def ik(self, tip, seed=None, orient=DOWN):
+        key = (tuple(np.round(tip, 2)), tuple(np.round(orient, 3)))
         if key in self.cache:
             return self.cache[key]
-        q, ok = self.solver.compute_inverse_kinematics("tool0", np.asarray(tip) + np.array([0, 0, TIP]), DOWN,
+        tool_z = qrot(orient, [0, 0, 1])                       # 손끝은 tool0에서 tool z 방향으로 TIP 앞
+        q, ok = self.solver.compute_inverse_kinematics("tool0", np.asarray(tip) - tool_z * TIP, orient,
                                                        warm_start=seed if seed is not None else self.q)
         q = np.array(q)[:6] if ok else None
         self.cache[key] = q
         return q
 
     def tip(self):
+        return self.tip_frame()[0]
+
+    def tip_frame(self):
         p, R = self.solver.compute_forward_kinematics("tool0", self.q)
-        return np.asarray(p) + np.asarray(R)[:, 2] * TIP
+        R = np.asarray(R)
+        return np.asarray(p) + R[:, 2] * TIP, R
 
     def play(self, now, keys):
         """keys: [(상대 시간, 관절 or None(유지), 그리퍼 0~1)]"""
@@ -158,7 +164,13 @@ class ArmScript:
         if self.finger is not None:
             q_all = np.concatenate([self.q, [0.7 * self.grip]])
             idx = np.concatenate([self.idx, [self.finger]])
+        # 순간이동만 하면 관절 드라이브가 예전 목표로 끌어당겨 팔이 허우적거린다 → 목표값도 같이 맞춘다
+        from isaacsim.core.utils.types import ArticulationAction
         self.art.set_joint_positions(q_all, joint_indices=idx)
+        self.art.apply_action(ArticulationAction(joint_positions=q_all, joint_indices=idx))
+
+    def tracking_error(self) -> float:
+        return float(np.max(np.abs(self.art.get_joint_positions()[self.idx] - self.q)))
 
     def free(self, now):
         return now >= self.busy_until
@@ -183,13 +195,20 @@ class FlowVisualizer:
         self.queue_in = {k: [] for k in self.geo}     # 컨베이어 머리 → 작업 위치
         self.queue_out = {k: [] for k in self.geo}    # 작업 위치 → 출구 끝
         self.mounted = {k: None for k in self.geo}    # 지그 도어에 장착된 모듈
-        self.busy_prev = {c.k: False for c in prod.cells}
+        self.busy_prev = {c.k: (c.produced, -1.0) for c in prod.cells}
         self.hs_seen: set = set()
         self.arms = {}
-        for k, (arm_in, arm_a, _arm_b) in scene["cell_arms"].items():
+        for k, arms_ in scene["cell_arms"].items():
+            arm_in, arm_a = arms_[:2]
             g = self.geo[k]
             self.arms[k] = {"in": ArmScript(arm_in, *g["arm_in"]), "a": ArmScript(arm_a, *g["arm_a"])}
-        self.stats = {"picked_by_arm": 0, "installed": 0, "to_out": 0, "shipped": 0}
+        # 지그 위 도어: 도어가 지그에 있을 때만 보인다 (완성 도어가 떠나면 숨김)
+        from pxr import UsdGeom
+        self.jig_door = {k: UsdGeom.Imageable(self._stage().GetPrimAtPath(g["jig_door_prim"])) for k, g in self.geo.items()}
+        self.jig_has_door = {k: True for k in self.geo}
+        self.stats = {"picked_by_arm": 0, "installed": 0, "to_out": 0, "shipped": 0, "fallback_in": 0, "fallback_a": 0,
+                      "max_track_err": 0.0}
+        self.fail_log: list = []
 
     # ---------------------------------------------------------------- 물체 풀
     def _new(self, kind):
@@ -252,6 +271,8 @@ class FlowVisualizer:
         for k, arms in self.arms.items():
             for a in arms.values():
                 a.update(now)
+                if a.keys:
+                    self.stats["max_track_err"] = max(self.stats["max_track_err"], round(a.tracking_error(), 3))
         for it in list(self.items):
             self._step_item(it, now, dt)
 
@@ -318,6 +339,7 @@ class FlowVisualizer:
         above_head = arm.ik(np.array([g["conv_x"], g["head_y"], g["belt_z"] + hgt + 0.25]))
         at_head = arm.ik(np.array([g["conv_x"], g["head_y"], g["belt_z"] + hgt]), above_head)
         if any(v is None for v in (above_amr, at_amr, above_head, at_head)):      # 못 닿으면 물체만 옮긴다
+            self.stats["fallback_in"] += 1
             p, q = self.belt_pose(k, it.kind, g["head_y"])
             self.lerp(it, p, q, now, now + T * 0.8, ("conveyor_in", k), arc=0.6)
             return
@@ -331,25 +353,33 @@ class FlowVisualizer:
         self.stats["picked_by_arm"] += 1
 
     def _watch_cells(self, now):
+        """생산 모델은 가공이 끝난 같은 tick에 다음 가공을 시작할 수 있어 '가공→대기' 변화가 안 보일 때가 있다.
+        그래서 생산 개수(끝)와 가공 종료 시각(시작)의 변화로 감지한다."""
         for c in self.prod.cells:
-            busy = c.busy_until >= 0
-            prev = self.busy_prev[c.k]
-            self.busy_prev[c.k] = busy
             k = c.k
-            if busy and not prev:
-                self._start_process(k, now, c.busy_until)
-            elif prev and not busy:
+            made_prev, until_prev = self.busy_prev[k]
+            if c.produced > made_prev:
                 self._finish_process(k, now)
+            if c.busy_until >= 0 and c.busy_until != until_prev:
+                self._start_process(k, now, c.busy_until)
+            self.busy_prev[k] = (c.produced, c.busy_until)
+
+    def set_jig_door(self, k, on: bool):
+        if self.jig_has_door[k] != on:
+            (self.jig_door[k].MakeVisible if on else self.jig_door[k].MakeInvisible)()
+            self.jig_has_door[k] = on
 
     def _start_process(self, k, now, until):
         g = self.geo[k]
         q_in = self.queue_in[k]
         door = next((it for it in q_in if it.kind == "door"), None)
         module = next((it for it in q_in if it.kind == "module"), None)
-        if door is not None:                       # 반제품 도어 → 지그 위 도어와 합쳐짐
+        if door is not None:                       # 반제품 도어 → 지그에 세워짐 (도착하면 지그 도어로 바뀜)
             q_in.remove(door)
             p, q = g["jig_door"]
-            self.lerp(door, np.array(p), qz(q), now, now + 3.0, ("vanish", now + 3.0), arc=0.5)
+            self.lerp(door, np.array(p), qz(q), now, now + 3.0, ("on_jig", k), arc=0.5)
+        else:                                      # 1번 셀(또는 연출 보충): 새 도어 내판이 지그에 놓여 있음
+            self.set_jig_door(k, True)
         if module is None:                         # 연출이 생산 모델보다 늦을 때 보충
             module = self.take("module")
             module.put(*self.belt_pose(k, "module", g["work_y"]))
@@ -359,22 +389,50 @@ class FlowVisualizer:
         mp, myaw = g["module_mount"]
         above_work = arm.ik(np.array([g["conv_x"], g["work_y"], g["belt_z"] + 0.33]))
         at_work = arm.ik(np.array([g["conv_x"], g["work_y"], g["belt_z"] + 0.08]), above_work)
-        near_door = arm.ik(np.array([mp[0] + 0.25, mp[1], mp[2] + 0.1]))
-        at_door = arm.ik(np.array([mp[0] + 0.06, mp[1], mp[2]]), near_door)
+        # 장착: 그리퍼를 눕혀 도어 면(-x)을 정면으로 보고 밀어 넣는다
+        near_door = arm.ik(np.array([mp[0] + 0.30, mp[1], mp[2]]), orient=TOWARD_NEG_X)
+        at_door = arm.ik(np.array([mp[0] + 0.07, mp[1], mp[2]]), near_door, orient=TOWARD_NEG_X)
         mount_q = qz(myaw)
         if any(v is None for v in (above_work, at_work, near_door, at_door)):
+            self.stats["fallback_a"] += 1
+            self.fail_log.append({k_: (v is not None) for k_, v in (("above_work", above_work), ("at_work", at_work),
+                                                                    ("near_door", near_door), ("at_door", at_door))})
             self.lerp(module, np.array(mp), mount_q, now, now + 6.0, ("mounted", k), arc=0.4)
         else:
-            arm.play(now, [(2.0, above_work, 0.0), (3.0, at_work, 0.0), (3.6, None, 1.0), (4.6, above_work, 1.0),
-                           (7.0, near_door, 1.0), (8.2, at_door, 1.0), (8.8, None, 0.0), (9.8, near_door, 0.0),
-                           (12.0, HOME, 0.0)])
+            keys = [(2.0, above_work, 0.0), (3.0, at_work, 0.0), (3.6, None, 1.0), (4.6, above_work, 1.0),
+                    (7.0, near_door, 1.0), (8.2, at_door, 1.0), (8.8, None, 0.0), (9.6, near_door, 0.0)]
+            keys += self._fastening_keys(arm, mp, near_door, t0=9.6, t_end=max(10.0, until - now - 2.5))
+            keys.append((keys[-1][0] + 2.0, HOME, 0.0))
+            arm.play(now, keys)
             module.state = "wait_grip"
             module.data = {"arm": arm, "grab": now + 3.6, "drop": now + 8.8, "agent": None, "mount": (mp, mount_q),
                            "then": ("mounted", k)}
         self.stats["installed"] += 1
 
+    def _fastening_keys(self, arm, mp, near_door, t0, t_end):
+        """모듈 네 귀퉁이 클립을 차례로 눌러 체결 (손목을 돌려 나사 조이는 동작)."""
+        keys, t = [], t0
+        pts = [(-0.25, 0.13), (0.25, 0.13), (0.25, -0.13), (-0.25, -0.13)]
+        i = 0
+        while t + 2.6 <= t_end:
+            dy, dz = pts[i % len(pts)]
+            i += 1
+            near = arm.ik(np.array([mp[0] + 0.16, mp[1] + dy, mp[2] + dz]), near_door, orient=TOWARD_NEG_X)
+            press = arm.ik(np.array([mp[0] + 0.065, mp[1] + dy, mp[2] + dz]), near, orient=TOWARD_NEG_X) \
+                if near is not None else None
+            if near is None or press is None:
+                if i > 8:
+                    break
+                continue
+            spun = press.copy()
+            spun[5] += 2.5
+            keys += [(t + 0.8, near, 0.0), (t + 1.3, press, 0.0), (t + 2.1, spun, 0.0), (t + 2.6, near, 0.0)]
+            t += 2.6
+        return keys
+
     def _finish_process(self, k, now):
         g = self.geo[k]
+        self.set_jig_door(k, False)                # 완성 도어가 지그를 떠난다
         m = self.mounted[k]
         if m is not None:
             self.release(m)
@@ -409,15 +467,15 @@ class FlowVisualizer:
                 d["q_start"] = np.array(q)
         elif s == "gripped":
             arm = d["arm"]
-            tip = arm.tip()
-            off = np.array([0, 0, HEIGHT[it.kind] + 0.02])
+            tip, R = arm.tip_frame()
             if "mount" in d:     # 도어에 세워 붙이도록 잡은 동안 회전
                 u = smooth((now - d["grab"]) / max(d["drop"] - d["grab"], 1e-6))
                 q = slerp(d["q_start"], d["mount"][1], u)
             else:
                 q = d["q_start"]
-            c = qrot(q, CENTER[it.kind])
-            it.put(tip - off * 0.5 - c, q)
+            # 물체 중심을 그리퍼 방향(tool z)으로 두께 절반만큼 앞에 매단다
+            center = tip + R[:, 2] * (HEIGHT[it.kind] / 2 + 0.01)
+            it.put(center - qrot(q, CENTER[it.kind]), q)
             if now >= d["drop"]:
                 if "mount" in d:
                     it.put(np.array(d["mount"][0]), d["mount"][1])
@@ -457,3 +515,6 @@ class FlowVisualizer:
             self.mounted[then[1]] = it
         elif kind == "vanish":
             it.state, it.data = "vanish_wait", {"at": then[1]}
+        elif kind == "on_jig":                     # 반제품 도어가 지그에 안착 → 지그 도어로 교체
+            self.set_jig_door(then[1], True)
+            self.release(it)

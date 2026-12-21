@@ -59,6 +59,13 @@ class Production:
         self.by_task: dict[str, Task] = {}
         orch.bus.subscribe(self._on_event)
 
+    def warm_start(self, parts: int = 1, semi: int = 1) -> None:
+        """교대 중간처럼 시작: 셀마다 부품과 (2번 셀부터) 앞 셀 반제품이 이미 들어와 있다."""
+        for c in self.cells:
+            c.parts += parts
+            if c.k > 1:
+                c.semi += semi
+
     # ---------- 작업 생성 ----------
     def _new(self, kind, pickup, dropoff, due_in, priority=0) -> Task:
         self.k += 1

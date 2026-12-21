@@ -13,14 +13,14 @@ from pathlib import Path
 ap = argparse.ArgumentParser()
 ap.add_argument("--layout", default="factory5")
 ap.add_argument("--amr", type=int, default=20)
-ap.add_argument("--speed", type=int, default=2, help="배속: 화면 1프레임당 물리 스텝 수")
+ap.add_argument("--speed", type=int, default=3, help="배속: 화면 1프레임당 물리 스텝 수")
 ap.add_argument("--duration", type=float, default=0.0, help="시뮬레이션 초 (0이면 창을 닫을 때까지)")
 ap.add_argument("--headless", action="store_true")
 ap.add_argument("--snap-every", type=float, default=0.0)
 ap.add_argument("--no-forklift", action="store_true")
 ap.add_argument("--seed", type=int, default=1)
 ap.add_argument("--debug-at", type=float, default=0.0)
-ap.add_argument("--physics-hz", type=int, default=60)
+ap.add_argument("--physics-hz", type=int, default=30, help="AMR은 운동학이라 물리는 로봇팔에만 쓰인다")
 ap.add_argument("--full-arms", action="store_true", help="장식용 조립 로봇에도 그리퍼를 단다 (무거움)")
 ap.add_argument("--style", choices=["warehouse", "open"], default="warehouse", help="warehouse: 지붕·조명 있는 창고 건물")
 ap.add_argument("--no-roof", action="store_true", help="천장을 빼고 위에서 내려다보기")
@@ -30,6 +30,7 @@ ap.add_argument("--db", default="", help="이벤트를 저장할 SQLite 파일 (
 ap.add_argument("--no-tune", action="store_true")
 ap.add_argument("--amr-physics", action="store_true", help="AMR를 바퀴 물리로 주행 (기본: 차동구동 운동학)")
 ap.add_argument("--no-flow", action="store_true", help="자재 흐름 연출 끄기")
+ap.add_argument("--cold", action="store_true", help="빈 공장에서 시작 (기본: 셀마다 재료가 들어와 있는 상태)")
 ap.add_argument("--amr-iters", type=int, default=8)
 ap.add_argument("--arm-iters", type=int, default=4)
 args = ap.parse_args()
@@ -91,7 +92,7 @@ if not args.no_tune:
     print(f"[tune] amr_iters={args.amr_iters} arm_iters={args.arm_iters} "
           f"default_was={scene['arts'][0].get_solver_position_iteration_count() if False else 'n/a'}", flush=True)
 
-robots = [IsaacAMR(f"AMR{i + 1:02d}", layout, n, art) for i, (n, art) in enumerate(zip(starts, scene["arts"]))]
+robots = [IsaacAMR(f"AMR{i + 1:02d}", layout, n, art, v_max=1.4) for i, (n, art) in enumerate(zip(starts, scene["arts"]))]
 for r in robots:
     r.sense()
 stations = [Station(sid, sid, transfer_sec=v.get("transfer_sec", 12.0)) for sid, v in layout.stations.items()]
@@ -102,8 +103,11 @@ QUIET = {"TASK_CREATED", "LOADED", "PICKUP_ARRIVED", "AMR_ARRIVED"}
 bus.subscribe(lambda e: None if e["type"] in QUIET else print(
     f"[ev] {e['t']:7.1f} {e['type']:<17} {e.get('robot', '') or ''} {e.get('task', '') or ''} "
     f"{e.get('how', '') or e.get('obstacle', '') or ''}", flush=True))
-orch = Orchestrator(layout, robots, stations, Config(speed=0.9), bus)
-prod = Production(orch, random.Random(args.seed))
+orch = Orchestrator(layout, robots, stations, Config(speed=1.25), bus)
+from factory_twin.production import ProductionParams
+prod = Production(orch, random.Random(args.seed), ProductionParams(cycle_sec=30.0))
+if not args.cold:
+    prod.warm_start()
 
 # ---- 지게차: 완성품 창고 옆에서 북쪽 창고까지 공장을 세로로 가로지른다 ----
 X0, X1, Y0, Y1 = scene["bounds"]
@@ -154,9 +158,9 @@ for k, arms in scene["cell_arms"].items():
 
 def animate_arms(now):
     for c in prod.cells:
-        arm_in, arm_a, arm_b = scene["cell_arms"][c.k]
+        arm_in, arm_a = scene["cell_arms"][c.k][:2]
         busy = c.busy_until >= 0
-        for j, arm in enumerate((arm_b,) if flow else (arm_a, arm_b)):
+        for j, arm in enumerate(() if flow else (arm_a,)):
             ph = now * 1.3 + j * 1.7
             q = ARM_HOME + (np.array([0.6 * math.sin(ph), 0.25 * math.sin(ph * 2), 0.3 * math.sin(ph * 2 + 1),
                                       0.4 * math.sin(ph * 3), 0.0, 1.5 * math.sin(ph)]) if busy else 0)
@@ -266,6 +270,8 @@ while app.is_running():
             print(f"[dbg] FORK pos=({fork.x:.1f},{fork.y:.1f}) held={fork.held}", flush=True)
     if orch.now >= next_status:
         done = sum(t.state == TaskState.DONE for t in orch.tasks)
+        if flow is not None:
+            print(f"[flow] t={orch.now:6.0f}s {flow.stats} busy_cells={[c.k for c in prod.cells if c.busy_until >= 0]}", flush=True)
         print(f"[status] t={orch.now:6.0f}s wall={time.time() - t0:6.1f}s finished={prod.finished} moves={done} "
               f"deadlocks={orch.deadlocks} scanner_stops={sum(r.safety_stops for r in robots)} "
               f"forklift_yield={getattr(fork, 'yielding', None)} prof={ {k: round(v, 1) for k, v in prof.items()} }",
@@ -280,7 +286,7 @@ report = {"sim_sec": round(orch.now, 1), "wall_sec": round(time.time() - t0, 1),
           "realtime_x": round(orch.now / max(time.time() - t0, 1e-6), 2),
           "finished": prod.finished, "moves": len(done), "deadlocks": orch.deadlocks,
           "scanner_stops": sum(r.safety_stops for r in robots), "min_center_gap_m": round(min_gap, 2),
-          "flow": flow.stats if flow else None,
+          "flow": flow.stats if flow else None, "flow_fail": flow.fail_log[:3] if flow else None,
           "events": {k: v for k, v in log.counts.items() if k not in QUIET}}
 print("[report] " + json.dumps(report, ensure_ascii=False), flush=True)
 app.close()
