@@ -13,7 +13,8 @@ CELL = 6.0          # 바닥·천장 패널 크기
 H = 9.0             # 천장 높이
 
 
-def build_shell(b, x0: float, x1: float, y0: float, y1: float, roof: bool = True, open_south: bool = False):
+def build_shell(b, x0: float, x1: float, y0: float, y1: float, roof: bool = True, open_south: bool = False,
+                floor: str = "epoxy"):
     """b: factory_scene.Builder. 범위는 6m 배수로 맞춘다. 반환: 실제 (x0, x1, y0, y1)."""
     from pxr import Gf, UsdLux
 
@@ -21,10 +22,8 @@ def build_shell(b, x0: float, x1: float, y0: float, y1: float, roof: bool = True
     ny = math.ceil((y1 - y0) / CELL)
     x1, y1 = x0 + nx * CELL, y0 + ny * CELL
 
-    # 바닥 (패널 중심이 원점인 6m 타일)
-    for i in range(nx):
-        for j in range(ny):
-            b.ref(P + "SM_floor02.usd", f"/World/Building/Floor/f{i}_{j}", (x0 + 3 + 6 * i, y0 + 3 + 6 * j, 0.0))
+    # 바닥: 기본은 매끈한 에폭시, floor="tile"이면 창고 콘크리트 타일(6m)
+    b.floor("/World/Building/Floor", x0, x1, y0, y1, floor)
 
     # 벽: 아래 SM_WallA_6M(3.1m) + 위 SM_WallB_6M 2단(3m씩) = 9m. 자산은 y 방향 6m라 x로 놓을 땐 90도 회전
     def wall_run(name, fixed, a0, n, along_x, inward_yaw):

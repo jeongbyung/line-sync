@@ -23,6 +23,7 @@ ap.add_argument("--debug-at", type=float, default=0.0)
 ap.add_argument("--physics-hz", type=int, default=30, help="AMR은 운동학이라 물리는 로봇팔에만 쓰인다")
 ap.add_argument("--full-arms", action="store_true", help="장식용 조립 로봇에도 그리퍼를 단다 (무거움)")
 ap.add_argument("--style", choices=["warehouse", "open"], default="warehouse", help="warehouse: 지붕·조명 있는 창고 건물")
+ap.add_argument("--floor", choices=["epoxy", "tile"], default="epoxy", help="epoxy: 매끈한 에폭시 / tile: 창고 콘크리트 타일")
 ap.add_argument("--no-roof", action="store_true", help="천장을 빼고 위에서 내려다보기")
 ap.add_argument("--view", choices=["inside", "overview", "cell"], default="inside")
 ap.add_argument("--trace", action="store_true", help="주행 중인 AMR의 자세·속도를 매 스텝 기록")
@@ -72,7 +73,8 @@ starts = start_nodes(layout, args.amr)
 world = World(stage_units_in_meters=1.0, physics_dt=1 / args.physics_hz, rendering_dt=1 / args.physics_hz)
 t_build = time.time()
 scene = build_factory_scene(world, layout, args.amr, get_assets_root_path(), starts, lite=not args.full_arms,
-                            style=args.style, roof=not args.no_roof, amr_physics=args.amr_physics)
+                            style=args.style, roof=not args.no_roof, amr_physics=args.amr_physics,
+                            floor=args.floor)
 world.reset()
 print(f"[scene] {scene['prims']} prims, built in {time.time() - t_build:.1f}s, static={scene.get('static_counts')}",
       flush=True)
