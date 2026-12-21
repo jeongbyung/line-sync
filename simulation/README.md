@@ -92,7 +92,10 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 ```bash
 ~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
 ~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
+~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1 --speed 2   # 웹(CellSync) 연동
 ```
+
+주요 옵션: `--floor epoxy|tile`(기본 매끈한 에폭시 바닥), `--view inside|overview|cell`, `--no-roof`, `--no-pose-buffer`(비교용, 시각 모델 자세를 매 스텝 바로 씀).
 
 | 구성 | 내용 |
 | --- | --- |
@@ -101,10 +104,13 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 | factory_twin/forklift.py | 관제 밖 유인 지게차: 위치 추적으로 주변 도로 칸 점유, AMR이 잡은 칸이면 양보 |
 | orchestrator.py | 다음 칸 미리 예약(lookahead), 관제 밖 장애물이 잡은 칸을 기다리면 2초 뒤 우회 |
 | isaac_factory.py | 생산 흐름 + 관제 + 물리 + 셀 로봇 동작(가공 중이면 조립 로봇, 인계 중이면 입구 팔), 작업 종류별 적재물 표시, 배속 |
+| factory_twin/isaac/poses.py | 시각 모델(운동학 AMR·적재물·지게차·자재 물체) 자세를 메모리에 모아 두었다가 렌더 직전에 바뀐 것만 Sdf.ChangeBlock 하나로 씀 |
 
 성능 (RTX 5090): 물리 30Hz, 장식용 조립 로봇은 그리퍼 없이, 컨베이어 충돌체 끔 → headless 실시간 2.1배, GUI 2배속에서 약 1.45배.
 처음(60Hz, 모든 팔에 그리퍼, 컨베이어 충돌체)에는 headless 0.77배였고, 시간의 90%가 물리 스텝이었다.
 5분 실행: 운반 10건(같은 시드 2D 11건), 교착 0, 로봇 중심 간 최소 2.5m.
+시각 모델 자세를 몰아 쓰게 바꾼 뒤(PoseBuffer): GUI 2배속 21fps → 약 34fps, 헤드리스 시뮬 150초 56.4초 → 31.0초 (생산 결과 동일).
+파이썬 메인 루프가 코어 하나를 다 쓰는 구조라, 다른 코어로 나누기보다 프레임당 일을 줄이는 쪽이 효과가 컸다.
 
 ## CellSync 웹 연동 (factory_twin/bridge.py)
 
@@ -124,6 +130,7 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 - 빈 도어·나사 상자, 나머지 4개 셀은 지금처럼 시뮬레이션이 스스로 요청한다.
 - HTTP는 백그라운드 스레드(조회 1, 전송 1, 실패 시 3회 재시도)라 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면 그 셀만 모듈을 기다린다.
 - 시작할 때 이전 실행이 운반 중에 꺼져 웹에 DISPATCHED·ARRIVED로 남은 작업 중 마지막 배차가 이 브리지(source)였던 것을 찾아 대기 작업보다 먼저 다시 운반한다. 웹 mock이 배차한 건 건드리지 않는다. 같은 source로 시뮬을 동시에 두 개 돌리지 않는다.
+- 웹 '공장 지도'용으로 시작할 때 레이아웃을 `/api/sim/layout/`에, 0.5초(실제 시간)마다 AMR·셀 상태를 `/api/sim/state/`에 보낸다. 최신 것만 보내고, 웹에 지도 기능이 없으면(404) 멈춘다.
 - 토큰은 `simulation/.env`에만 둔다 (git 제외).
 
 ```bash
