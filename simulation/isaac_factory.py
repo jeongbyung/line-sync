@@ -30,6 +30,7 @@ ap.add_argument("--db", default="", help="이벤트를 저장할 SQLite 파일 (
 ap.add_argument("--no-tune", action="store_true")
 ap.add_argument("--amr-physics", action="store_true", help="AMR를 바퀴 물리로 주행 (기본: 차동구동 운동학)")
 ap.add_argument("--no-flow", action="store_true", help="자재 흐름 연출 끄기")
+ap.add_argument("--no-pose-buffer", action="store_true", help="시각 모델 자세를 매 스텝 USD에 바로 씀 (비교용)")
 ap.add_argument("--cold", action="store_true", help="빈 공장에서 시작 (기본: 셀마다 재료가 들어와 있는 상태)")
 ap.add_argument("--line", choices=["parallel", "serial"], default="parallel",
                 help="parallel: 병렬 셀 + JIS 순서 공급 / serial: 직렬 라인 (연출은 parallel만 지원)")
@@ -96,6 +97,14 @@ if not args.no_tune:
     print(f"[tune] amr_iters={args.amr_iters} arm_iters={args.arm_iters} "
           f"default_was={scene['arts'][0].get_solver_position_iteration_count() if False else 'n/a'}", flush=True)
 
+# 시각 모델(운동학 AMR·적재물·지게차·자재 물체)의 자세는 모아 두었다가 화면 그릴 때만 한꺼번에 쓴다
+poses = None
+if not args.no_pose_buffer:
+    from factory_twin.isaac.poses import PoseBuffer
+    poses = PoseBuffer()
+    scene["arts"] = [art if hasattr(art, "dof_names") else poses.wrap(art) for art in scene["arts"]]
+    scene["carry"] = [{k: poses.wrap(v) for k, v in cp.items()} for cp in scene["carry"]]
+    scene["forklift"] = poses.wrap(scene["forklift"])
 robots = [IsaacAMR(f"AMR{i + 1:02d}", layout, n, art, v_max=1.4) for i, (n, art) in enumerate(zip(starts, scene["arts"]))]
 for r in robots:
     r.sense()
@@ -188,7 +197,7 @@ flow = None
 if not args.no_flow:
     from factory_twin.isaac.factory_scene import DOOR
     from factory_twin.isaac.flow_visual import FlowVisualizer
-    flow = FlowVisualizer(world, orch, prod, scene, layout, DOOR[len("file:"):])
+    flow = FlowVisualizer(world, orch, prod, scene, layout, DOOR[len("file:"):], poses=poses)
     if hasattr(prod, "external_completion"):
         prod.external_completion = True        # 로봇이 체결을 끝낸 순간이 생산 완료
     print("[flow] item pool ready", {k: len(v) for k, v in flow.free.items()}, flush=True)
@@ -269,9 +278,13 @@ while app.is_running():
     render = (not args.headless and k_step % max(1, args.speed) == 0) or \
              (rgb is not None and orch.now >= next_snap)
     _t5 = time.perf_counter()
+    if poses is not None and render:
+        poses.flush()
     world.step(render=render)
     prof["step_render" if render else "step"] += time.perf_counter() - _t5
     if rgb is not None and orch.now >= next_snap:
+        if poses is not None:
+            poses.flush()
         for _ in range(4):
             world.step(render=True)
         d = rgb.get_data()
