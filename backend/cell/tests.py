@@ -270,3 +270,40 @@ class ApiTests(TestCase):
             r = self.c.get("/api/videos/?q=unit-test-query")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.data["videos"][0]["url"], "https://www.youtube.com/watch?v=abc")
+
+
+class SimMapTests(TestCase):
+    """시뮬레이션 2D 지도: 브리지 계정만 보내고, 로그인한 사용자는 누구나 본다."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        from rest_framework.authtoken.models import Token
+        cache.clear()
+        User = get_user_model()
+        self.bridge = APIClient()
+        self.bridge.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=User.objects.create(username="sim-bridge")).key)
+        self.viewer = APIClient()
+        self.viewer.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=User.objects.create(username="viewer")).key)
+
+    def test_layout_and_state_roundtrip(self):
+        self.assertEqual(self.viewer.get("/api/sim/layout/").status_code, 404)
+        self.assertFalse(self.viewer.get("/api/sim/state/").data["online"])
+        lay = {"nodes": [{"id": "A", "x": 0, "y": 0, "kind": "lane"}, {"id": "B", "x": 3, "y": 0, "kind": "park"}],
+               "links": [["A", "B", 1]], "cells": []}
+        self.assertEqual(self.bridge.post("/api/sim/layout/", lay, format="json").status_code, 201)
+        st = {"t": 12.3, "robots": [{"id": "AMR01", "x": 1.5, "y": 0, "yaw": 0, "phase": "TO_PICKUP"}], "cells": []}
+        self.assertEqual(self.bridge.post("/api/sim/state/", st, format="json").status_code, 204)
+        self.assertEqual(len(self.viewer.get("/api/sim/layout/").data["nodes"]), 2)
+        got = self.viewer.get("/api/sim/state/").data
+        self.assertTrue(got["online"])
+        self.assertEqual(got["robots"][0]["id"], "AMR01")
+
+    def test_only_bridge_can_post(self):
+        st = {"robots": []}
+        self.assertEqual(self.viewer.post("/api/sim/state/", st, format="json").status_code, 403)
+        self.assertEqual(self.viewer.post("/api/sim/layout/", {"nodes": [], "links": []}, format="json").status_code, 403)
+        self.assertEqual(APIClient().get("/api/sim/state/").status_code, 401)
+
+    def test_rejects_bad_payload(self):
+        self.assertEqual(self.bridge.post("/api/sim/layout/", {"nodes": "x"}, format="json").status_code, 400)
+        self.assertEqual(self.bridge.post("/api/sim/state/", {"robots": "x"}, format="json").status_code, 400)
