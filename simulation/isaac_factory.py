@@ -105,7 +105,7 @@ bus.subscribe(lambda e: None if e["type"] in QUIET else print(
     f"{e.get('how', '') or e.get('obstacle', '') or ''}", flush=True))
 orch = Orchestrator(layout, robots, stations, Config(speed=1.25), bus)
 from factory_twin.production import ProductionParams
-prod = Production(orch, random.Random(args.seed), ProductionParams(cycle_sec=30.0))
+prod = Production(orch, random.Random(args.seed), ProductionParams(cycle_sec=35.0))
 if not args.cold:
     prod.warm_start()
 

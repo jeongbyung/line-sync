@@ -256,7 +256,7 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
                 _disable_collisions(cp)
         # 로봇팔: 입구 이송(도크 AMR ↔ 컨베이어 머리), 조립(컨베이어 작업 위치 ↔ 지그 위 도어), 체결(장식)
         arms = []
-        specs = [("arm_in", (conv_x, 19.85), -math.pi / 2), ("arm_a", (cx + 0.55, 14.5), math.pi)]
+        specs = [("arm_in", (conv_x, 19.85), -math.pi / 2), ("arm_a", (cx + 0.55, 14.0), math.pi)]
         for name, (ax, ay), yaw in specs:
             b.box(f"{root}/{name}_ped", (ax, ay, 0.375), (0.4, 0.4, 0.75), (0.22, 0.22, 0.25), solid=True)
             prim = b.ref("/Isaac/Robots/UniversalRobots/ur10e/ur10e.usd", f"{root}/{name}", (ax, ay, 0.75), yaw=yaw)
@@ -266,11 +266,13 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
         # 도어 지그 + 지그 위 도어 내판 (모듈 면이 +x = 조립 로봇 쪽)
         jig_yaw = -math.pi / 2
         b.ref(DOOR + "door_jig.usd", f"{root}/jig", (cx - 0.4, 13.6, 0.0), yaw=jig_yaw)
-        b.ref(DOOR + "door_inner.usd", f"{root}/jig_door", (cx - 0.4, 13.6, 0.80), yaw=jig_yaw)
+        # 모듈 대기 테이블 (도어보다 모듈이 먼저 오면 잠시 놓아둠)
+        b.box(f"{root}/staging", (cx + 0.1, 15.05, 0.39), (0.55, 0.6, 0.78), (0.42, 0.44, 0.47), solid=True)
         cell_geo[k] = {
             "cx": cx, "conv_x": conv_x, "belt_z": 0.77, "head_y": 18.7, "work_y": 14.5, "out_y": 8.6,
-            "arm_in": ((conv_x, 19.85, 0.75), -math.pi / 2), "arm_a": ((cx + 0.55, 14.5, 0.75), math.pi),
-            "jig_door": ((cx - 0.4, 13.6, 0.80), jig_yaw), "jig_door_prim": f"{root}/jig_door",
+            "drop_y": 13.3, "staging": (cx + 0.1, 15.05, 0.78),
+            "arm_in": ((conv_x, 19.85, 0.75), -math.pi / 2), "arm_a": ((cx + 0.55, 14.0, 0.75), math.pi),
+            "jig_door": ((cx - 0.4, 13.6, 0.80), jig_yaw),
             "module_mount": ((cx - 0.4 + 0.095, 13.6 - 0.04, 0.80 + 0.33), jig_yaw),
             "in_dock": c["in"], "out_dock": c["out"],
         }

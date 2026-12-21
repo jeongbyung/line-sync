@@ -45,6 +45,7 @@ class ProductionParams:
     due_supply: float = 300.0
     due_urgent: float = 150.0
     due_semi: float = 240.0
+    blank_doors: bool = True      # 1번 셀도 도어 내판(빈 도어)을 창고에서 받아야 시작
 
 
 class Production:
@@ -63,7 +64,7 @@ class Production:
         """교대 중간처럼 시작: 셀마다 부품과 (2번 셀부터) 앞 셀 반제품이 이미 들어와 있다."""
         for c in self.cells:
             c.parts += parts
-            if c.k > 1:
+            if c.k > 1 or self.p.blank_doors:
                 c.semi += semi
 
     # ---------- 작업 생성 ----------
@@ -91,7 +92,7 @@ class Production:
             return
         if t.kind in ("supply",):
             self._cell_by_in(t.dropoff).parts += 1
-        elif t.kind == "semi":
+        elif t.kind in ("semi", "blank"):           # 앞 셀 반제품 또는 (1번 셀) 창고의 빈 도어 내판
             self._cell_by_in(t.dropoff).semi += 1
         elif t.kind == "finished":
             self.finished += 1
@@ -112,6 +113,10 @@ class Production:
                 urgent = self.rng.random() < self.p.urgent_prob
                 self._new("supply", self.rng.choice(self.wh[c.wh]), c.in_dock,
                           self.p.due_urgent if urgent else self.p.due_supply, priority=2 if urgent else 0)
+            # 1번 셀: 창고에서 빈 도어 내판 보충
+            if c.k == 1 and self.p.blank_doors:
+                while c.semi + self._incoming(c, "blank") < self.p.stock_target:
+                    self._new("blank", self.rng.choice(self.wh[c.wh]), c.in_dock, self.p.due_supply)
             # 가공 진행
             if c.busy_until >= 0:
                 if now >= c.busy_until:
@@ -126,7 +131,7 @@ class Production:
                     c.t_busy += dt
                     continue
             # 시작 조건
-            need_semi = c.k > 1
+            need_semi = c.k > 1 or self.p.blank_doors
             if c.out_waiting >= self.p.out_cap:
                 c.t_blocked += dt
             elif c.parts >= 1 and (not need_semi or c.semi >= 1):
