@@ -29,6 +29,7 @@ ap.add_argument("--trace", action="store_true", help="주행 중인 AMR의 자�
 ap.add_argument("--db", default="", help="이벤트를 저장할 SQLite 파일 (기본: 메모리)")
 ap.add_argument("--no-tune", action="store_true")
 ap.add_argument("--amr-physics", action="store_true", help="AMR를 바퀴 물리로 주행 (기본: 차동구동 운동학)")
+ap.add_argument("--no-flow", action="store_true", help="자재 흐름 연출 끄기")
 ap.add_argument("--amr-iters", type=int, default=8)
 ap.add_argument("--arm-iters", type=int, default=4)
 args = ap.parse_args()
@@ -155,11 +156,13 @@ def animate_arms(now):
     for c in prod.cells:
         arm_in, arm_a, arm_b = scene["cell_arms"][c.k]
         busy = c.busy_until >= 0
-        for j, arm in enumerate((arm_a, arm_b)):
+        for j, arm in enumerate((arm_b,) if flow else (arm_a, arm_b)):
             ph = now * 1.3 + j * 1.7
             q = ARM_HOME + (np.array([0.6 * math.sin(ph), 0.25 * math.sin(ph * 2), 0.3 * math.sin(ph * 2 + 1),
                                       0.4 * math.sin(ph * 3), 0.0, 1.5 * math.sin(ph)]) if busy else 0)
             arm.apply_action(ArticulationAction(joint_positions=q, joint_indices=arm_idx[arm.name]))
+        if flow:
+            continue          # 입구 팔·조립 로봇은 자재 흐름 연출(FlowVisualizer)이 움직인다
         hs_busy = any(ag.handshake and ag.handshake.station.node == c.in_dock and ag.handshake.state == HS.BUSY_ON
                       for ag in orch.agents.values())
         if hs_busy:   # 입구 도크의 AMR → 컨베이어 머리 쪽으로 왕복
@@ -169,6 +172,13 @@ def animate_arms(now):
             q = ARM_HOME
         arm_in.apply_action(ArticulationAction(joint_positions=q, joint_indices=arm_idx[arm_in.name]))
 
+
+flow = None
+if not args.no_flow:
+    from factory_twin.isaac.factory_scene import DOOR
+    from factory_twin.isaac.flow_visual import FlowVisualizer
+    flow = FlowVisualizer(world, orch, prod, scene, layout, DOOR[len("file:"):])
+    print("[flow] item pool ready", {k: len(v) for k, v in flow.free.items()}, flush=True)
 
 dt = 1 / args.physics_hz
 k_step = 0
@@ -208,8 +218,10 @@ while app.is_running():
     if k_step % 6 == 0:
         animate_arms(orch.now)
     prof["arms"] += time.perf_counter() - _t4
-    # 적재물 표시 (4스텝마다, 보이는 것만 움직이고 바뀐 것만 숨긴다)
-    if k_step % 4 == 0:
+    if flow is not None:
+        flow.update(orch.now, dt)
+    # (자재 흐름 연출을 끈 경우) 적재물 표시: 4스텝마다, 보이는 것만 움직이고 바뀐 것만 숨긴다
+    if flow is None and k_step % 4 == 0:
         for i, a in enumerate(orch.agents.values()):
             x, y = a.robot.position()
             kind = a.task.kind if (a.task and a.task.state in (TaskState.LOADED, TaskState.AT_STATION)) else None
@@ -268,6 +280,7 @@ report = {"sim_sec": round(orch.now, 1), "wall_sec": round(time.time() - t0, 1),
           "realtime_x": round(orch.now / max(time.time() - t0, 1e-6), 2),
           "finished": prod.finished, "moves": len(done), "deadlocks": orch.deadlocks,
           "scanner_stops": sum(r.safety_stops for r in robots), "min_center_gap_m": round(min_gap, 2),
+          "flow": flow.stats if flow else None,
           "events": {k: v for k, v in log.counts.items() if k not in QUIET}}
 print("[report] " + json.dumps(report, ensure_ascii=False), flush=True)
 app.close()

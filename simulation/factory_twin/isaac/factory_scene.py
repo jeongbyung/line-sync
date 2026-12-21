@@ -16,6 +16,9 @@ import numpy as np
 from ..graph import Layout
 
 P = "/Isaac/Environments/Simple_Warehouse/Props/"
+# 저장소 안의 도어 에셋 (Builder.ref는 에셋 루트를 붙이므로 절대 경로는 따로 처리)
+import os as _os
+DOOR = "file:" + _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", "assets", "door")) + "/"
 YELLOW = (0.95, 0.75, 0.05)
 WHITE = (0.92, 0.92, 0.92)
 
@@ -54,7 +57,8 @@ class Builder:
         return P + cands[0] if cands else usd
 
     def ref(self, usd: str, path: str, pos, yaw: float = 0.0, scale=None):
-        prim = self._ref(self.R + self.resolve(usd), path)
+        src = usd[len("file:"):] if usd.startswith("file:") else self.R + self.resolve(usd)
+        prim = self._ref(src, path)
         x = self._xf(path, position=np.array(pos, dtype=float), orientation=yaw_quat(yaw))
         if scale is not None:
             x.set_local_scale(np.array(scale, dtype=float))
@@ -226,7 +230,7 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
             b.ref(P + "SM_CratePlastic_A_01.usd", f"/World/WH{name}/palc_{d}", (n.x - 1.6, n.y + 0.9, 0.21))
 
     # ---------- 조립 셀 ----------
-    cell_arms = {}
+    cell_arms, cell_geo = {}, {}
     for c in meta["cells"]:
         k, cx = c["id"], c["x"]
         root = f"/World/Cell{k}"
@@ -243,26 +247,35 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
                 t = min(1.0, pi_ * 2 / L)
                 b.box(f"{root}/post{fi}_{pi_}", (x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 0.62), (0.07, 0.07, 1.24),
                       (0.15, 0.15, 0.15))
-        # 컨베이어 라인 (y 방향)
-        conv_x = cx + 0.6
+        # 컨베이어 라인: 입구 도크(북) → 출구 도크(남)와 일직선 (x = cx + 1.5)
+        conv_x = cx + 1.5
         for j in range(4):
             cp = b.ref("/Isaac/Props/Conveyors/ConveyorBelt_A08.usd", f"/World/Cell{k}/conv{j}",
                        (conv_x, 19.0 - 1.36 - 2.72 * j, 0.0), yaw=math.pi / 2)
             if lite:
                 _disable_collisions(cp)
-        # 이송 로봇팔 (입구 도크 ↔ 컨베이어 머리)
+        # 로봇팔: 입구 이송(도크 AMR ↔ 컨베이어 머리), 조립(컨베이어 작업 위치 ↔ 지그 위 도어), 체결(장식)
         arms = []
-        specs = [("arm_in", (cx + 0.6, 20.35, 0.0), -math.pi / 2),
-                 ("arm_a", (cx - 1.6, 15.5, 0.0), 0.0), ("arm_b", (cx - 1.6, 11.5, 0.0), 0.0)]
-        for name, (ax, ay, _), yaw in specs:
-            b.box(f"{root}/{name}_ped", (ax, ay, 0.35), (0.4, 0.4, 0.7), (0.22, 0.22, 0.25), solid=True)
-            prim = b.ref("/Isaac/Robots/UniversalRobots/ur10e/ur10e.usd", f"{root}/{name}", (ax, ay, 0.7), yaw=yaw)
-            if name == "arm_in" or not lite:
+        specs = [("arm_in", (conv_x, 19.85), -math.pi / 2), ("arm_a", (cx + 0.55, 14.5), math.pi),
+                 ("arm_b", (cx + 0.55, 11.2), math.pi)]
+        for name, (ax, ay), yaw in specs:
+            b.box(f"{root}/{name}_ped", (ax, ay, 0.375), (0.4, 0.4, 0.75), (0.22, 0.22, 0.25), solid=True)
+            prim = b.ref("/Isaac/Robots/UniversalRobots/ur10e/ur10e.usd", f"{root}/{name}", (ax, ay, 0.75), yaw=yaw)
+            if name != "arm_b" or not lite:
                 prim.GetVariantSet("Gripper").SetVariantSelection("Robotiq_2f_85")
             arms.append(world.scene.add(SingleArticulation(f"{root}/{name}", name=f"c{k}_{name}")))
-            if name != "arm_in":
-                b.box(f"{root}/{name}_table", (ax + 0.95, ay, 0.4), (0.7, 1.0, 0.8), (0.4, 0.42, 0.45), solid=True)
         cell_arms[k] = arms
+        # 도어 지그 + 지그 위 도어 내판 (모듈 면이 +x = 조립 로봇 쪽)
+        jig_yaw = -math.pi / 2
+        b.ref(DOOR + "door_jig.usd", f"{root}/jig", (cx - 0.4, 13.6, 0.0), yaw=jig_yaw)
+        b.ref(DOOR + "door_inner.usd", f"{root}/jig_door", (cx - 0.4, 13.6, 0.80), yaw=jig_yaw)
+        cell_geo[k] = {
+            "cx": cx, "conv_x": conv_x, "belt_z": 0.77, "head_y": 18.7, "work_y": 14.5, "out_y": 8.6,
+            "arm_in": ((conv_x, 19.85, 0.75), -math.pi / 2), "arm_a": ((cx + 0.55, 14.5, 0.75), math.pi),
+            "jig_door": ((cx - 0.4, 13.6, 0.80), jig_yaw),
+            "module_mount": ((cx - 0.4 + 0.095, 13.6 - 0.04, 0.80 + 0.33), jig_yaw),
+            "in_dock": c["in"], "out_dock": c["out"],
+        }
 
     # ---------- 완성품 창고 ----------
     for i, d in enumerate(meta["fg"]):
@@ -303,5 +316,5 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
             b.ref(usd, p, (s.x, s.y, -5.0))
             cp[kind] = b._xf(p)
         carry.append(cp)
-    return {"arts": arts, "carry": carry, "cell_arms": cell_arms, "bounds": (X0, X1, Y0, Y1),
+    return {"arts": arts, "carry": carry, "cell_arms": cell_arms, "cell_geo": cell_geo, "bounds": (X0, X1, Y0, Y1),
             "forklift": b._xf("/World/Forklift"), "prims": b.n}
