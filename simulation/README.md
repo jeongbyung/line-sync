@@ -67,3 +67,21 @@ python3 viz_live.py --layout factory5 --amr 20 --speed 6
 | 북/남 번갈아 (채택) | **19.0** | 310 | 161 | 89.6% | 63% |
 | 모두 북쪽 | 16.3 | 285 | 197 | 80.7% | 68% |
 | 모두 남쪽 | 13.7 | 198 | 192 | 81.4% | 50% |
+
+## Isaac Sim 연동 (진행 중)
+
+| 파일 | 내용 |
+| --- | --- |
+| factory_twin/isaac/amr.py | IsaacAMR: 같은 로봇 인터페이스를 iw_hub 차동 구동으로 구현 (제자리 회전 + 방향 보정 직진) |
+| factory_twin/isaac/scene.py | 레이아웃 JSON으로 셀 씬 자동 생성 (차선·노드·스테이션·픽업·AMR) |
+| factory_twin/isaac/ros.py | ROS 2 /clock, /amrN/odom 발행 (OmniGraph) |
+| isaac_run.py | 관제 코어로 Isaac AMR 구동, headless 스냅샷, `--ros` |
+
+```bash
+~/env_isaacsim/bin/python isaac_run.py --headless --duration 240 --snap-every 60
+source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --headless --ros --duration 90
+```
+
+현재 확인된 것 (cell_loop 레이아웃, AMR 3대, 시뮬레이션 240초): 배차→픽업→버퍼 대기→스테이션→인계 전 과정 동작,
+교착 0회, 로봇 중심 간 최소 거리 1.91m, ROS 2 /amr1~3/odom·/clock 발행.
+다음: 공장 규모(factory5) 씬, 창고 건물·소품, 부드러운 주행, 안전 스캐너 감속·정지, 지게차 횡단.
