@@ -22,6 +22,9 @@ ap.add_argument("--seed", type=int, default=1)
 ap.add_argument("--debug-at", type=float, default=0.0)
 ap.add_argument("--physics-hz", type=int, default=30)
 ap.add_argument("--full-arms", action="store_true", help="장식용 조립 로봇에도 그리퍼를 단다 (무거움)")
+ap.add_argument("--style", choices=["warehouse", "open"], default="warehouse", help="warehouse: 지붕·조명 있는 창고 건물")
+ap.add_argument("--no-roof", action="store_true", help="천장을 빼고 위에서 내려다보기")
+ap.add_argument("--view", choices=["inside", "overview", "cell"], default="inside")
 args = ap.parse_args()
 
 from isaacsim import SimulationApp
@@ -55,7 +58,8 @@ layout = Layout.load(ROOT / "layouts" / f"{args.layout}.json")
 starts = start_nodes(layout, args.amr)
 world = World(stage_units_in_meters=1.0, physics_dt=1 / args.physics_hz, rendering_dt=1 / args.physics_hz)
 t_build = time.time()
-scene = build_factory_scene(world, layout, args.amr, get_assets_root_path(), starts, lite=not args.full_arms)
+scene = build_factory_scene(world, layout, args.amr, get_assets_root_path(), starts, lite=not args.full_arms,
+                            style=args.style, roof=not args.no_roof)
 world.reset()
 print(f"[scene] {scene['prims']} prims, built in {time.time() - t_build:.1f}s", flush=True)
 
@@ -93,11 +97,19 @@ for r in robots:
 
 # ---- 카메라 ----
 cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2
-set_camera_view(eye=np.array([cx + 2.0, Y0 - 44.0, 66.0]), target=np.array([cx, cy, 0.0]))
+VIEWS = {   # (eye, target)
+    "overview": ((cx + 2.0, Y0 - 44.0, 66.0), (cx, cy, 0.0)),               # 천장 없이 전체
+    "inside": ((X0 + 5.0, Y0 + 4.0, 5.0), (cx + 4.0, cy + 4.0, 0.3)),       # 천장 등 아래 대각선 시점
+    "cell": ((27.0, 6.5, 3.2), (21.5, 17.0, 0.8)),                          # 셀2 근접
+}
+if args.no_roof and args.view == "inside":
+    args.view = "overview"
+eye, tgt = VIEWS[args.view]
+set_camera_view(eye=np.array(eye), target=np.array(tgt))
 rgb = None
 if args.headless and args.snap_every > 0:
     import omni.replicator.core as rep
-    cam = rep.create.camera(position=(cx + 2.0, Y0 - 44.0, 66.0), look_at=(cx, cy, 0.0))
+    cam = rep.create.camera(position=eye, look_at=tgt)
     rgb = rep.AnnotatorRegistry.get_annotator("rgb")
     rgb.attach([rep.create.render_product(cam, (1920, 1080))])
 

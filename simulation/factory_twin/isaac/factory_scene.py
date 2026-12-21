@@ -83,7 +83,7 @@ def _disable_collisions(prim) -> None:
 
 
 def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, start_nodes: list[str],
-                        lite: bool = True):
+                        lite: bool = True, style: str = "warehouse", roof: bool = True):
     """lite=True: 장식용 조립 로봇은 그리퍼 없이, 컨베이어는 충돌체 없이 (물리 부하 절감)."""
     from isaacsim.core.prims import SingleArticulation
     from pxr import Gf, UsdLux
@@ -95,6 +95,19 @@ def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, sta
     ys = [n.y for n in N.values()]
     X0, X1 = min(xs) - 6, max(xs) + 6
     Y0, Y1 = min(ys) - 4, max(ys) + 5
+    if style == "warehouse":
+        from .building import build_shell
+        from isaacsim.core.api.objects import GroundPlane
+        GroundPlane("/World/Ground", size=400, color=np.array([0.3, 0.3, 0.3]))
+        X0, X1, Y0, Y1 = build_shell(b, X0, X1, Y0 - 2, Y1 + 4, roof=roof)
+    else:
+        _open_hall(b, world, X0, X1, Y0, Y1)
+    return _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style)
+
+
+def _open_hall(b, world, X0, X1, Y0, Y1):
+    """천장 없는 단면형 홀 (위에서 내려다보는 개요 화면용)."""
+    from pxr import Gf, UsdLux
 
     # ---------- 조명 ----------
     stage = world.stage
@@ -105,7 +118,7 @@ def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, sta
     sun.AddRotateXYZOp().Set(Gf.Vec3f(-55, 10, 25))
 
     # ---------- 바닥 ----------
-    from isaacsim.core.api.objects import GroundPlane
+    from isaacsim.core.api.objects import GroundPlane  # noqa: F811
     GroundPlane("/World/Ground", size=400, color=np.array([0.32, 0.33, 0.34]))
     fx = X0
     i = 0
@@ -129,6 +142,10 @@ def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, sta
         b.ref(P + "SM_PillarA_9M.usd", f"/World/Building/PillarN{k}", (px, Y1 - 0.5, 0.0), scale=(1, 1, H / 9))
         k += 1
         px += 12
+
+
+def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style):
+    from isaacsim.core.prims import SingleArticulation
 
     # ---------- 차선 (일방통행 경계선 + 화살표) ----------
     road = lambda n: N[n].kind in ("lane", "junction")
@@ -166,16 +183,22 @@ def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, sta
     for name, docks in meta["warehouses"].items():
         dxs = [N[d].x for d in docks]
         cx = (min(dxs) + max(dxs)) / 2
-        y_r = N[docks[0]].y + 2.6
-        for u, ox in enumerate((-4.0, 0.0, 4.0)):
-            ux_ = cx + ox
-            for fi_, fxo in enumerate((-2.0, 2.0)):
-                b.ref(P + "SM_RackFrame_03.usd", f"/World/WH{name}/u{u}f{fi_}", (ux_ + fxo, y_r, 0.0))
-            for lv, z in enumerate((0.75, 1.65, 2.55)):
-                b.ref(P + "SM_RackShelf_01.usd", f"/World/WH{name}/u{u}s{lv}", (ux_, y_r, z))
-                for c in range(5):
-                    b.ref(P + crate_files[(u + lv + c) % 3], f"/World/WH{name}/u{u}s{lv}c{c}",
-                          (ux_ - 1.6 + 0.8 * c, y_r, z + 0.03))
+        y_dock = N[docks[0]].y
+        rows = (y_dock + 2.6, y_dock + 3.7, y_dock + 6.4) if style == "warehouse" else (y_dock + 2.6,)
+        units = (-8.0, -4.0, 0.0, 4.0, 8.0) if style == "warehouse" else (-4.0, 0.0, 4.0)
+        goods = crate_files + ["SM_CardBoxB_01.usd", "SM_CardBoxA_01.usd"]
+        for ri, y_r in enumerate(rows):
+            for u, ox in enumerate(units):
+                ux_ = cx + ox
+                for fi_, fxo in enumerate((-2.0, 2.0)):
+                    b.ref(P + "SM_RackFrame_03.usd", f"/World/WH{name}/r{ri}u{u}f{fi_}", (ux_ + fxo, y_r, 0.0))
+                for lv, z in enumerate((0.75, 1.65, 2.55)):
+                    b.ref(P + "SM_RackShelf_01.usd", f"/World/WH{name}/r{ri}u{u}s{lv}", (ux_, y_r, z))
+                    for c in range(5):
+                        if (ri * 7 + u * 3 + lv * 5 + c) % 9 == 0:
+                            continue                         # 군데군데 빈칸
+                        b.ref(P + goods[(ri + u + lv + c) % len(goods)], f"/World/WH{name}/r{ri}u{u}s{lv}c{c}",
+                              (ux_ - 1.6 + 0.8 * c, y_r, z + 0.03))
         for d in docks:   # 도크 앞 팔레트 + 상자
             n = N[d]
             b.ref(P + "SM_PaletteA_01.usd", f"/World/WH{name}/pal_{d}", (n.x - 1.6, n.y + 0.9, 0.0))
