@@ -1,0 +1,10 @@
+# 실행 결과물
+out/
+*.log
+*.sqlite
+viz.log
+# 테스트 중 캡처·목록 (대표 이미지는 docs/images/에 골라서 넣는다)
+feasibility/*.png
+feasibility/assets_listing.json
+__pycache__/
+.pytest_cache/
