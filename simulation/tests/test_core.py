@@ -171,3 +171,9 @@ def test_no_livelock_at_station_exits(buffer):
     assert k["done"] > 100
     assert k["deadlocks"] < 500
 
+
+def test_factory_20_amr_runs_safely():
+    from factory_twin.factory_sim import FactoryScenario, run_factory
+    k = run_factory(FactoryScenario(n_amr=20, duration_sec=3600, seed=0))
+    assert k["finished_per_h"] >= 10          # 충돌 검사(check_invariants)는 매 tick 실행된다
+    assert k["deadlocks"] <= 5
