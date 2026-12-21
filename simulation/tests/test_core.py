@@ -203,3 +203,42 @@ def test_corridor_head_on_resolved_by_multi_hop_siding():
                   cfg=Config(use_zones=False, station_buffer=True))
     k = run(sc)
     assert k["throughput_per_h"] > 85 and k["backlog"] < 10
+
+
+def test_idle_robot_never_parks_on_dock_when_parks_are_full():
+    """주차 칸(17)보다 AMR(20)이 많아도 할 일 없는 로봇이 도크를 막아 시스템이 멈추면 안 된다 (2차 실험 seed 8)."""
+    import random as _r
+    from experiments.kpi2 import WARMUP, moroop_delays
+    from factory_twin.factory_sim import FactoryScenario, build_factory
+    from factory_twin.orchestrator import Config
+    from factory_twin.supply import TaktParams
+    rng, delays = _r.Random(508), moroop_delays()
+    sc = FactoryScenario(n_amr=20, seed=8, duration_sec=WARMUP + 3600, mode="takt",
+                         cfg=Config(speed=1.0, load_delay=lambda: rng.choice(delays)),
+                         takt=TaktParams(policy="jis_buffer", takt=300))
+    orch, prod, _ = build_factory(sc)
+    for _ in range(int(sc.duration_sec / sc.dt)):
+        prod.tick(sc.dt)
+        orch.tick(sc.dt)
+    assert sum(c.produced for c in prod.cells) >= 0.95 * 5 * sc.duration_sec / 300 - 10
+
+
+def test_robot_recovered_on_dock_moves_off():
+    """싣는 중 고장 → 복구된 로봇이 픽업 도크 위에 IDLE로 남으면 그 도크 작업이 영영 배정되지 않았다 (2차 실험)."""
+    from factory_twin.factory_sim import FactoryScenario, build_factory
+    from factory_twin.orchestrator import Config, Phase
+    from factory_twin.supply import TaktParams
+    sc = FactoryScenario(n_amr=16, seed=2, mode="takt", cfg=Config(speed=1.0), takt=TaktParams(policy="kitting", takt=240))
+    orch, prod, _ = build_factory(sc)
+    broke = None
+    for _ in range(int(2400 / sc.dt)):
+        if broke is None:
+            a = next((a for a in orch.agents.values() if a.phase == Phase.LOADING and a.task.kind == "finished"), None)
+            if a:
+                broke, dock = a.id, a.robot.node
+                orch.break_robot(a.id, 60)
+        prod.tick(sc.dt)
+        orch.tick(sc.dt)
+    assert broke and orch.agents[broke].robot.node != dock
+    stuck = [t for t in orch.tasks if t.pickup == dock and t.state.value == "PENDING" and orch.now - t.created > 600]
+    assert not stuck

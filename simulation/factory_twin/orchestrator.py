@@ -69,6 +69,7 @@ class Config:
     station_buffer: bool = True   # 스테이션이 차 있으면 버퍼/픽업에서 대기 (접근 제어)
     task_rule: str = "edd"
     robot_rule: str = "nearest"
+    load_delay: object = None     # 적재 때 더할 지연(초)을 뽑는 함수 () -> float (실측 변동 반영용)
 
 
 class Orchestrator:
@@ -207,7 +208,8 @@ class Orchestrator:
     def _on_goal(self, a: Agent) -> None:
         t = a.task
         if a.phase == Phase.TO_PICKUP:
-            a.phase, a.until = Phase.LOADING, self.now + self.cfg.load_sec
+            extra = self.cfg.load_delay() if self.cfg.load_delay else 0.0
+            a.phase, a.until = Phase.LOADING, self.now + self.cfg.load_sec + extra
             self.bus.emit(self.now, "PICKUP_ARRIVED", robot=a.id, task=t.id)
         elif a.phase == Phase.LOADING:
             if self.now >= a.until:
@@ -335,6 +337,9 @@ class Orchestrator:
         holder = self.traffic.node_owner.get(blocked_next)
         if holder is None:
             return
+        h = self.agents.get(holder)
+        if h and h.phase == Phase.IDLE and not h.robot.moving() and h.robot.node == blocked_next:
+            self._send_to_park(h)          # 할 일 없이 도크를 막고 있는 로봇은 비킨다
         best = None
         for nb in self.layout.adj[here]:
             if nb == blocked_next or not self.traffic.is_free(nb, a.id):
@@ -371,7 +376,13 @@ class Orchestrator:
         parks = [n for n in self.layout.nodes_of_kind("park") if n not in taken]
         if not parks:
             parks = [n for n in self.layout.nodes_of_kind("buffer") if n not in taken]
-        if not parks:
+        if not parks:     # 주차 칸보다 로봇이 많을 때: 도크 위에 서 있지 말고 빈 충전기로 (그 자리에서 충전)
+            chargers = [n for n in self.layout.nodes_of_kind("charger") if n not in taken]
+            if chargers:
+                best = min(chargers, key=lambda n: self._eta(a.robot.node, n))
+                a.phase = Phase.TO_CHARGE
+                self._set_goal(a, best)
+                return
             a.phase, a.goal = Phase.IDLE, None
             return
         best = min(parks, key=lambda n: self._eta(a.robot.node, n))
@@ -480,6 +491,8 @@ class Orchestrator:
             if a.robot.broken and self.now >= a.broken_until:
                 a.robot.broken = False
                 self.bus.emit(self.now, "ROBOT_RECOVERED", robot=a.id)
+                if a.phase == Phase.IDLE and a.task is None and self.layout.nodes[a.robot.node].kind != "park":
+                    self._send_to_park(a)      # 도크 위에서 고장 났다 복구되면 비킨다 (안 비키면 그 도크 작업이 영영 밀린다)
 
     # ================= 안전 확인 =================
     def check_invariants(self) -> None:
