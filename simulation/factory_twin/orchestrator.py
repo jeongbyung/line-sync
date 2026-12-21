@@ -83,6 +83,7 @@ class Orchestrator:
         self.tasks: list[Task] = []
         self.now = 0.0
         self.deadlocks = 0
+        self._blocked_since: dict[str, float] = {}
         self.battery_on = bool(layout.nodes_of_kind("charger"))   # 충전소가 없는 레이아웃은 배터리 모델 끔
         for a in self.agents.values():
             self.traffic.occupy_initial(a.id, a.robot.node)
@@ -171,6 +172,7 @@ class Orchestrator:
         # 1) 이동 중이면 진행, 도착하면 이전 노드 반납
         if r.moving():
             r.step(dt)
+            self._lookahead(a)
             if r.arrived():
                 prev = r.finish_hop()
                 self.traffic.release(a.id, prev)
@@ -307,6 +309,22 @@ class Orchestrator:
         if a.goal != st:
             self._set_goal(a, st)
 
+    def _lookahead(self, a: Agent) -> None:
+        """이어 달리기: 목표 칸에 가까워지면 그다음 칸을 미리 예약한다 (preview를 지원하는 로봇만)."""
+        r = a.robot
+        if not hasattr(r, "preview") or r.next_target is not None or r.broken:
+            return
+        if len(a.route) < 2 or a.route[0] != r.target or r.target == a.goal:
+            return
+        if r.dist_to_target() > 1.6:
+            return
+        nxt = a.route[1]
+        if self.traffic.request(a.id, nxt):
+            r.preview(nxt)
+        else:
+            self.traffic.waits_for.pop(a.id, None)   # 미리 잡기 실패는 '대기'가 아니다 (아직 이동 중)
+            self.traffic.blocked_on.pop(a.id, None)
+
     def _maybe_circulate(self, a: Agent, blocked_next: str) -> None:
         """본선 위에서 막힌 도크로 못 들어가면 서 있지 말고 다른 출구로 돌아서 다시 온다."""
         here = a.robot.node
@@ -361,12 +379,27 @@ class Orchestrator:
         self._set_goal(a, best)
 
     def _standing_node(self, a: Agent) -> str:
-        return a.robot.target or a.robot.node
+        """경로를 새로 짤 출발점: 미리 잡은 다음 칸 > 가는 중인 칸 > 지금 칸."""
+        return getattr(a.robot, "next_target", None) or a.robot.target or a.robot.node
 
     # ================= 막힘·교착 해소 =================
     def _resolve_blocking(self) -> None:
         # (1) 서 있는 로봇에게 막힌 경우: 대기 중인 IDLE 로봇은 비켜 주고, 고장 로봇은 돌아간다
         for rid, holder in list(self.traffic.waits_for.items()):
+            if holder not in self.agents:
+                # 관제 밖 장애물(지게차 등)이 잡은 칸: 아직 그 칸에 들어가지 않은 로봇은 돌아간다
+                me = self.agents[rid]
+                node = self.traffic.blocked_on.get(rid)
+                if node and node != me.goal and self.now - self._blocked_since.setdefault(rid, self.now) > 2.0:
+                    old = list(me.route)
+                    if self._replan(me, avoid={node}) and me.route != old:
+                        self.traffic.waits_for.pop(rid, None)
+                        self._blocked_since.pop(rid, None)
+                        self.bus.emit(self.now, "REROUTE_OBSTACLE", robot=rid, obstacle=holder, node=node)
+                    else:
+                        me.route = old
+                continue
+            self._blocked_since.pop(rid, None)
             h = self.agents[holder]
             if holder in self.traffic.waits_for:
                 continue  # 상대도 기다리는 중 → (2)에서 사이클로 처리
@@ -429,7 +462,8 @@ class Orchestrator:
         """한 노드에 두 로봇 금지, 같은 간선에서 마주 보고 이동 금지."""
         seen: dict[str, str] = {}
         for a in self.agents.values():
-            for n in {a.robot.node} | ({a.robot.target} if a.robot.target else set()):
+            held = {a.robot.node, a.robot.target, getattr(a.robot, "next_target", None)} - {None}
+            for n in held:
                 if n in seen and seen[n] != a.id:
                     raise AssertionError(f"t={self.now:.1f} collision at {n}: {seen[n]} & {a.id}")
                 seen[n] = a.id

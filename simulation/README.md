@@ -85,3 +85,22 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 현재 확인된 것 (cell_loop 레이아웃, AMR 3대, 시뮬레이션 240초): 배차→픽업→버퍼 대기→스테이션→인계 전 과정 동작,
 교착 0회, 로봇 중심 간 최소 거리 1.91m, ROS 2 /amr1~3/odom·/clock 발행.
 다음: 공장 규모(factory5) 씬, 창고 건물·소품, 부드러운 주행, 안전 스캐너 감속·정지, 지게차 횡단.
+
+## Isaac Sim 공장 디지털 트윈 (셀 5 · 창고 3 · AMR 20대 · 지게차)
+
+```bash
+~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
+~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
+```
+
+| 구성 | 내용 |
+| --- | --- |
+| factory_twin/isaac/factory_scene.py | 레이아웃 JSON → 공장 건물(바닥·벽·기둥), 본선 노란 경계선·진행 방향 화살표, 창고 랙·크레이트, 셀(펜스·컨베이어 라인·이송 로봇팔·조립 로봇 2대), 완성품 팔레트, 충전기, 지게차, AMR 20대 |
+| factory_twin/isaac/amr.py | 이어 달리기(다음 칸 미리 예약 → 곡선 주행), 가감속 제한, 안전 스캐너(정지 1.2m·감속 2.6m) |
+| factory_twin/forklift.py | 관제 밖 유인 지게차: 위치 추적으로 주변 도로 칸 점유, AMR이 잡은 칸이면 양보 |
+| orchestrator.py | 다음 칸 미리 예약(lookahead), 관제 밖 장애물이 잡은 칸을 기다리면 2초 뒤 우회 |
+| isaac_factory.py | 생산 흐름 + 관제 + 물리 + 셀 로봇 동작(가공 중이면 조립 로봇, 인계 중이면 입구 팔), 작업 종류별 적재물 표시, 배속 |
+
+성능 (RTX 5090): 물리 30Hz, 장식용 조립 로봇은 그리퍼 없이, 컨베이어 충돌체 끔 → headless 실시간 2.1배, GUI 2배속에서 약 1.45배.
+처음(60Hz, 모든 팔에 그리퍼, 컨베이어 충돌체)에는 headless 0.77배였고, 시간의 90%가 물리 스텝이었다.
+5분 실행: 운반 10건(같은 시드 2D 11건), 교착 0, 로봇 중심 간 최소 2.5m.
