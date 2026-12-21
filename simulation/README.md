@@ -132,3 +132,13 @@ python manage.py runserver
 python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
 ~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1     # Isaac
 ```
+
+## KPI 실험
+
+[docs/KPI_실험.md](docs/KPI_실험.md): 생산 방식·JIS 요청 시점, AMR 대수, 배차 규칙, 외란, 교통 제어를 1시간 × 시드 5개로 비교.
+JIS ETA 기준 요청(완성품 +21%, 순서 어긋남 5.8%)과, 실험 중 찾은 교착 해소 버그(단일 차로 마주 보기 → 여러 칸 후진) 수정 포함.
+
+```bash
+python3 -m experiments.kpi        # 약 1분 30초 (20 프로세스) → docs/kpi/results.json
+python3 -m experiments.plots      # docs/images/kpi_*.png
+```

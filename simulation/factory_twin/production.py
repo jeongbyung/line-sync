@@ -176,6 +176,7 @@ class ParallelCell:
     want: str | None = None       # 외부(웹)에서 받아야 할 다음 부품 종류
     ext_ready: list = field(default_factory=list)   # 셀에 도착한 외부 작업 번호 (모듈 → 작업지시 추적)
     ext_current: str | None = None                  # 지금 조립 중인 제품의 외부 작업 번호
+    arrived: list = field(default_factory=list)     # 셀 입구에 도착한 부품 종류 순서 (JIS 검증용)
 
 
 JIS_SEQUENCE = ("blank", "module", "screws")
@@ -189,6 +190,7 @@ class ParallelParams:
     ahead_items: int = 3          # 가공 중에 미리 받아 둘 다음 제품 부품 수 (한 대분)
     jis: bool = True              # True: 셀마다 도어→모듈→나사 순서로 요청
     jis_gate: str = "delivered"   # 다음 요청 시점: delivered(앞 운반이 셀에 도착) | loaded(앞 운반이 AMR에 실림)
+                                  # | eta(앞 운반의 남은 시간이 다음 부품의 예상 운반 시간 이하)
     due_supply: float = 300.0
     due_finished: float = 240.0
 
@@ -268,6 +270,8 @@ class ParallelProduction:
         if e["type"] != "HANDOVER_DONE":
             return
         c = self._cell(t.dropoff, "in_dock")
+        if t.kind in JIS_SEQUENCE:
+            c.arrived.append(t.kind)
         if t.kind == "blank":
             c.door += 1
         elif t.kind == "module":
@@ -278,6 +282,28 @@ class ParallelProduction:
             c.screws += 1
         elif t.kind == "finished":
             self.finished += 1
+
+    def _lead_sec(self, kind: str, dock: str) -> float:
+        """다음 부품을 지금 요청하면 도착까지 걸릴 최소 시간 (창고 도크 → 셀, 적재 포함)."""
+        return min(self.o._eta(w, dock) for w in self.wh[SOURCE_WH[kind]]) + self.o.cfg.load_sec
+
+    def _remaining_sec(self, t: Task) -> float:
+        """운반 중인 작업이 셀에 도착하기까지 남은 시간 (배정 전이면 무한대)."""
+        if t.state == TaskState.PENDING or t.robot is None:
+            return float("inf")
+        node = self.o.agents[t.robot].robot.node
+        if t.state == TaskState.ASSIGNED:
+            return self.o._eta(node, t.pickup) + self.o.cfg.load_sec + self.o._eta(t.pickup, t.dropoff)
+        return self.o._eta(node, t.dropoff)
+
+    def jis_errors(self) -> tuple[int, int]:
+        """(순서가 어긋난 도착 수, 전체 도착 수). 기대 순서는 셀마다 도어 → 모듈 → 나사 반복."""
+        bad = total = 0
+        for c in self.cells:
+            for i, k in enumerate(c.arrived):
+                total += 1
+                bad += k != JIS_SEQUENCE[i % len(JIS_SEQUENCE)]
+        return bad, total
 
     def complete(self, k: int) -> bool:
         """(연출 연동) 로봇이 실제로 작업을 끝냈다 → 생산 완료 처리."""
@@ -298,6 +324,10 @@ class ParallelProduction:
             if self.p.jis:
                 if self.p.jis_gate == "loaded":     # 앞 운반이 아직 안 실렸으면 대기
                     blocking = [t for t in inbound if t.state in (TaskState.PENDING, TaskState.ASSIGNED)]
+                elif self.p.jis_gate == "eta":      # 앞 운반이 곧 도착하면 다음 부품을 미리 요청
+                    nxt = JIS_SEQUENCE[c.seq_idx]
+                    lead = self._lead_sec(nxt, c.in_dock)
+                    blocking = [t for t in inbound if self._remaining_sec(t) > lead]
                 else:
                     blocking = inbound
                 if not blocking and have + len(inbound) < limit:

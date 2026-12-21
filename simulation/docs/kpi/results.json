@@ -1,0 +1,9976 @@
+{
+ "seeds": 5,
+ "summary": [
+  {
+   "exp": "mode",
+   "label": "직렬 라인",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 18.2,
+   "finished_per_h_sd": 0.8,
+   "moves_per_h": 312.6,
+   "moves_per_h_sd": 7.9,
+   "amr_util_pct": 67.4,
+   "amr_util_pct_sd": 1.7,
+   "avg_lead_s": 174.3,
+   "avg_lead_s_sd": 8.3,
+   "on_time_pct": 88.3,
+   "on_time_pct_sd": 2.1,
+   "starved_pct": 63.6,
+   "starved_pct_sd": 2.1,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 10.4,
+   "wait_sec_per_move_sd": 1.2,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 4,
+   "backlog_sd": 2.3
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS 없음",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 64.0,
+   "finished_per_h_sd": 1.2,
+   "moves_per_h": 329.6,
+   "moves_per_h_sd": 4.3,
+   "amr_util_pct": 64.1,
+   "amr_util_pct_sd": 2.3,
+   "avg_lead_s": 169.8,
+   "avg_lead_s_sd": 7.8,
+   "on_time_pct": 92.9,
+   "on_time_pct_sd": 1.3,
+   "starved_pct": 86.8,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 74.2,
+   "jis_bad_pct_sd": 2.1,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 9.8,
+   "wait_sec_per_move_sd": 0.7,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 3.6,
+   "backlog_sd": 0.9
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(실림 기준)",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 57.4,
+   "finished_per_h_sd": 2.7,
+   "moves_per_h": 295.6,
+   "moves_per_h_sd": 15.1,
+   "amr_util_pct": 54.5,
+   "amr_util_pct_sd": 2.8,
+   "avg_lead_s": 150.6,
+   "avg_lead_s_sd": 4.2,
+   "on_time_pct": 96.5,
+   "on_time_pct_sd": 1.1,
+   "starved_pct": 88.2,
+   "starved_pct_sd": 0.6,
+   "jis_bad_pct": 55.0,
+   "jis_bad_pct_sd": 6.1,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 7.6,
+   "wait_sec_per_move_sd": 0.8,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 2.2,
+   "backlog_sd": 1.5
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(도착 기준)",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 42.0,
+   "finished_per_h_sd": 0.7,
+   "moves_per_h": 217.2,
+   "moves_per_h_sd": 2.8,
+   "amr_util_pct": 33.8,
+   "amr_util_pct_sd": 0.3,
+   "avg_lead_s": 119.9,
+   "avg_lead_s_sd": 1.6,
+   "on_time_pct": 99.5,
+   "on_time_pct_sd": 0.6,
+   "starved_pct": 91.4,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 4.5,
+   "wait_sec_per_move_sd": 0.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1,
+   "backlog_sd": 1.0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(ETA 기준)",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 50.8,
+   "finished_per_h_sd": 2.5,
+   "moves_per_h": 263.4,
+   "moves_per_h_sd": 12.5,
+   "amr_util_pct": 45.1,
+   "amr_util_pct_sd": 1.5,
+   "avg_lead_s": 136.1,
+   "avg_lead_s_sd": 4.0,
+   "on_time_pct": 98.5,
+   "on_time_pct_sd": 1.2,
+   "starved_pct": 89.6,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 5.8,
+   "jis_bad_pct_sd": 2.7,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.3,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.6,
+   "backlog_sd": 0.5
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 4,
+   "n": 5,
+   "finished_per_h": 14.4,
+   "finished_per_h_sd": 0.5,
+   "moves_per_h": 80.0,
+   "moves_per_h_sd": 1.6,
+   "amr_util_pct": 87.9,
+   "amr_util_pct_sd": 0.6,
+   "avg_lead_s": 358.1,
+   "avg_lead_s_sd": 10.4,
+   "on_time_pct": 51.0,
+   "on_time_pct_sd": 3.6,
+   "starved_pct": 96.8,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 1.6,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 5,
+   "backlog_sd": 2.5
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 6,
+   "n": 5,
+   "finished_per_h": 22.4,
+   "finished_per_h_sd": 0.5,
+   "moves_per_h": 117.0,
+   "moves_per_h_sd": 2.2,
+   "amr_util_pct": 84.7,
+   "amr_util_pct_sd": 0.4,
+   "avg_lead_s": 267.1,
+   "avg_lead_s_sd": 9.8,
+   "on_time_pct": 78.8,
+   "on_time_pct_sd": 4.3,
+   "starved_pct": 95.4,
+   "starved_pct_sd": 0.1,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 2.7,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 3,
+   "backlog_sd": 1.0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 8,
+   "n": 5,
+   "finished_per_h": 28.6,
+   "finished_per_h_sd": 0.5,
+   "moves_per_h": 148.2,
+   "moves_per_h_sd": 2.8,
+   "amr_util_pct": 77.6,
+   "amr_util_pct_sd": 2.0,
+   "avg_lead_s": 198.3,
+   "avg_lead_s_sd": 6.7,
+   "on_time_pct": 92.4,
+   "on_time_pct_sd": 1.8,
+   "starved_pct": 94.2,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 3.0,
+   "wait_sec_per_move_sd": 0.2,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1.2,
+   "backlog_sd": 1.3
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 10,
+   "n": 5,
+   "finished_per_h": 34.2,
+   "finished_per_h_sd": 1.1,
+   "moves_per_h": 179.6,
+   "moves_per_h_sd": 5.6,
+   "amr_util_pct": 67.5,
+   "amr_util_pct_sd": 1.5,
+   "avg_lead_s": 157.0,
+   "avg_lead_s_sd": 2.0,
+   "on_time_pct": 98.3,
+   "on_time_pct_sd": 1.1,
+   "starved_pct": 93.0,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 4.1,
+   "wait_sec_per_move_sd": 0.6,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1.6,
+   "backlog_sd": 0.9
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 12,
+   "n": 5,
+   "finished_per_h": 39.6,
+   "finished_per_h_sd": 0.5,
+   "moves_per_h": 206.0,
+   "moves_per_h_sd": 3.5,
+   "amr_util_pct": 58.4,
+   "amr_util_pct_sd": 0.6,
+   "avg_lead_s": 133.2,
+   "avg_lead_s_sd": 2.5,
+   "on_time_pct": 99.7,
+   "on_time_pct_sd": 0.4,
+   "starved_pct": 91.9,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 4.2,
+   "wait_sec_per_move_sd": 0.9,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.6,
+   "backlog_sd": 0.5
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 16,
+   "n": 5,
+   "finished_per_h": 42.4,
+   "finished_per_h_sd": 1.5,
+   "moves_per_h": 220.4,
+   "moves_per_h_sd": 8.4,
+   "amr_util_pct": 42.8,
+   "amr_util_pct_sd": 0.9,
+   "avg_lead_s": 119.2,
+   "avg_lead_s_sd": 4.5,
+   "on_time_pct": 99.3,
+   "on_time_pct_sd": 0.8,
+   "starved_pct": 91.2,
+   "starved_pct_sd": 0.3,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 4.0,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.4,
+   "backlog_sd": 0.9
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 20,
+   "n": 5,
+   "finished_per_h": 42.0,
+   "finished_per_h_sd": 0.7,
+   "moves_per_h": 217.2,
+   "moves_per_h_sd": 2.8,
+   "amr_util_pct": 33.8,
+   "amr_util_pct_sd": 0.3,
+   "avg_lead_s": 119.9,
+   "avg_lead_s_sd": 1.6,
+   "on_time_pct": 99.5,
+   "on_time_pct_sd": 0.6,
+   "starved_pct": 91.4,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 4.5,
+   "wait_sec_per_move_sd": 0.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1,
+   "backlog_sd": 1.0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 4,
+   "n": 5,
+   "finished_per_h": 15.0,
+   "finished_per_h_sd": 1.0,
+   "moves_per_h": 81.0,
+   "moves_per_h_sd": 2.8,
+   "amr_util_pct": 87.9,
+   "amr_util_pct_sd": 0.5,
+   "avg_lead_s": 387.6,
+   "avg_lead_s_sd": 9.4,
+   "on_time_pct": 44.6,
+   "on_time_pct_sd": 3.2,
+   "starved_pct": 96.8,
+   "starved_pct_sd": 0.0,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 1.7,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 5.4,
+   "backlog_sd": 1.5
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 6,
+   "n": 5,
+   "finished_per_h": 21.4,
+   "finished_per_h_sd": 0.5,
+   "moves_per_h": 116.4,
+   "moves_per_h_sd": 2.3,
+   "amr_util_pct": 85.6,
+   "amr_util_pct_sd": 0.7,
+   "avg_lead_s": 307.6,
+   "avg_lead_s_sd": 6.0,
+   "on_time_pct": 67.9,
+   "on_time_pct_sd": 2.9,
+   "starved_pct": 95.4,
+   "starved_pct_sd": 0.1,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 2.8,
+   "wait_sec_per_move_sd": 0.9,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 3.2,
+   "backlog_sd": 1.6
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 8,
+   "n": 5,
+   "finished_per_h": 28.4,
+   "finished_per_h_sd": 1.1,
+   "moves_per_h": 150.4,
+   "moves_per_h_sd": 7.2,
+   "amr_util_pct": 81.4,
+   "amr_util_pct_sd": 2.2,
+   "avg_lead_s": 239.8,
+   "avg_lead_s_sd": 5.0,
+   "on_time_pct": 86.9,
+   "on_time_pct_sd": 1.3,
+   "starved_pct": 94.0,
+   "starved_pct_sd": 0.3,
+   "jis_bad_pct": 0.0,
+   "jis_bad_pct_sd": 0.0,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 3.1,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 2.8,
+   "backlog_sd": 1.3
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 10,
+   "n": 5,
+   "finished_per_h": 36.0,
+   "finished_per_h_sd": 1.4,
+   "moves_per_h": 186.4,
+   "moves_per_h_sd": 4.0,
+   "amr_util_pct": 76.9,
+   "amr_util_pct_sd": 1.7,
+   "avg_lead_s": 197.4,
+   "avg_lead_s_sd": 5.7,
+   "on_time_pct": 92.7,
+   "on_time_pct_sd": 1.6,
+   "starved_pct": 92.6,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 1.4,
+   "jis_bad_pct_sd": 1.4,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 3.9,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1.8,
+   "backlog_sd": 0.8
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 12,
+   "n": 5,
+   "finished_per_h": 41.2,
+   "finished_per_h_sd": 0.4,
+   "moves_per_h": 215.0,
+   "moves_per_h_sd": 2.9,
+   "amr_util_pct": 69.7,
+   "amr_util_pct_sd": 0.7,
+   "avg_lead_s": 170.9,
+   "avg_lead_s_sd": 2.5,
+   "on_time_pct": 96.8,
+   "on_time_pct_sd": 1.8,
+   "starved_pct": 91.4,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 3.6,
+   "jis_bad_pct_sd": 2.5,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 4.5,
+   "wait_sec_per_move_sd": 0.8,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 2.4,
+   "backlog_sd": 1.1
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 16,
+   "n": 5,
+   "finished_per_h": 49.4,
+   "finished_per_h_sd": 1.7,
+   "moves_per_h": 254.6,
+   "moves_per_h_sd": 8.3,
+   "amr_util_pct": 55.5,
+   "amr_util_pct_sd": 1.3,
+   "avg_lead_s": 141.0,
+   "avg_lead_s_sd": 5.3,
+   "on_time_pct": 98.7,
+   "on_time_pct_sd": 1.0,
+   "starved_pct": 90.0,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 4.8,
+   "jis_bad_pct_sd": 2.3,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 5.8,
+   "wait_sec_per_move_sd": 0.7,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1.4,
+   "backlog_sd": 0.9
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 20,
+   "n": 5,
+   "finished_per_h": 50.8,
+   "finished_per_h_sd": 2.5,
+   "moves_per_h": 263.4,
+   "moves_per_h_sd": 12.5,
+   "amr_util_pct": 45.1,
+   "amr_util_pct_sd": 1.5,
+   "avg_lead_s": 136.1,
+   "avg_lead_s_sd": 4.0,
+   "on_time_pct": 98.5,
+   "on_time_pct_sd": 1.2,
+   "starved_pct": 89.6,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 5.8,
+   "jis_bad_pct_sd": 2.7,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.3,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.6,
+   "backlog_sd": 0.5
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × nearest",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 50.8,
+   "finished_per_h_sd": 2.5,
+   "moves_per_h": 263.4,
+   "moves_per_h_sd": 12.5,
+   "amr_util_pct": 45.1,
+   "amr_util_pct_sd": 1.5,
+   "avg_lead_s": 136.1,
+   "avg_lead_s_sd": 4.0,
+   "on_time_pct": 98.5,
+   "on_time_pct_sd": 1.2,
+   "starved_pct": 89.6,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 5.8,
+   "jis_bad_pct_sd": 2.7,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.3,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.6,
+   "backlog_sd": 0.5
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × first",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 36.2,
+   "finished_per_h_sd": 1.1,
+   "moves_per_h": 189.8,
+   "moves_per_h_sd": 6.5,
+   "amr_util_pct": 42.1,
+   "amr_util_pct_sd": 1.1,
+   "avg_lead_s": 184.6,
+   "avg_lead_s_sd": 2.9,
+   "on_time_pct": 95.6,
+   "on_time_pct_sd": 1.1,
+   "starved_pct": 92.6,
+   "starved_pct_sd": 0.2,
+   "jis_bad_pct": 0.7,
+   "jis_bad_pct_sd": 1.5,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 7.0,
+   "wait_sec_per_move_sd": 0.8,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 2,
+   "backlog_sd": 0.7
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × nearest",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 50.8,
+   "finished_per_h_sd": 2.5,
+   "moves_per_h": 265.0,
+   "moves_per_h_sd": 11.3,
+   "amr_util_pct": 45.5,
+   "amr_util_pct_sd": 1.4,
+   "avg_lead_s": 136.2,
+   "avg_lead_s_sd": 4.0,
+   "on_time_pct": 98.7,
+   "on_time_pct_sd": 1.2,
+   "starved_pct": 89.5,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 5.3,
+   "jis_bad_pct_sd": 2.8,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.3,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1,
+   "backlog_sd": 1.2
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × first",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 37.0,
+   "finished_per_h_sd": 1.4,
+   "moves_per_h": 192.8,
+   "moves_per_h_sd": 7.1,
+   "amr_util_pct": 42.6,
+   "amr_util_pct_sd": 1.2,
+   "avg_lead_s": 183.1,
+   "avg_lead_s_sd": 4.2,
+   "on_time_pct": 96.0,
+   "on_time_pct_sd": 1.4,
+   "starved_pct": 92.4,
+   "starved_pct_sd": 0.3,
+   "jis_bad_pct": 0.7,
+   "jis_bad_pct_sd": 1.5,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 7.0,
+   "wait_sec_per_move_sd": 0.7,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 2.2,
+   "backlog_sd": 0.4
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 2,
+   "n": 5,
+   "finished_per_h": 97.5,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 66.0,
+   "amr_util_pct_sd": 5.8,
+   "avg_lead_s": 72.9,
+   "avg_lead_s_sd": 10.9,
+   "on_time_pct": 99.9,
+   "on_time_pct_sd": 0.2,
+   "deadlocks": 61.4,
+   "deadlocks_sd": 7.8,
+   "wait_sec_per_move": 3.0,
+   "wait_sec_per_move_sd": 0.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.4,
+   "backlog_sd": 1.1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 3,
+   "n": 5,
+   "finished_per_h": 97.5,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 56.4,
+   "amr_util_pct_sd": 5.9,
+   "avg_lead_s": 76.7,
+   "avg_lead_s_sd": 10.9,
+   "on_time_pct": 99.4,
+   "on_time_pct_sd": 0.8,
+   "deadlocks": 113.2,
+   "deadlocks_sd": 9.2,
+   "wait_sec_per_move": 6.7,
+   "wait_sec_per_move_sd": 0.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.4,
+   "backlog_sd": 1.1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 2,
+   "n": 5,
+   "finished_per_h": 97.6,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 62.9,
+   "amr_util_pct_sd": 5.0,
+   "avg_lead_s": 67.8,
+   "avg_lead_s_sd": 10.0,
+   "on_time_pct": 100.0,
+   "on_time_pct_sd": 0.0,
+   "deadlocks": 63.8,
+   "deadlocks_sd": 5.2,
+   "wait_sec_per_move": 2.2,
+   "wait_sec_per_move_sd": 0.2,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.2,
+   "backlog_sd": 0.8
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 3,
+   "n": 5,
+   "finished_per_h": 97.7,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 47.6,
+   "amr_util_pct_sd": 6.7,
+   "avg_lead_s": 62.5,
+   "avg_lead_s_sd": 10.8,
+   "on_time_pct": 99.9,
+   "on_time_pct_sd": 0.2,
+   "deadlocks": 89.8,
+   "deadlocks_sd": 23.9,
+   "wait_sec_per_move": 5.0,
+   "wait_sec_per_move_sd": 1.0,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1,
+   "backlog_sd": 0.7
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 2,
+   "n": 5,
+   "finished_per_h": 97.5,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 66.3,
+   "amr_util_pct_sd": 5.8,
+   "avg_lead_s": 74.4,
+   "avg_lead_s_sd": 12.1,
+   "on_time_pct": 99.8,
+   "on_time_pct_sd": 0.4,
+   "deadlocks": 64.4,
+   "deadlocks_sd": 6.8,
+   "wait_sec_per_move": 2.7,
+   "wait_sec_per_move_sd": 0.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.4,
+   "backlog_sd": 1.1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 3,
+   "n": 5,
+   "finished_per_h": 97.5,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 55.8,
+   "amr_util_pct_sd": 5.8,
+   "avg_lead_s": 75.6,
+   "avg_lead_s_sd": 10.6,
+   "on_time_pct": 99.6,
+   "on_time_pct_sd": 0.6,
+   "deadlocks": 117.6,
+   "deadlocks_sd": 10.7,
+   "wait_sec_per_move": 5.6,
+   "wait_sec_per_move_sd": 0.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.4,
+   "backlog_sd": 1.1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 2,
+   "n": 5,
+   "finished_per_h": 97.6,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 63.2,
+   "amr_util_pct_sd": 4.6,
+   "avg_lead_s": 69.4,
+   "avg_lead_s_sd": 10.7,
+   "on_time_pct": 100.0,
+   "on_time_pct_sd": 0.0,
+   "deadlocks": 65.2,
+   "deadlocks_sd": 4.2,
+   "wait_sec_per_move": 2.1,
+   "wait_sec_per_move_sd": 0.2,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.2,
+   "backlog_sd": 0.8
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 3,
+   "n": 5,
+   "finished_per_h": 97.5,
+   "finished_per_h_sd": 7.0,
+   "amr_util_pct": 48.8,
+   "amr_util_pct_sd": 6.5,
+   "avg_lead_s": 67.6,
+   "avg_lead_s_sd": 9.0,
+   "on_time_pct": 98.9,
+   "on_time_pct_sd": 1.5,
+   "deadlocks": 84.6,
+   "deadlocks_sd": 16.1,
+   "wait_sec_per_move": 5.4,
+   "wait_sec_per_move_sd": 0.9,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "backlog": 1.4,
+   "backlog_sd": 1.1
+  },
+  {
+   "exp": "disturb",
+   "label": "외란 없음",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 50.8,
+   "finished_per_h_sd": 2.5,
+   "moves_per_h": 263.4,
+   "moves_per_h_sd": 12.5,
+   "amr_util_pct": 45.1,
+   "amr_util_pct_sd": 1.5,
+   "avg_lead_s": 136.1,
+   "avg_lead_s_sd": 4.0,
+   "on_time_pct": 98.5,
+   "on_time_pct_sd": 1.2,
+   "starved_pct": 89.6,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 5.8,
+   "jis_bad_pct_sd": 2.7,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.3,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.6,
+   "backlog_sd": 0.5
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 5%",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 51.2,
+   "finished_per_h_sd": 2.4,
+   "moves_per_h": 264.6,
+   "moves_per_h_sd": 13.0,
+   "amr_util_pct": 44.9,
+   "amr_util_pct_sd": 0.9,
+   "avg_lead_s": 135.2,
+   "avg_lead_s_sd": 5.3,
+   "on_time_pct": 98.6,
+   "on_time_pct_sd": 1.1,
+   "starved_pct": 89.5,
+   "starved_pct_sd": 0.5,
+   "jis_bad_pct": 4.1,
+   "jis_bad_pct_sd": 2.8,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.4,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 0.8,
+   "alarms_sd": 1.8,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1.6,
+   "backlog_sd": 0.5
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 15%",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 50.0,
+   "finished_per_h_sd": 1.6,
+   "moves_per_h": 258.4,
+   "moves_per_h_sd": 9.3,
+   "amr_util_pct": 45.3,
+   "amr_util_pct_sd": 1.3,
+   "avg_lead_s": 137.9,
+   "avg_lead_s_sd": 3.9,
+   "on_time_pct": 98.6,
+   "on_time_pct_sd": 1.2,
+   "starved_pct": 89.8,
+   "starved_pct_sd": 0.4,
+   "jis_bad_pct": 4.4,
+   "jis_bad_pct_sd": 3.7,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 6.0,
+   "wait_sec_per_move_sd": 0.4,
+   "alarms": 4.4,
+   "alarms_sd": 5.7,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.8,
+   "backlog_sd": 0.8
+  },
+  {
+   "exp": "disturb",
+   "label": "고장 10분마다 5분",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 43.4,
+   "finished_per_h_sd": 7.7,
+   "moves_per_h": 226.2,
+   "moves_per_h_sd": 38.0,
+   "amr_util_pct": 42.2,
+   "amr_util_pct_sd": 3.1,
+   "avg_lead_s": 152.5,
+   "avg_lead_s_sd": 19.1,
+   "on_time_pct": 94.5,
+   "on_time_pct_sd": 4.1,
+   "starved_pct": 91.1,
+   "starved_pct_sd": 1.5,
+   "jis_bad_pct": 2.7,
+   "jis_bad_pct_sd": 2.1,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 10.4,
+   "wait_sec_per_move_sd": 3.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 1.2,
+   "backlog_sd": 1.3
+  },
+  {
+   "exp": "disturb",
+   "label": "실패 5% + 고장",
+   "x": null,
+   "n": 5,
+   "finished_per_h": 39.6,
+   "finished_per_h_sd": 5.7,
+   "moves_per_h": 207.8,
+   "moves_per_h_sd": 32.0,
+   "amr_util_pct": 42.0,
+   "amr_util_pct_sd": 2.6,
+   "avg_lead_s": 163.5,
+   "avg_lead_s_sd": 20.0,
+   "on_time_pct": 91.5,
+   "on_time_pct_sd": 4.5,
+   "starved_pct": 91.8,
+   "starved_pct_sd": 1.3,
+   "jis_bad_pct": 2.4,
+   "jis_bad_pct_sd": 2.3,
+   "deadlocks": 0,
+   "deadlocks_sd": 0.0,
+   "wait_sec_per_move": 14.6,
+   "wait_sec_per_move_sd": 4.3,
+   "alarms": 0,
+   "alarms_sd": 0.0,
+   "reroutes": 0,
+   "reroutes_sd": 0.0,
+   "backlog": 0.6,
+   "backlog_sd": 0.5
+  }
+ ],
+ "runs": [
+  {
+   "exp": "mode",
+   "label": "직렬 라인",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 18.0,
+   "moves_per_h": 316.0,
+   "avg_lead_s": 172.2,
+   "on_time_pct": 90.5,
+   "urgent_on_time_pct": 66.7,
+   "amr_util_pct": 68.9,
+   "backlog": 8,
+   "deadlocks": 0,
+   "charges": 27,
+   "by_kind": {
+    "supply": 129,
+    "blank": 33,
+    "semi": 98,
+    "return": 38,
+    "finished": 18
+   },
+   "cells": {
+    "C1": {
+     "busy%": 41,
+     "starved%": 52,
+     "blocked%": 6,
+     "made": 33
+    },
+    "C2": {
+     "busy%": 35,
+     "starved%": 61,
+     "blocked%": 4,
+     "made": 28
+    },
+    "C3": {
+     "busy%": 31,
+     "starved%": 68,
+     "blocked%": 1,
+     "made": 24
+    },
+    "C4": {
+     "busy%": 27,
+     "starved%": 65,
+     "blocked%": 8,
+     "made": 22
+    },
+    "C5": {
+     "busy%": 24,
+     "starved%": 74,
+     "blocked%": 2,
+     "made": 19
+    }
+   },
+   "starved_pct": 64,
+   "wait_sec_per_move": 10.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "직렬 라인",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 18.0,
+   "moves_per_h": 319.0,
+   "avg_lead_s": 161.6,
+   "on_time_pct": 90.0,
+   "urgent_on_time_pct": 33.3,
+   "amr_util_pct": 65.2,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 28,
+   "by_kind": {
+    "supply": 128,
+    "blank": 36,
+    "semi": 98,
+    "return": 39,
+    "finished": 18
+   },
+   "cells": {
+    "C1": {
+     "busy%": 45,
+     "starved%": 43,
+     "blocked%": 12,
+     "made": 36
+    },
+    "C2": {
+     "busy%": 31,
+     "starved%": 64,
+     "blocked%": 4,
+     "made": 25
+    },
+    "C3": {
+     "busy%": 29,
+     "starved%": 70,
+     "blocked%": 1,
+     "made": 23
+    },
+    "C4": {
+     "busy%": 26,
+     "starved%": 74,
+     "blocked%": 0,
+     "made": 21
+    },
+    "C5": {
+     "busy%": 24,
+     "starved%": 76,
+     "blocked%": 0,
+     "made": 19
+    }
+   },
+   "starved_pct": 65.4,
+   "wait_sec_per_move": 10.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "직렬 라인",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 19.0,
+   "moves_per_h": 318.0,
+   "avg_lead_s": 174.3,
+   "on_time_pct": 86.5,
+   "urgent_on_time_pct": 18.2,
+   "amr_util_pct": 68.6,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 30,
+   "by_kind": {
+    "supply": 129,
+    "blank": 33,
+    "semi": 98,
+    "return": 39,
+    "finished": 19
+   },
+   "cells": {
+    "C1": {
+     "busy%": 41,
+     "starved%": 42,
+     "blocked%": 17,
+     "made": 33
+    },
+    "C2": {
+     "busy%": 31,
+     "starved%": 63,
+     "blocked%": 5,
+     "made": 25
+    },
+    "C3": {
+     "busy%": 30,
+     "starved%": 65,
+     "blocked%": 5,
+     "made": 24
+    },
+    "C4": {
+     "busy%": 27,
+     "starved%": 68,
+     "blocked%": 4,
+     "made": 22
+    },
+    "C5": {
+     "busy%": 25,
+     "starved%": 72,
+     "blocked%": 3,
+     "made": 20
+    }
+   },
+   "starved_pct": 62,
+   "wait_sec_per_move": 8.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "직렬 라인",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 17.0,
+   "moves_per_h": 300.0,
+   "avg_lead_s": 181.8,
+   "on_time_pct": 85.7,
+   "urgent_on_time_pct": 10.0,
+   "amr_util_pct": 65.9,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 28,
+   "by_kind": {
+    "supply": 121,
+    "blank": 32,
+    "semi": 94,
+    "return": 36,
+    "finished": 17
+   },
+   "cells": {
+    "C1": {
+     "busy%": 39,
+     "starved%": 41,
+     "blocked%": 20,
+     "made": 31
+    },
+    "C2": {
+     "busy%": 32,
+     "starved%": 56,
+     "blocked%": 12,
+     "made": 26
+    },
+    "C3": {
+     "busy%": 30,
+     "starved%": 59,
+     "blocked%": 11,
+     "made": 24
+    },
+    "C4": {
+     "busy%": 25,
+     "starved%": 74,
+     "blocked%": 1,
+     "made": 20
+    },
+    "C5": {
+     "busy%": 22,
+     "starved%": 75,
+     "blocked%": 2,
+     "made": 18
+    }
+   },
+   "starved_pct": 61,
+   "wait_sec_per_move": 11.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "직렬 라인",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 19.0,
+   "moves_per_h": 310.0,
+   "avg_lead_s": 181.6,
+   "on_time_pct": 89.0,
+   "urgent_on_time_pct": 25.0,
+   "amr_util_pct": 68.2,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 27,
+   "by_kind": {
+    "supply": 127,
+    "blank": 31,
+    "semi": 95,
+    "return": 38,
+    "finished": 19
+   },
+   "cells": {
+    "C1": {
+     "busy%": 37,
+     "starved%": 54,
+     "blocked%": 9,
+     "made": 29
+    },
+    "C2": {
+     "busy%": 32,
+     "starved%": 64,
+     "blocked%": 3,
+     "made": 26
+    },
+    "C3": {
+     "busy%": 31,
+     "starved%": 66,
+     "blocked%": 3,
+     "made": 25
+    },
+    "C4": {
+     "busy%": 27,
+     "starved%": 71,
+     "blocked%": 1,
+     "made": 22
+    },
+    "C5": {
+     "busy%": 25,
+     "starved%": 74,
+     "blocked%": 1,
+     "made": 20
+    }
+   },
+   "starved_pct": 65.8,
+   "wait_sec_per_move": 11.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS 없음",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 65.0,
+   "moves_per_h": 332.0,
+   "avg_lead_s": 168.5,
+   "on_time_pct": 93.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 65.1,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 29,
+   "by_kind": {
+    "blank": 68,
+    "module": 69,
+    "screws": 68,
+    "finished": 65,
+    "return": 62
+   },
+   "cells": {
+    "C1": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 15
+    },
+    "C2": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C3": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C4": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C5": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    }
+   },
+   "jis_bad_pct": 74.6,
+   "starved_pct": 86.8,
+   "wait_sec_per_move": 10.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS 없음",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 62.0,
+   "moves_per_h": 322.0,
+   "avg_lead_s": 163.6,
+   "on_time_pct": 93.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 61.2,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 26,
+   "by_kind": {
+    "blank": 67,
+    "module": 67,
+    "screws": 65,
+    "finished": 62,
+    "return": 61
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 16,
+     "starved%": 84,
+     "blocked%": 0,
+     "made": 16
+    },
+    "C4": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C5": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    }
+   },
+   "jis_bad_pct": 70.9,
+   "starved_pct": 87,
+   "wait_sec_per_move": 9.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS 없음",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 64.0,
+   "moves_per_h": 332.0,
+   "avg_lead_s": 169.9,
+   "on_time_pct": 93.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 65.3,
+   "backlog": 5,
+   "deadlocks": 0,
+   "charges": 28,
+   "by_kind": {
+    "blank": 69,
+    "module": 69,
+    "screws": 68,
+    "finished": 64,
+    "return": 62
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 15
+    },
+    "C3": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C4": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C5": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    }
+   },
+   "jis_bad_pct": 76.2,
+   "starved_pct": 86.6,
+   "wait_sec_per_move": 9.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS 없음",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 64.0,
+   "moves_per_h": 332.0,
+   "avg_lead_s": 164.2,
+   "on_time_pct": 93.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 62.3,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 25,
+   "by_kind": {
+    "blank": 68,
+    "module": 69,
+    "screws": 68,
+    "finished": 64,
+    "return": 63
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 15
+    },
+    "C3": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 15
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    }
+   },
+   "jis_bad_pct": 75.6,
+   "starved_pct": 86.8,
+   "wait_sec_per_move": 8.9,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS 없음",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 65.0,
+   "moves_per_h": 330.0,
+   "avg_lead_s": 182.9,
+   "on_time_pct": 90.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 66.7,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 28,
+   "by_kind": {
+    "blank": 68,
+    "module": 69,
+    "screws": 67,
+    "finished": 65,
+    "return": 61
+   },
+   "cells": {
+    "C1": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 15
+    },
+    "C2": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C3": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 15
+    },
+    "C4": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C5": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    }
+   },
+   "jis_bad_pct": 73.5,
+   "starved_pct": 86.6,
+   "wait_sec_per_move": 10.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(실림 기준)",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 57.0,
+   "moves_per_h": 295.0,
+   "avg_lead_s": 150.1,
+   "on_time_pct": 97.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 53.4,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 23,
+   "by_kind": {
+    "blank": 61,
+    "module": 61,
+    "screws": 59,
+    "finished": 57,
+    "return": 57
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    }
+   },
+   "jis_bad_pct": 51.9,
+   "starved_pct": 88.4,
+   "wait_sec_per_move": 7.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(실림 기준)",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 58.0,
+   "moves_per_h": 300.0,
+   "avg_lead_s": 144.5,
+   "on_time_pct": 96.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 53.8,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 25,
+   "by_kind": {
+    "blank": 61,
+    "module": 62,
+    "screws": 61,
+    "finished": 58,
+    "return": 58
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C3": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    }
+   },
+   "jis_bad_pct": 60.9,
+   "starved_pct": 88.2,
+   "wait_sec_per_move": 7.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(실림 기준)",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 270.0,
+   "avg_lead_s": 156.2,
+   "on_time_pct": 94.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 50.7,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 56,
+    "module": 56,
+    "screws": 54,
+    "finished": 53,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 45.8,
+   "starved_pct": 89.2,
+   "wait_sec_per_move": 6.9,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(실림 기준)",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 60.0,
+   "moves_per_h": 307.0,
+   "avg_lead_s": 151.3,
+   "on_time_pct": 96.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 57.3,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 24,
+   "by_kind": {
+    "blank": 63,
+    "module": 63,
+    "screws": 62,
+    "finished": 60,
+    "return": 59
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C3": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C4": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 58.0,
+   "starved_pct": 87.8,
+   "wait_sec_per_move": 8.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(실림 기준)",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 59.0,
+   "moves_per_h": 306.0,
+   "avg_lead_s": 150.8,
+   "on_time_pct": 97.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 57.2,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 25,
+   "by_kind": {
+    "blank": 64,
+    "module": 63,
+    "screws": 62,
+    "finished": 59,
+    "return": 58
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 15,
+     "starved%": 85,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C3": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    }
+   },
+   "jis_bad_pct": 58.2,
+   "starved_pct": 87.6,
+   "wait_sec_per_move": 8.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(도착 기준)",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 42.0,
+   "moves_per_h": 219.0,
+   "avg_lead_s": 118.8,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.9,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 47,
+    "module": 45,
+    "screws": 44,
+    "finished": 42,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.2,
+   "wait_sec_per_move": 5.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(도착 기준)",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 42.0,
+   "moves_per_h": 216.0,
+   "avg_lead_s": 120.7,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.6,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 46,
+    "module": 45,
+    "screws": 42,
+    "finished": 42,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.6,
+   "wait_sec_per_move": 4.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(도착 기준)",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 43.0,
+   "moves_per_h": 220.0,
+   "avg_lead_s": 117.7,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.4,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 47,
+    "module": 44,
+    "screws": 44,
+    "finished": 43,
+    "return": 42
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.2,
+   "wait_sec_per_move": 4.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(도착 기준)",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 41.0,
+   "moves_per_h": 213.0,
+   "avg_lead_s": 121.6,
+   "on_time_pct": 98.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.8,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 45,
+    "module": 45,
+    "screws": 42,
+    "finished": 41,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.6,
+   "wait_sec_per_move": 4.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(도착 기준)",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 42.0,
+   "moves_per_h": 218.0,
+   "avg_lead_s": 120.7,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 34.2,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 46,
+    "module": 45,
+    "screws": 43,
+    "finished": 42,
+    "return": 42
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 4.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(ETA 기준)",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 278.0,
+   "avg_lead_s": 132.6,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 47.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 58,
+    "module": 58,
+    "screws": 56,
+    "finished": 53,
+    "return": 53
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 7.0,
+   "starved_pct": 89,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(ETA 기준)",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 271.0,
+   "avg_lead_s": 133.5,
+   "on_time_pct": 98.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 23,
+   "by_kind": {
+    "blank": 57,
+    "module": 55,
+    "screws": 54,
+    "finished": 53,
+    "return": 52
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 6.0,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(ETA 기준)",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 253.0,
+   "avg_lead_s": 139.0,
+   "on_time_pct": 98.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.1,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 52,
+    "finished": 50,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 6.4,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(ETA 기준)",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 47.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 141.7,
+   "on_time_pct": 96.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 47,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "mode",
+   "label": "병렬 · JIS(ETA 기준)",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 267.0,
+   "avg_lead_s": 133.9,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.6,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 56,
+    "module": 56,
+    "screws": 53,
+    "finished": 51,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 8.5,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 4,
+   "seed": 0,
+   "amr": 4,
+   "finished_per_h": 15.0,
+   "moves_per_h": 82.0,
+   "avg_lead_s": 348.5,
+   "on_time_pct": 56.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 88.6,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 19,
+    "module": 18,
+    "screws": 17,
+    "finished": 15,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C2": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 2,
+     "starved%": 98,
+     "blocked%": 0,
+     "made": 2
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 1.2,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 4,
+   "seed": 1,
+   "amr": 4,
+   "finished_per_h": 15.0,
+   "moves_per_h": 80.0,
+   "avg_lead_s": 355.3,
+   "on_time_pct": 51.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 87.7,
+   "backlog": 5,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 18,
+    "module": 18,
+    "screws": 16,
+    "finished": 15,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C2": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 1.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 4,
+   "seed": 2,
+   "amr": 4,
+   "finished_per_h": 14.0,
+   "moves_per_h": 81.0,
+   "avg_lead_s": 351.4,
+   "on_time_pct": 51.9,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 87.1,
+   "backlog": 8,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 19,
+    "module": 18,
+    "screws": 17,
+    "finished": 14,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C2": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.6,
+   "wait_sec_per_move": 1.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 4,
+   "seed": 3,
+   "amr": 4,
+   "finished_per_h": 14.0,
+   "moves_per_h": 79.0,
+   "avg_lead_s": 374.9,
+   "on_time_pct": 49.4,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 87.7,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 19,
+    "module": 18,
+    "screws": 15,
+    "finished": 14,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C2": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 2,
+     "starved%": 98,
+     "blocked%": 0,
+     "made": 2
+    },
+    "C5": {
+     "busy%": 2,
+     "starved%": 98,
+     "blocked%": 0,
+     "made": 2
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 97.2,
+   "wait_sec_per_move": 1.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 4,
+   "seed": 4,
+   "amr": 4,
+   "finished_per_h": 14.0,
+   "moves_per_h": 78.0,
+   "avg_lead_s": 360.6,
+   "on_time_pct": 46.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 88.3,
+   "backlog": 7,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 19,
+    "module": 17,
+    "screws": 16,
+    "finished": 14,
+    "return": 12
+   },
+   "cells": {
+    "C1": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C2": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 2.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 6,
+   "seed": 0,
+   "amr": 6,
+   "finished_per_h": 22.0,
+   "moves_per_h": 118.0,
+   "avg_lead_s": 262.9,
+   "on_time_pct": 79.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 84.9,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 27,
+    "module": 26,
+    "screws": 24,
+    "finished": 22,
+    "return": 19
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 6,
+   "seed": 1,
+   "amr": 6,
+   "finished_per_h": 22.0,
+   "moves_per_h": 116.0,
+   "avg_lead_s": 280.1,
+   "on_time_pct": 71.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 84.4,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 27,
+    "module": 24,
+    "screws": 23,
+    "finished": 22,
+    "return": 20
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 3.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 6,
+   "seed": 2,
+   "amr": 6,
+   "finished_per_h": 22.0,
+   "moves_per_h": 114.0,
+   "avg_lead_s": 274.8,
+   "on_time_pct": 79.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 84.2,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 27,
+    "module": 24,
+    "screws": 22,
+    "finished": 22,
+    "return": 19
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.6,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 6,
+   "seed": 3,
+   "amr": 6,
+   "finished_per_h": 23.0,
+   "moves_per_h": 117.0,
+   "avg_lead_s": 256.9,
+   "on_time_pct": 79.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 85.1,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 26,
+    "module": 24,
+    "screws": 24,
+    "finished": 23,
+    "return": 20
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 2.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 6,
+   "seed": 4,
+   "amr": 6,
+   "finished_per_h": 23.0,
+   "moves_per_h": 120.0,
+   "avg_lead_s": 261.0,
+   "on_time_pct": 83.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 84.9,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 28,
+    "module": 25,
+    "screws": 24,
+    "finished": 23,
+    "return": 20
+   },
+   "cells": {
+    "C1": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.2,
+   "wait_sec_per_move": 2.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 8,
+   "seed": 0,
+   "amr": 8,
+   "finished_per_h": 28.0,
+   "moves_per_h": 145.0,
+   "avg_lead_s": 203.0,
+   "on_time_pct": 90.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 74.2,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 31,
+    "module": 31,
+    "screws": 29,
+    "finished": 28,
+    "return": 26
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94.2,
+   "wait_sec_per_move": 2.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 8,
+   "seed": 1,
+   "amr": 8,
+   "finished_per_h": 29.0,
+   "moves_per_h": 152.0,
+   "avg_lead_s": 195.8,
+   "on_time_pct": 94.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 79.2,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 34,
+    "module": 32,
+    "screws": 30,
+    "finished": 29,
+    "return": 27
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94,
+   "wait_sec_per_move": 2.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 8,
+   "seed": 2,
+   "amr": 8,
+   "finished_per_h": 29.0,
+   "moves_per_h": 149.0,
+   "avg_lead_s": 206.3,
+   "on_time_pct": 90.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 77.7,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 32,
+    "module": 31,
+    "screws": 31,
+    "finished": 29,
+    "return": 26
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94.2,
+   "wait_sec_per_move": 3.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 8,
+   "seed": 3,
+   "amr": 8,
+   "finished_per_h": 28.0,
+   "moves_per_h": 146.0,
+   "avg_lead_s": 189.0,
+   "on_time_pct": 93.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 78.1,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 33,
+    "module": 33,
+    "screws": 28,
+    "finished": 28,
+    "return": 24
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94.4,
+   "wait_sec_per_move": 2.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 8,
+   "seed": 4,
+   "amr": 8,
+   "finished_per_h": 29.0,
+   "moves_per_h": 149.0,
+   "avg_lead_s": 197.4,
+   "on_time_pct": 93.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 79.0,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 33,
+    "module": 31,
+    "screws": 30,
+    "finished": 29,
+    "return": 26
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94,
+   "wait_sec_per_move": 3.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 10,
+   "seed": 0,
+   "amr": 10,
+   "finished_per_h": 35.0,
+   "moves_per_h": 181.0,
+   "avg_lead_s": 158.5,
+   "on_time_pct": 98.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 66.9,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 40,
+    "module": 38,
+    "screws": 35,
+    "finished": 35,
+    "return": 33
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 93,
+   "wait_sec_per_move": 3.9,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 10,
+   "seed": 1,
+   "amr": 10,
+   "finished_per_h": 35.0,
+   "moves_per_h": 187.0,
+   "avg_lead_s": 154.3,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 69.8,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 40,
+    "module": 40,
+    "screws": 38,
+    "finished": 35,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.4,
+   "wait_sec_per_move": 3.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 10,
+   "seed": 2,
+   "amr": 10,
+   "finished_per_h": 33.0,
+   "moves_per_h": 174.0,
+   "avg_lead_s": 159.2,
+   "on_time_pct": 98.9,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 66.3,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 14,
+   "by_kind": {
+    "blank": 38,
+    "module": 38,
+    "screws": 33,
+    "finished": 33,
+    "return": 32
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 93.4,
+   "wait_sec_per_move": 5.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 10,
+   "seed": 3,
+   "amr": 10,
+   "finished_per_h": 33.0,
+   "moves_per_h": 174.0,
+   "avg_lead_s": 157.0,
+   "on_time_pct": 96.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 66.4,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 38,
+    "module": 37,
+    "screws": 34,
+    "finished": 33,
+    "return": 32
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 93.2,
+   "wait_sec_per_move": 4.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 10,
+   "seed": 4,
+   "amr": 10,
+   "finished_per_h": 35.0,
+   "moves_per_h": 182.0,
+   "avg_lead_s": 155.9,
+   "on_time_pct": 98.4,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 68.2,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 39,
+    "module": 38,
+    "screws": 36,
+    "finished": 35,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.8,
+   "wait_sec_per_move": 3.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 12,
+   "seed": 0,
+   "amr": 12,
+   "finished_per_h": 40.0,
+   "moves_per_h": 206.0,
+   "avg_lead_s": 132.3,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 58.4,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 44,
+    "module": 43,
+    "screws": 41,
+    "finished": 40,
+    "return": 38
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.8,
+   "wait_sec_per_move": 3.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 12,
+   "seed": 1,
+   "amr": 12,
+   "finished_per_h": 40.0,
+   "moves_per_h": 206.0,
+   "avg_lead_s": 132.1,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 58.1,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 45,
+    "module": 42,
+    "screws": 40,
+    "finished": 40,
+    "return": 39
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92,
+   "wait_sec_per_move": 5.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 12,
+   "seed": 2,
+   "amr": 12,
+   "finished_per_h": 39.0,
+   "moves_per_h": 201.0,
+   "avg_lead_s": 136.3,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 57.7,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 43,
+    "module": 42,
+    "screws": 39,
+    "finished": 39,
+    "return": 38
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.2,
+   "wait_sec_per_move": 4.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 12,
+   "seed": 3,
+   "amr": 12,
+   "finished_per_h": 39.0,
+   "moves_per_h": 206.0,
+   "avg_lead_s": 135.1,
+   "on_time_pct": 99.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 58.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 44,
+    "module": 43,
+    "screws": 41,
+    "finished": 39,
+    "return": 39
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92,
+   "wait_sec_per_move": 3.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 12,
+   "seed": 4,
+   "amr": 12,
+   "finished_per_h": 40.0,
+   "moves_per_h": 211.0,
+   "avg_lead_s": 130.2,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 59.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 46,
+    "module": 44,
+    "screws": 42,
+    "finished": 40,
+    "return": 39
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.6,
+   "wait_sec_per_move": 3.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 16,
+   "seed": 0,
+   "amr": 16,
+   "finished_per_h": 41.0,
+   "moves_per_h": 215.0,
+   "avg_lead_s": 121.1,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 42.3,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 45,
+    "module": 45,
+    "screws": 44,
+    "finished": 41,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 4.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 16,
+   "seed": 1,
+   "amr": 16,
+   "finished_per_h": 41.0,
+   "moves_per_h": 212.0,
+   "avg_lead_s": 123.2,
+   "on_time_pct": 98.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.7,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 45,
+    "module": 44,
+    "screws": 42,
+    "finished": 41,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.6,
+   "wait_sec_per_move": 4.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 16,
+   "seed": 2,
+   "amr": 16,
+   "finished_per_h": 42.0,
+   "moves_per_h": 216.0,
+   "avg_lead_s": 122.5,
+   "on_time_pct": 99.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.0,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 46,
+    "module": 44,
+    "screws": 43,
+    "finished": 42,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 3.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 16,
+   "seed": 3,
+   "amr": 16,
+   "finished_per_h": 44.0,
+   "moves_per_h": 229.0,
+   "avg_lead_s": 116.8,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 48,
+    "module": 48,
+    "screws": 45,
+    "finished": 44,
+    "return": 44
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91,
+   "wait_sec_per_move": 4.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 16,
+   "seed": 4,
+   "amr": 16,
+   "finished_per_h": 44.0,
+   "moves_per_h": 230.0,
+   "avg_lead_s": 112.5,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 42.9,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 48,
+    "module": 48,
+    "screws": 47,
+    "finished": 44,
+    "return": 43
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 90.8,
+   "wait_sec_per_move": 3.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 20,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 42.0,
+   "moves_per_h": 219.0,
+   "avg_lead_s": 118.8,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.9,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 47,
+    "module": 45,
+    "screws": 44,
+    "finished": 42,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.2,
+   "wait_sec_per_move": 5.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 20,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 42.0,
+   "moves_per_h": 216.0,
+   "avg_lead_s": 120.7,
+   "on_time_pct": 100.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.6,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 46,
+    "module": 45,
+    "screws": 42,
+    "finished": 42,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.6,
+   "wait_sec_per_move": 4.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 20,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 43.0,
+   "moves_per_h": 220.0,
+   "avg_lead_s": 117.7,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.4,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 47,
+    "module": 44,
+    "screws": 44,
+    "finished": 43,
+    "return": 42
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.2,
+   "wait_sec_per_move": 4.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 20,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 41.0,
+   "moves_per_h": 213.0,
+   "avg_lead_s": 121.6,
+   "on_time_pct": 98.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 33.8,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 45,
+    "module": 45,
+    "screws": 42,
+    "finished": 41,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.6,
+   "wait_sec_per_move": 4.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS delivered",
+   "x": 20,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 42.0,
+   "moves_per_h": 218.0,
+   "avg_lead_s": 120.7,
+   "on_time_pct": 99.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 34.2,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 46,
+    "module": 45,
+    "screws": 43,
+    "finished": 42,
+    "return": 42
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 4.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 4,
+   "seed": 0,
+   "amr": 4,
+   "finished_per_h": 15.0,
+   "moves_per_h": 80.0,
+   "avg_lead_s": 388.9,
+   "on_time_pct": 46.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 87.7,
+   "backlog": 5,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 19,
+    "module": 17,
+    "screws": 16,
+    "finished": 15,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C2": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C3": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 1.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 4,
+   "seed": 1,
+   "amr": 4,
+   "finished_per_h": 16.0,
+   "moves_per_h": 84.0,
+   "avg_lead_s": 385.4,
+   "on_time_pct": 45.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 87.4,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 20,
+    "module": 18,
+    "screws": 16,
+    "finished": 16,
+    "return": 14
+   },
+   "cells": {
+    "C1": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C2": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 1.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 4,
+   "seed": 2,
+   "amr": 4,
+   "finished_per_h": 14.0,
+   "moves_per_h": 79.0,
+   "avg_lead_s": 395.4,
+   "on_time_pct": 39.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 88.4,
+   "backlog": 7,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 19,
+    "module": 17,
+    "screws": 16,
+    "finished": 14,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C2": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 4,
+   "seed": 3,
+   "amr": 4,
+   "finished_per_h": 14.0,
+   "moves_per_h": 78.0,
+   "avg_lead_s": 395.8,
+   "on_time_pct": 47.4,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 87.5,
+   "backlog": 7,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 18,
+    "module": 17,
+    "screws": 16,
+    "finished": 14,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C2": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 1.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 4,
+   "seed": 4,
+   "amr": 4,
+   "finished_per_h": 16.0,
+   "moves_per_h": 84.0,
+   "avg_lead_s": 372.7,
+   "on_time_pct": 45.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 88.5,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 8,
+   "by_kind": {
+    "blank": 20,
+    "module": 18,
+    "screws": 17,
+    "finished": 16,
+    "return": 13
+   },
+   "cells": {
+    "C1": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C2": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C3": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C4": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    },
+    "C5": {
+     "busy%": 3,
+     "starved%": 97,
+     "blocked%": 0,
+     "made": 3
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 96.8,
+   "wait_sec_per_move": 1.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 6,
+   "seed": 0,
+   "amr": 6,
+   "finished_per_h": 22.0,
+   "moves_per_h": 119.0,
+   "avg_lead_s": 311.9,
+   "on_time_pct": 66.4,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 85.7,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 27,
+    "module": 25,
+    "screws": 23,
+    "finished": 22,
+    "return": 22
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.6,
+   "wait_sec_per_move": 2.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 6,
+   "seed": 1,
+   "amr": 6,
+   "finished_per_h": 22.0,
+   "moves_per_h": 114.0,
+   "avg_lead_s": 301.6,
+   "on_time_pct": 71.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 85.3,
+   "backlog": 5,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 25,
+    "module": 25,
+    "screws": 23,
+    "finished": 22,
+    "return": 19
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 6,
+   "seed": 2,
+   "amr": 6,
+   "finished_per_h": 21.0,
+   "moves_per_h": 114.0,
+   "avg_lead_s": 300.5,
+   "on_time_pct": 71.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 85.2,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 26,
+    "module": 24,
+    "screws": 23,
+    "finished": 21,
+    "return": 20
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 6,
+   "seed": 3,
+   "amr": 6,
+   "finished_per_h": 21.0,
+   "moves_per_h": 118.0,
+   "avg_lead_s": 312.4,
+   "on_time_pct": 66.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 86.9,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 26,
+    "module": 26,
+    "screws": 24,
+    "finished": 21,
+    "return": 21
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 2.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 6,
+   "seed": 4,
+   "amr": 6,
+   "finished_per_h": 21.0,
+   "moves_per_h": 117.0,
+   "avg_lead_s": 311.6,
+   "on_time_pct": 65.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 85.1,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 12,
+   "by_kind": {
+    "blank": 26,
+    "module": 26,
+    "screws": 23,
+    "finished": 21,
+    "return": 21
+   },
+   "cells": {
+    "C1": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C2": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    },
+    "C5": {
+     "busy%": 4,
+     "starved%": 96,
+     "blocked%": 0,
+     "made": 4
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 95.4,
+   "wait_sec_per_move": 4.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 8,
+   "seed": 0,
+   "amr": 8,
+   "finished_per_h": 29.0,
+   "moves_per_h": 155.0,
+   "avg_lead_s": 243.9,
+   "on_time_pct": 86.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 83.7,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 34,
+    "module": 34,
+    "screws": 31,
+    "finished": 29,
+    "return": 27
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 93.8,
+   "wait_sec_per_move": 3.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 8,
+   "seed": 1,
+   "amr": 8,
+   "finished_per_h": 28.0,
+   "moves_per_h": 149.0,
+   "avg_lead_s": 245.9,
+   "on_time_pct": 87.9,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 80.5,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 32,
+    "module": 32,
+    "screws": 30,
+    "finished": 28,
+    "return": 27
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94,
+   "wait_sec_per_move": 3.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 8,
+   "seed": 2,
+   "amr": 8,
+   "finished_per_h": 28.0,
+   "moves_per_h": 146.0,
+   "avg_lead_s": 235.2,
+   "on_time_pct": 84.9,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 80.2,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 33,
+    "module": 30,
+    "screws": 29,
+    "finished": 28,
+    "return": 26
+   },
+   "cells": {
+    "C1": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94.2,
+   "wait_sec_per_move": 2.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 8,
+   "seed": 3,
+   "amr": 8,
+   "finished_per_h": 30.0,
+   "moves_per_h": 160.0,
+   "avg_lead_s": 234.9,
+   "on_time_pct": 88.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 83.8,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 35,
+    "module": 34,
+    "screws": 33,
+    "finished": 30,
+    "return": 28
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 93.8,
+   "wait_sec_per_move": 2.9,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 8,
+   "seed": 4,
+   "amr": 8,
+   "finished_per_h": 27.0,
+   "moves_per_h": 142.0,
+   "avg_lead_s": 239.1,
+   "on_time_pct": 87.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 78.8,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 31,
+    "module": 30,
+    "screws": 28,
+    "finished": 27,
+    "return": 26
+   },
+   "cells": {
+    "C1": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C4": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    },
+    "C5": {
+     "busy%": 5,
+     "starved%": 95,
+     "blocked%": 0,
+     "made": 5
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 94.4,
+   "wait_sec_per_move": 3.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 10,
+   "seed": 0,
+   "amr": 10,
+   "finished_per_h": 35.0,
+   "moves_per_h": 185.0,
+   "avg_lead_s": 205.0,
+   "on_time_pct": 90.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 77.4,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 40,
+    "module": 39,
+    "screws": 37,
+    "finished": 35,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 3.4,
+   "starved_pct": 92.8,
+   "wait_sec_per_move": 3.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 10,
+   "seed": 1,
+   "amr": 10,
+   "finished_per_h": 37.0,
+   "moves_per_h": 189.0,
+   "avg_lead_s": 199.7,
+   "on_time_pct": 92.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 78.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 41,
+    "module": 39,
+    "screws": 38,
+    "finished": 37,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.4,
+   "wait_sec_per_move": 3.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 10,
+   "seed": 2,
+   "amr": 10,
+   "finished_per_h": 37.0,
+   "moves_per_h": 188.0,
+   "avg_lead_s": 189.3,
+   "on_time_pct": 93.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 75.0,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 42,
+    "module": 39,
+    "screws": 38,
+    "finished": 37,
+    "return": 32
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 1.7,
+   "starved_pct": 92.6,
+   "wait_sec_per_move": 4.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 10,
+   "seed": 3,
+   "amr": 10,
+   "finished_per_h": 34.0,
+   "moves_per_h": 180.0,
+   "avg_lead_s": 196.7,
+   "on_time_pct": 93.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 75.1,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 39,
+    "module": 39,
+    "screws": 36,
+    "finished": 34,
+    "return": 32
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.8,
+   "wait_sec_per_move": 3.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 10,
+   "seed": 4,
+   "amr": 10,
+   "finished_per_h": 37.0,
+   "moves_per_h": 190.0,
+   "avg_lead_s": 196.2,
+   "on_time_pct": 94.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 78.6,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 40,
+    "module": 40,
+    "screws": 38,
+    "finished": 37,
+    "return": 35
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 1.7,
+   "starved_pct": 92.4,
+   "wait_sec_per_move": 4.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 12,
+   "seed": 0,
+   "amr": 12,
+   "finished_per_h": 41.0,
+   "moves_per_h": 212.0,
+   "avg_lead_s": 173.4,
+   "on_time_pct": 94.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 70.1,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 45,
+    "module": 45,
+    "screws": 41,
+    "finished": 41,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 7.6,
+   "starved_pct": 91.8,
+   "wait_sec_per_move": 4.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 12,
+   "seed": 1,
+   "amr": 12,
+   "finished_per_h": 41.0,
+   "moves_per_h": 213.0,
+   "avg_lead_s": 171.7,
+   "on_time_pct": 97.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 69.4,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 45,
+    "module": 45,
+    "screws": 43,
+    "finished": 41,
+    "return": 39
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 4.5,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 5.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 12,
+   "seed": 2,
+   "amr": 12,
+   "finished_per_h": 42.0,
+   "moves_per_h": 219.0,
+   "avg_lead_s": 170.3,
+   "on_time_pct": 95.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 69.0,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 47,
+    "module": 45,
+    "screws": 44,
+    "finished": 42,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 1.5,
+   "starved_pct": 91.2,
+   "wait_sec_per_move": 3.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 12,
+   "seed": 3,
+   "amr": 12,
+   "finished_per_h": 41.0,
+   "moves_per_h": 214.0,
+   "avg_lead_s": 166.8,
+   "on_time_pct": 97.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 69.3,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 46,
+    "module": 44,
+    "screws": 43,
+    "finished": 41,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 1.5,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 4.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 12,
+   "seed": 4,
+   "amr": 12,
+   "finished_per_h": 41.0,
+   "moves_per_h": 217.0,
+   "avg_lead_s": 172.2,
+   "on_time_pct": 99.1,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 70.7,
+   "backlog": 4,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 46,
+    "module": 45,
+    "screws": 44,
+    "finished": 41,
+    "return": 41
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 3.0,
+   "starved_pct": 91.2,
+   "wait_sec_per_move": 4.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 16,
+   "seed": 0,
+   "amr": 16,
+   "finished_per_h": 49.0,
+   "moves_per_h": 254.0,
+   "avg_lead_s": 140.1,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 55.4,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 54,
+    "module": 53,
+    "screws": 49,
+    "finished": 49,
+    "return": 49
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 16,
+   "seed": 1,
+   "amr": 16,
+   "finished_per_h": 48.0,
+   "moves_per_h": 246.0,
+   "avg_lead_s": 148.4,
+   "on_time_pct": 98.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 55.5,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 51,
+    "screws": 49,
+    "finished": 48,
+    "return": 46
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 5.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 16,
+   "seed": 2,
+   "amr": 16,
+   "finished_per_h": 48.0,
+   "moves_per_h": 250.0,
+   "avg_lead_s": 139.3,
+   "on_time_pct": 97.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 53.3,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 53,
+    "module": 52,
+    "screws": 51,
+    "finished": 48,
+    "return": 46
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 3.8,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 5.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 16,
+   "seed": 3,
+   "amr": 16,
+   "finished_per_h": 52.0,
+   "moves_per_h": 268.0,
+   "avg_lead_s": 134.0,
+   "on_time_pct": 99.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 56.7,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 57,
+    "module": 56,
+    "screws": 53,
+    "finished": 52,
+    "return": 50
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 7.2,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 16,
+   "seed": 4,
+   "amr": 16,
+   "finished_per_h": 50.0,
+   "moves_per_h": 255.0,
+   "avg_lead_s": 143.0,
+   "on_time_pct": 99.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 56.4,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 53,
+    "module": 52,
+    "screws": 51,
+    "finished": 50,
+    "return": 49
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 6.4,
+   "starved_pct": 89.8,
+   "wait_sec_per_move": 6.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 20,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 278.0,
+   "avg_lead_s": 132.6,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 47.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 58,
+    "module": 58,
+    "screws": 56,
+    "finished": 53,
+    "return": 53
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 7.0,
+   "starved_pct": 89,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 20,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 271.0,
+   "avg_lead_s": 133.5,
+   "on_time_pct": 98.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 23,
+   "by_kind": {
+    "blank": 57,
+    "module": 55,
+    "screws": 54,
+    "finished": 53,
+    "return": 52
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 6.0,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 20,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 253.0,
+   "avg_lead_s": 139.0,
+   "on_time_pct": 98.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.1,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 52,
+    "finished": 50,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 6.4,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 20,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 47.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 141.7,
+   "on_time_pct": 96.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 47,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "fleet",
+   "label": "JIS eta",
+   "x": 20,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 267.0,
+   "avg_lead_s": 133.9,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.6,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 56,
+    "module": 56,
+    "screws": 53,
+    "finished": 51,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 8.5,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × nearest",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 278.0,
+   "avg_lead_s": 132.6,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 47.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 58,
+    "module": 58,
+    "screws": 56,
+    "finished": 53,
+    "return": 53
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 7.0,
+   "starved_pct": 89,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × nearest",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 271.0,
+   "avg_lead_s": 133.5,
+   "on_time_pct": 98.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 23,
+   "by_kind": {
+    "blank": 57,
+    "module": 55,
+    "screws": 54,
+    "finished": 53,
+    "return": 52
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 6.0,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × nearest",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 253.0,
+   "avg_lead_s": 139.0,
+   "on_time_pct": 98.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.1,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 52,
+    "finished": 50,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 6.4,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × nearest",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 47.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 141.7,
+   "on_time_pct": 96.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 47,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × nearest",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 267.0,
+   "avg_lead_s": 133.9,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.6,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 56,
+    "module": 56,
+    "screws": 53,
+    "finished": 51,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 8.5,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × first",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 36.0,
+   "moves_per_h": 189.0,
+   "avg_lead_s": 184.9,
+   "on_time_pct": 95.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.3,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 41,
+    "module": 40,
+    "screws": 37,
+    "finished": 36,
+    "return": 35
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.8,
+   "wait_sec_per_move": 8.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × first",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 36.0,
+   "moves_per_h": 186.0,
+   "avg_lead_s": 186.7,
+   "on_time_pct": 94.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.4,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 40,
+    "module": 38,
+    "screws": 37,
+    "finished": 36,
+    "return": 35
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.6,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × first",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 35.0,
+   "moves_per_h": 185.0,
+   "avg_lead_s": 185.2,
+   "on_time_pct": 95.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 40,
+    "module": 39,
+    "screws": 36,
+    "finished": 35,
+    "return": 35
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.8,
+   "wait_sec_per_move": 6.6,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × first",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 36.0,
+   "moves_per_h": 188.0,
+   "avg_lead_s": 186.5,
+   "on_time_pct": 95.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.0,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 41,
+    "module": 40,
+    "screws": 37,
+    "finished": 36,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 3.4,
+   "starved_pct": 92.6,
+   "wait_sec_per_move": 7.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "EDD × first",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 38.0,
+   "moves_per_h": 201.0,
+   "avg_lead_s": 179.6,
+   "on_time_pct": 97.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 44,
+    "module": 43,
+    "screws": 39,
+    "finished": 38,
+    "return": 37
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.2,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × nearest",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 278.0,
+   "avg_lead_s": 132.6,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 47.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 58,
+    "module": 58,
+    "screws": 56,
+    "finished": 53,
+    "return": 53
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 7.0,
+   "starved_pct": 89,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × nearest",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 271.0,
+   "avg_lead_s": 133.5,
+   "on_time_pct": 98.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 23,
+   "by_kind": {
+    "blank": 57,
+    "module": 55,
+    "screws": 54,
+    "finished": 53,
+    "return": 52
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 6.0,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × nearest",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 261.0,
+   "avg_lead_s": 139.2,
+   "on_time_pct": 99.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.0,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 54,
+    "module": 54,
+    "screws": 53,
+    "finished": 50,
+    "return": 50
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 3.7,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × nearest",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 47.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 141.7,
+   "on_time_pct": 96.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 47,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × nearest",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 267.0,
+   "avg_lead_s": 133.9,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.6,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 56,
+    "module": 56,
+    "screws": 53,
+    "finished": 51,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 8.5,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × first",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 36.0,
+   "moves_per_h": 189.0,
+   "avg_lead_s": 184.9,
+   "on_time_pct": 95.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.3,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 41,
+    "module": 40,
+    "screws": 37,
+    "finished": 36,
+    "return": 35
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.8,
+   "wait_sec_per_move": 8.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × first",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 36.0,
+   "moves_per_h": 186.0,
+   "avg_lead_s": 186.7,
+   "on_time_pct": 94.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.4,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 40,
+    "module": 38,
+    "screws": 37,
+    "finished": 36,
+    "return": 35
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.6,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × first",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 39.0,
+   "moves_per_h": 200.0,
+   "avg_lead_s": 177.6,
+   "on_time_pct": 97.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.8,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 43,
+    "module": 41,
+    "screws": 40,
+    "finished": 39,
+    "return": 37
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92,
+   "wait_sec_per_move": 7.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × first",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 36.0,
+   "moves_per_h": 188.0,
+   "avg_lead_s": 186.5,
+   "on_time_pct": 95.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.0,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 41,
+    "module": 40,
+    "screws": 37,
+    "finished": 36,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 3.4,
+   "starved_pct": 92.6,
+   "wait_sec_per_move": 7.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "dispatch",
+   "label": "FIFO × first",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 38.0,
+   "moves_per_h": 201.0,
+   "avg_lead_s": 179.6,
+   "on_time_pct": 97.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 44,
+    "module": 43,
+    "screws": 39,
+    "finished": 38,
+    "return": 37
+   },
+   "cells": {
+    "C1": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C2": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 92.2,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 2,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 76.0,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 65.7,
+   "deadlocks": 53,
+   "wait_sec_per_move": 2.5,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 2,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 84.3,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 75.5,
+   "deadlocks": 67,
+   "wait_sec_per_move": 3.2,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 2,
+   "seed": 2,
+   "finished_per_h": 94.5,
+   "avg_lead_s": 81.3,
+   "on_time_pct": 99.5,
+   "amr_util_pct": 64.8,
+   "deadlocks": 69,
+   "wait_sec_per_move": 3.0,
+   "alarms": 0,
+   "backlog": 3
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 2,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 61.8,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 64.0,
+   "deadlocks": 65,
+   "wait_sec_per_move": 3.1,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 2,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 60.9,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 59.8,
+   "deadlocks": 53,
+   "wait_sec_per_move": 3.1,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 3,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 83.0,
+   "on_time_pct": 98.5,
+   "amr_util_pct": 58.2,
+   "deadlocks": 107,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 3,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 82.4,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 65.2,
+   "deadlocks": 127,
+   "wait_sec_per_move": 7.0,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 3,
+   "seed": 2,
+   "finished_per_h": 95.0,
+   "avg_lead_s": 88.1,
+   "on_time_pct": 98.4,
+   "amr_util_pct": 56.5,
+   "deadlocks": 113,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 3,
+   "seed": 3,
+   "finished_per_h": 95.5,
+   "avg_lead_s": 64.1,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 52.1,
+   "deadlocks": 116,
+   "wait_sec_per_move": 6.7,
+   "alarms": 0,
+   "backlog": 3
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 on",
+   "x": 3,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 66.1,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 49.9,
+   "deadlocks": 103,
+   "wait_sec_per_move": 6.9,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 2,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 70.2,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 63.2,
+   "deadlocks": 65,
+   "wait_sec_per_move": 2.1,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 2,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 76.3,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 70.6,
+   "deadlocks": 66,
+   "wait_sec_per_move": 2.0,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 2,
+   "seed": 2,
+   "finished_per_h": 95.0,
+   "avg_lead_s": 77.8,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 62.1,
+   "deadlocks": 70,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 2,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 58.7,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 61.8,
+   "deadlocks": 62,
+   "wait_sec_per_move": 2.4,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 2,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 55.9,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 56.7,
+   "deadlocks": 56,
+   "wait_sec_per_move": 2.2,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 3,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 62.9,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 49.5,
+   "deadlocks": 86,
+   "wait_sec_per_move": 5.2,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 3,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 77.0,
+   "on_time_pct": 99.5,
+   "amr_util_pct": 57.6,
+   "deadlocks": 128,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 3,
+   "seed": 2,
+   "finished_per_h": 95.5,
+   "avg_lead_s": 68.1,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 47.1,
+   "deadlocks": 95,
+   "wait_sec_per_move": 5.1,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 3,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 54.9,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 44.6,
+   "deadlocks": 72,
+   "wait_sec_per_move": 4.4,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 on · 접근 제어 off",
+   "x": 3,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 49.7,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 39.3,
+   "deadlocks": 68,
+   "wait_sec_per_move": 3.7,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 2,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 77.3,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 66.0,
+   "deadlocks": 53,
+   "wait_sec_per_move": 2.3,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 2,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 88.0,
+   "on_time_pct": 99.1,
+   "amr_util_pct": 75.8,
+   "deadlocks": 68,
+   "wait_sec_per_move": 3.0,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 2,
+   "seed": 2,
+   "finished_per_h": 94.5,
+   "avg_lead_s": 83.1,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 65.2,
+   "deadlocks": 69,
+   "wait_sec_per_move": 2.6,
+   "alarms": 0,
+   "backlog": 3
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 2,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 62.5,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 64.1,
+   "deadlocks": 69,
+   "wait_sec_per_move": 2.8,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 2,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 61.1,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 60.3,
+   "deadlocks": 63,
+   "wait_sec_per_move": 2.8,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 3,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 83.0,
+   "on_time_pct": 99.0,
+   "amr_util_pct": 58.0,
+   "deadlocks": 118,
+   "wait_sec_per_move": 5.4,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 3,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 79.0,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 63.7,
+   "deadlocks": 136,
+   "wait_sec_per_move": 5.9,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 3,
+   "seed": 2,
+   "finished_per_h": 94.5,
+   "avg_lead_s": 87.1,
+   "on_time_pct": 98.9,
+   "amr_util_pct": 56.6,
+   "deadlocks": 113,
+   "wait_sec_per_move": 5.3,
+   "alarms": 0,
+   "backlog": 3
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 3,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 64.8,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 52.0,
+   "deadlocks": 111,
+   "wait_sec_per_move": 5.5,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 on",
+   "x": 3,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 63.9,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 48.7,
+   "deadlocks": 110,
+   "wait_sec_per_move": 6.0,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 2,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 72.5,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 64.0,
+   "deadlocks": 66,
+   "wait_sec_per_move": 2.1,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 2,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 77.7,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 70.1,
+   "deadlocks": 67,
+   "wait_sec_per_move": 1.8,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 2,
+   "seed": 2,
+   "finished_per_h": 95.0,
+   "avg_lead_s": 80.6,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 62.8,
+   "deadlocks": 69,
+   "wait_sec_per_move": 2.3,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 2,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 59.4,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 62.0,
+   "deadlocks": 66,
+   "wait_sec_per_move": 2.3,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 2,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 56.9,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 57.2,
+   "deadlocks": 58,
+   "wait_sec_per_move": 2.1,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 3,
+   "seed": 0,
+   "finished_per_h": 99.0,
+   "avg_lead_s": 68.3,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 50.4,
+   "deadlocks": 82,
+   "wait_sec_per_move": 5.6,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 3,
+   "seed": 1,
+   "finished_per_h": 108.5,
+   "avg_lead_s": 76.6,
+   "on_time_pct": 98.6,
+   "amr_util_pct": 58.3,
+   "deadlocks": 102,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "backlog": 0
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 3,
+   "seed": 2,
+   "finished_per_h": 94.5,
+   "avg_lead_s": 70.5,
+   "on_time_pct": 99.5,
+   "amr_util_pct": 47.8,
+   "deadlocks": 100,
+   "wait_sec_per_move": 5.3,
+   "alarms": 0,
+   "backlog": 3
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 3,
+   "seed": 3,
+   "finished_per_h": 96.0,
+   "avg_lead_s": 70.3,
+   "on_time_pct": 96.4,
+   "amr_util_pct": 47.0,
+   "deadlocks": 74,
+   "wait_sec_per_move": 5.5,
+   "alarms": 0,
+   "backlog": 2
+  },
+  {
+   "exp": "traffic",
+   "label": "구간 off · 접근 제어 off",
+   "x": 3,
+   "seed": 4,
+   "finished_per_h": 89.5,
+   "avg_lead_s": 52.5,
+   "on_time_pct": 100.0,
+   "amr_util_pct": 40.4,
+   "deadlocks": 65,
+   "wait_sec_per_move": 4.0,
+   "alarms": 0,
+   "backlog": 1
+  },
+  {
+   "exp": "disturb",
+   "label": "외란 없음",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 278.0,
+   "avg_lead_s": 132.6,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 47.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 58,
+    "module": 58,
+    "screws": 56,
+    "finished": 53,
+    "return": 53
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 7.0,
+   "starved_pct": 89,
+   "wait_sec_per_move": 6.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "외란 없음",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 271.0,
+   "avg_lead_s": 133.5,
+   "on_time_pct": 98.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 23,
+   "by_kind": {
+    "blank": 57,
+    "module": 55,
+    "screws": 54,
+    "finished": 53,
+    "return": 52
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    }
+   },
+   "jis_bad_pct": 6.0,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "외란 없음",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 253.0,
+   "avg_lead_s": 139.0,
+   "on_time_pct": 98.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.1,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 52,
+    "finished": 50,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 6.4,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.3,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "외란 없음",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 47.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 141.7,
+   "on_time_pct": 96.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.5,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 47,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "외란 없음",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 267.0,
+   "avg_lead_s": 133.9,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.6,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 56,
+    "module": 56,
+    "screws": 53,
+    "finished": 51,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 8.5,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 5%",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 54.0,
+   "moves_per_h": 281.0,
+   "avg_lead_s": 127.7,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 45.8,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 59,
+    "module": 58,
+    "screws": 56,
+    "finished": 54,
+    "return": 54
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 5.8,
+   "starved_pct": 88.8,
+   "wait_sec_per_move": 6.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 5%",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 264.0,
+   "avg_lead_s": 135.8,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.9,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 55,
+    "module": 55,
+    "screws": 53,
+    "finished": 51,
+    "return": 50
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.2,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 6.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 5%",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 257.0,
+   "avg_lead_s": 139.2,
+   "on_time_pct": 97.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.9,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 53,
+    "module": 53,
+    "screws": 52,
+    "finished": 50,
+    "return": 49
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 7.6,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 5%",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 48.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 141.0,
+   "on_time_pct": 97.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.4,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 52,
+    "module": 51,
+    "screws": 50,
+    "finished": 48,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 6.5,
+   "alarms": 4,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 5%",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 53.0,
+   "moves_per_h": 273.0,
+   "avg_lead_s": 132.5,
+   "on_time_pct": 98.9,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 45.3,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 57,
+    "module": 57,
+    "screws": 55,
+    "finished": 53,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 4.7,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 6.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 15%",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 50.0,
+   "moves_per_h": 260.0,
+   "avg_lead_s": 139.6,
+   "on_time_pct": 99.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.6,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 54,
+    "module": 53,
+    "screws": 53,
+    "finished": 50,
+    "return": 50
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 8.8,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 5.6,
+   "alarms": 14,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 15%",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 52.0,
+   "moves_per_h": 268.0,
+   "avg_lead_s": 132.4,
+   "on_time_pct": 99.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 45.3,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 55,
+    "module": 55,
+    "screws": 54,
+    "finished": 52,
+    "return": 52
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 89.4,
+   "wait_sec_per_move": 5.6,
+   "alarms": 4,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 15%",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 49.0,
+   "moves_per_h": 252.0,
+   "avg_lead_s": 140.1,
+   "on_time_pct": 98.4,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 45.3,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 53,
+    "module": 53,
+    "screws": 50,
+    "finished": 49,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 5.1,
+   "starved_pct": 90,
+   "wait_sec_per_move": 6.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 15%",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 48.0,
+   "moves_per_h": 246.0,
+   "avg_lead_s": 141.8,
+   "on_time_pct": 96.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.2,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 52,
+    "module": 51,
+    "screws": 49,
+    "finished": 48,
+    "return": 46
+   },
+   "cells": {
+    "C1": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 1.3,
+   "starved_pct": 90.4,
+   "wait_sec_per_move": 6.0,
+   "alarms": 4,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "이송 실패 15%",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 51.0,
+   "moves_per_h": 266.0,
+   "avg_lead_s": 135.4,
+   "on_time_pct": 99.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 46.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 22,
+   "by_kind": {
+    "blank": 56,
+    "module": 54,
+    "screws": 54,
+    "finished": 51,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 6.7,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 6.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "고장 10분마다 5분",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 52.0,
+   "moves_per_h": 269.0,
+   "avg_lead_s": 134.5,
+   "on_time_pct": 98.5,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 45.0,
+   "backlog": 3,
+   "deadlocks": 0,
+   "charges": 21,
+   "by_kind": {
+    "blank": 57,
+    "module": 57,
+    "screws": 52,
+    "finished": 52,
+    "return": 51
+   },
+   "cells": {
+    "C1": {
+     "busy%": 14,
+     "starved%": 86,
+     "blocked%": 0,
+     "made": 14
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 2.4,
+   "starved_pct": 89.6,
+   "wait_sec_per_move": 5.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "고장 10분마다 5분",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 48.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 139.9,
+   "on_time_pct": 98.0,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 44.0,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 20,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 48,
+    "return": 46
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 11,
+     "starved%": 89,
+     "blocked%": 0,
+     "made": 11
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 3.9,
+   "starved_pct": 90,
+   "wait_sec_per_move": 11.7,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "고장 10분마다 5분",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 40.0,
+   "moves_per_h": 210.0,
+   "avg_lead_s": 163.7,
+   "on_time_pct": 91.9,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 42.2,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 45,
+    "module": 43,
+    "screws": 42,
+    "finished": 40,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 91.8,
+   "wait_sec_per_move": 12.1,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "고장 10분마다 5분",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 32.0,
+   "moves_per_h": 170.0,
+   "avg_lead_s": 180.5,
+   "on_time_pct": 88.8,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 36.9,
+   "backlog": 2,
+   "deadlocks": 0,
+   "charges": 15,
+   "by_kind": {
+    "blank": 37,
+    "module": 36,
+    "screws": 34,
+    "finished": 32,
+    "return": 31
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 1.9,
+   "starved_pct": 93.2,
+   "wait_sec_per_move": 14.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "고장 10분마다 5분",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 45.0,
+   "moves_per_h": 234.0,
+   "avg_lead_s": 144.1,
+   "on_time_pct": 95.3,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 42.7,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 50,
+    "module": 49,
+    "screws": 46,
+    "finished": 45,
+    "return": 44
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C3": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 5.5,
+   "starved_pct": 90.8,
+   "wait_sec_per_move": 8.5,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "실패 5% + 고장",
+   "x": null,
+   "seed": 0,
+   "amr": 20,
+   "finished_per_h": 47.0,
+   "moves_per_h": 248.0,
+   "avg_lead_s": 140.0,
+   "on_time_pct": 97.2,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.4,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 19,
+   "by_kind": {
+    "blank": 52,
+    "module": 52,
+    "screws": 50,
+    "finished": 47,
+    "return": 47
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 9,
+     "starved%": 91,
+     "blocked%": 0,
+     "made": 9
+    }
+   },
+   "jis_bad_pct": 2.6,
+   "starved_pct": 90.2,
+   "wait_sec_per_move": 11.4,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "실패 5% + 고장",
+   "x": null,
+   "seed": 1,
+   "amr": 20,
+   "finished_per_h": 43.0,
+   "moves_per_h": 227.0,
+   "avg_lead_s": 149.5,
+   "on_time_pct": 94.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 41.2,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 18,
+   "by_kind": {
+    "blank": 48,
+    "module": 48,
+    "screws": 45,
+    "finished": 43,
+    "return": 43
+   },
+   "cells": {
+    "C1": {
+     "busy%": 12,
+     "starved%": 88,
+     "blocked%": 0,
+     "made": 12
+    },
+    "C2": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    }
+   },
+   "jis_bad_pct": 1.4,
+   "starved_pct": 91,
+   "wait_sec_per_move": 10.2,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "실패 5% + 고장",
+   "x": null,
+   "seed": 2,
+   "amr": 20,
+   "finished_per_h": 35.0,
+   "moves_per_h": 182.0,
+   "avg_lead_s": 189.0,
+   "on_time_pct": 85.7,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.7,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 14,
+   "by_kind": {
+    "blank": 40,
+    "module": 38,
+    "screws": 35,
+    "finished": 35,
+    "return": 34
+   },
+   "cells": {
+    "C1": {
+     "busy%": 10,
+     "starved%": 90,
+     "blocked%": 0,
+     "made": 10
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 0.0,
+   "starved_pct": 93,
+   "wait_sec_per_move": 20.8,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "실패 5% + 고장",
+   "x": null,
+   "seed": 3,
+   "amr": 20,
+   "finished_per_h": 33.0,
+   "moves_per_h": 170.0,
+   "avg_lead_s": 177.7,
+   "on_time_pct": 89.4,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 37.7,
+   "backlog": 1,
+   "deadlocks": 0,
+   "charges": 16,
+   "by_kind": {
+    "blank": 37,
+    "module": 35,
+    "screws": 34,
+    "finished": 33,
+    "return": 31
+   },
+   "cells": {
+    "C1": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C2": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C3": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C4": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    },
+    "C5": {
+     "busy%": 6,
+     "starved%": 94,
+     "blocked%": 0,
+     "made": 6
+    }
+   },
+   "jis_bad_pct": 1.9,
+   "starved_pct": 93.2,
+   "wait_sec_per_move": 14.0,
+   "alarms": 0,
+   "reroutes": 0
+  },
+  {
+   "exp": "disturb",
+   "label": "실패 5% + 고장",
+   "x": null,
+   "seed": 4,
+   "amr": 20,
+   "finished_per_h": 40.0,
+   "moves_per_h": 212.0,
+   "avg_lead_s": 161.3,
+   "on_time_pct": 90.6,
+   "urgent_on_time_pct": null,
+   "amr_util_pct": 43.8,
+   "backlog": 0,
+   "deadlocks": 0,
+   "charges": 17,
+   "by_kind": {
+    "blank": 45,
+    "module": 44,
+    "screws": 43,
+    "finished": 40,
+    "return": 40
+   },
+   "cells": {
+    "C1": {
+     "busy%": 13,
+     "starved%": 87,
+     "blocked%": 0,
+     "made": 13
+    },
+    "C2": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C3": {
+     "busy%": 8,
+     "starved%": 92,
+     "blocked%": 0,
+     "made": 8
+    },
+    "C4": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    },
+    "C5": {
+     "busy%": 7,
+     "starved%": 93,
+     "blocked%": 0,
+     "made": 7
+    }
+   },
+   "jis_bad_pct": 6.1,
+   "starved_pct": 91.4,
+   "wait_sec_per_move": 16.6,
+   "alarms": 0,
+   "reroutes": 0
+  }
+ ]
+}
