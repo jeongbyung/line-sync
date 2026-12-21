@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import AiReport from '../components/AiReport.vue'
+import UserAvatar from '../components/UserAvatar.vue'
 import { useAuthStore } from '../stores/auth'
 import { dt } from '../fmt'
 
@@ -52,7 +53,7 @@ onMounted(load)
       <div>
         <div class="sub"><RouterLink to="/handovers">교대 인계</RouterLink> / {{ h.shift_label }}</div>
         <h1>{{ h.title }}</h1>
-        <div class="sub"><RouterLink :to="`/users/${h.author}`">{{ h.author_name }}</RouterLink> · {{ dt(h.created_at) }}</div>
+        <div class="sub"><UserAvatar :username="h.author" :name="h.author_name" :size="22" /> <RouterLink :to="`/users/${h.author}`">{{ h.author_name }}</RouterLink> · {{ dt(h.created_at) }}</div>
       </div>
       <div class="btn-row">
         <button class="btn btn-outline-secondary like-btn" :class="{ on: h.liked }" @click="toggleLike">♥ 확인했어요 {{ h.like_count }}</button>

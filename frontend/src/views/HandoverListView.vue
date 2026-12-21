@@ -1,6 +1,8 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import api, { errorText } from '../api'
+import EmptyState from '../components/EmptyState.vue'
+import UserAvatar from '../components/UserAvatar.vue'
 import { dt } from '../fmt'
 
 const rows = ref([])
@@ -36,7 +38,7 @@ onMounted(load)
           <tr v-for="h in rows" :key="h.id" class="clickable" @click="$router.push(`/handovers/${h.id}`)">
             <td><span class="badge neutral">{{ h.shift_label }}</span></td>
             <td>{{ h.title }}</td>
-            <td><RouterLink :to="`/users/${h.author}`" @click.stop>{{ h.author_name }}</RouterLink></td>
+            <td class="text-nowrap"><UserAvatar :username="h.author" :name="h.author_name" :size="24" /> <RouterLink :to="`/users/${h.author}`" @click.stop>{{ h.author_name }}</RouterLink></td>
             <td><span v-if="h.ai_report" class="badge" :class="h.ai_meta?.source === 'gms' ? 'info' : 'neutral'">{{ h.ai_meta?.source === 'gms' ? 'GMS' : '규칙 기반' }}</span><span v-else class="sub">없음</span></td>
             <td class="num" :style="{ color: h.liked ? 'var(--danger)' : '' }">♥ {{ h.like_count }}</td>
             <td class="num">{{ h.comment_count }}</td>
@@ -44,7 +46,7 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
-      <p v-else class="empty">{{ tab === 'following' ? '팔로우한 사람의 인계글이 없습니다.' : '아직 인계서가 없습니다.' }}</p>
+      <EmptyState v-else kind="review" :text="tab === 'following' ? '팔로우한 사람의 인계글이 없습니다.' : '아직 인계서가 없습니다.'" />
     </div>
   </div>
 </template>
