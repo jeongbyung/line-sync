@@ -23,6 +23,9 @@ YELLOW = (0.95, 0.75, 0.05)
 WHITE = (0.92, 0.92, 0.92)
 
 
+EPOXY = (0.22, 0.235, 0.245)  # 공장 에폭시 바닥 짙은 회색 (조명이 밝아 이 정도여야 노란 차선·흰 화살표가 또렷하다)
+
+
 def yaw_quat(yaw: float) -> np.ndarray:
     return np.array([math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)])
 
@@ -71,6 +74,29 @@ class Builder:
             scale=np.array(size, dtype=float), color=np.array(color, dtype=float))
         self.n += 1
 
+    def floor(self, path, x0, x1, y0, y1, kind="epoxy"):
+        """공장 바닥. epoxy: 매끈한 에폭시 단색(살짝 광택) / tile: Isaac 창고 콘크리트 타일(거친 무늬)."""
+        if kind == "tile":
+            fx, i = x0, 0
+            while fx < x1 - 1e-6:
+                fy = y0
+                while fy < y1 - 1e-6:
+                    self.ref(P + "SM_floor02.usd", f"{path}/t{i}", (fx + 3, fy + 3, 0.0))
+                    i += 1
+                    fy += 6
+                fx += 6
+            return
+        # 윗면이 z=0이 되도록 얇은 판 하나. 차선(z 0.002~0.006)·셀 구역 표시는 그 위에 그대로 보인다
+        cube = self._vc(path, position=np.array([(x0 + x1) / 2, (y0 + y1) / 2, -0.01]),
+                        scale=np.array([x1 - x0, y1 - y0, 0.02]), color=np.array(EPOXY))
+        try:
+            mat = cube.get_applied_visual_material()
+            mat.set_roughness(0.42)          # 에폭시 코팅: 조명이 은은하게 비치는 정도 (낮추면 번쩍임)
+            mat.set_metallic(0.0)
+        except Exception:
+            pass
+        self.n += 1
+
     def strip(self, path, a, b, width, color, z=0.004):
         (x1, y1), (x2, y2) = a, b
         L = math.hypot(x2 - x1, y2 - y1)
@@ -87,7 +113,8 @@ def _disable_collisions(prim) -> None:
 
 
 def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, start_nodes: list[str],
-                        lite: bool = True, style: str = "warehouse", roof: bool = True, amr_physics: bool = False):
+                        lite: bool = True, style: str = "warehouse", roof: bool = True, amr_physics: bool = False,
+                        floor: str = "epoxy"):
     """lite=True: 장식용 조립 로봇은 그리퍼 없이, 컨베이어는 충돌체 없이 (물리 부하 절감)."""
     from isaacsim.core.prims import SingleArticulation
     from pxr import Gf, UsdLux
@@ -103,9 +130,9 @@ def build_factory_scene(world, layout: Layout, n_amr: int, assets_root: str, sta
         from .building import build_shell
         from isaacsim.core.api.objects import GroundPlane
         GroundPlane("/World/Ground", size=400, color=np.array([0.3, 0.3, 0.3]))
-        X0, X1, Y0, Y1 = build_shell(b, X0, X1, Y0 - 2, Y1 + 4, roof=roof)
+        X0, X1, Y0, Y1 = build_shell(b, X0, X1, Y0 - 2, Y1 + 4, roof=roof, floor=floor)
     else:
-        _open_hall(b, world, X0, X1, Y0, Y1)
+        _open_hall(b, world, X0, X1, Y0, Y1, floor=floor)
     out = _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lite, style, amr_physics)
     if lite:   # 배경 소품(건물·랙 상자·팔레트 등)은 물리에서 뺀다: AMR은 바닥(GroundPlane)만 있으면 된다
         out["static_counts"] = _strip_physics(world.stage, ["/World/Building", "/World/Floor", "/World/FG",
@@ -130,7 +157,7 @@ def _strip_physics(stage, roots) -> dict:
     return {"collisions_off": n_col, "rigidbodies_off": n_rb}
 
 
-def _open_hall(b, world, X0, X1, Y0, Y1):
+def _open_hall(b, world, X0, X1, Y0, Y1, floor="epoxy"):
     """천장 없는 단면형 홀 (위에서 내려다보는 개요 화면용)."""
     from pxr import Gf, UsdLux
 
@@ -145,15 +172,7 @@ def _open_hall(b, world, X0, X1, Y0, Y1):
     # ---------- 바닥 ----------
     from isaacsim.core.api.objects import GroundPlane  # noqa: F811
     GroundPlane("/World/Ground", size=400, color=np.array([0.32, 0.33, 0.34]))
-    fx = X0
-    i = 0
-    while fx < X1:
-        fy = Y0
-        while fy < Y1:
-            b.ref(P + "SM_floor02.usd", f"/World/Floor/t{i}", (fx + 3, fy + 3, 0.001))
-            i += 1
-            fy += 6
-        fx += 6
+    b.floor("/World/Floor", X0, X1, Y0, Y1, floor)
 
     # ---------- 벽·기둥 (남쪽은 단면) ----------
     H = 7.0
