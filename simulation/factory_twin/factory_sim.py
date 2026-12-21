@@ -11,7 +11,7 @@ from .fleet import FakeAMR
 from .graph import Layout
 from .interlock import Station
 from .orchestrator import Config, Orchestrator
-from .production import Production, ProductionParams
+from .production import ParallelParams, ParallelProduction, Production, ProductionParams
 
 FACTORY_LAYOUT = Path(__file__).resolve().parent.parent / "layouts" / "factory5.json"
 
@@ -25,6 +25,8 @@ class FactoryScenario:
     layout_path: Path = FACTORY_LAYOUT
     cfg: Config = field(default_factory=lambda: Config(speed=1.0))
     params: ProductionParams = field(default_factory=ProductionParams)
+    mode: str = "parallel"          # parallel: 병렬 셀 + JIS / serial: 직렬 라인 (비교용)
+    parallel: ParallelParams = field(default_factory=ParallelParams)
 
 
 def start_nodes(layout: Layout, n: int) -> list[str]:
@@ -48,7 +50,7 @@ def build_factory(sc: FactoryScenario, robot_factory=None):
     log = EventLog(":memory:", run_id=f"factory-n{sc.n_amr}-s{sc.seed}")
     bus.subscribe(log)
     orch = Orchestrator(layout, robots, stations, sc.cfg, bus)
-    prod = Production(orch, rng, sc.params)
+    prod = ParallelProduction(orch, rng, sc.parallel) if sc.mode == "parallel" else Production(orch, rng, sc.params)
     return orch, prod, log
 
 

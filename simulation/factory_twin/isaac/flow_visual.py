@@ -159,9 +159,13 @@ class ArmScript:
 
     def ik(self, tip, q_tool, seed=None):
         z = qmat(q_tool)[:, 2]
-        q, ok = self.solver.compute_inverse_kinematics("tool0", np.asarray(tip) - z * TIP, np.asarray(q_tool),
-                                                       warm_start=seed if seed is not None else self.q)
-        return np.array(q)[:6] if ok else None
+        target = np.asarray(tip) - z * TIP
+        # 직전 자세에서 시작해 못 풀면 기본 자세에서 다시 (IK는 시작 자세에 따라 수렴이 갈린다)
+        for start in (seed if seed is not None else self.q, HOME):
+            q, ok = self.solver.compute_inverse_kinematics("tool0", target, np.asarray(q_tool), warm_start=start)
+            if ok:
+                return np.array(q)[:6]
+        return None
 
     def tip_frame(self):
         p, R = self.solver.compute_forward_kinematics("tool0", self.q)
@@ -207,6 +211,8 @@ class CellState:
     jig: Item | None = None            # 지그 위 도어
     needs_install: bool = False        # 빈 도어 → 모듈 장착 필요 (1번 셀)
     fastened: bool = False
+    fasten_end: float = -1.0           # 체결 동작이 끝나는 시각 (끝나면 생산 완료 보고)
+    reported: bool = False
     staging: Item | None = None        # 대기 테이블 위 부품(모듈/부품 상자)
     pending_unload: int = 0            # 생산 모델이 알린 가공 완료 수
     action: str = "idle"
@@ -280,19 +286,21 @@ class FlowVisualizer:
         self.free[it.kind].append(it)
 
     def _bootstrap(self):
-        """웜 스타트: 생산 모델이 이미 가공 중인 셀에는 지그 위 도어와 작업 위치의 부품을 미리 놓는다."""
+        """웜 스타트: 이미 가공을 시작한 셀에는 지그 위 빈 도어와 컨베이어 위 모듈·나사 상자를 놓는다."""
         for c in self.prod.cells:
-            if c.busy_until < 0 and c.semi <= 0:
+            ready = all(getattr(c, a_, 0) >= 1 for a_ in ("door", "module", "screws"))
+            if c.busy_until < 0 and not ready:
                 continue
             k, g, st = c.k, self.geo[c.k], self.cell[c.k]
-            door = self.take("bare" if k == 1 else "door")
+            door = self.take("bare")
             p, yaw = g["jig_door"]
             door.put(np.array(p), qz(yaw))
             door.state = "on_jig"
-            st.jig, st.needs_install, st.fastened = door, k == 1, False
-            part = self.take("module" if k == 1 else "klt")
-            self._to_belt(part, k, g["work_y"], "in")
-            self.stats["spawned"] += 2
+            st.jig, st.needs_install, st.fastened = door, True, False
+            for i, kind in enumerate(("module", "klt")):
+                part = self.take(kind)
+                self._to_belt(part, k, g["work_y"] + i * SLOT, "in")
+            self.stats["spawned"] += 3
 
     # ---------------------------------------------------------------- 자세 도우미
     def amr_pose(self, agent, kind):
@@ -316,20 +324,26 @@ class FlowVisualizer:
 
     @staticmethod
     def _item_kind(t, geo):
-        if t.kind == "supply":
-            return "module" if any(g["in_dock"] == t.dropoff and k == 1 for k, g in geo.items()) else "klt"
-        return {"blank": "bare", "semi": "door", "finished": "door", "return": "klt"}[t.kind]
+        # 병렬 셀: 빈 도어(blank) → 도어 내판, 모듈 → 파란 모듈, 나사 상자 → 부품 상자, 완성품 → 모듈 달린 도어
+        return {"blank": "bare", "module": "module", "screws": "klt", "finished": "door", "return": "klt",
+                "semi": "door", "supply": "module"}[t.kind]
 
     # ---------------------------------------------------------------- 집기·놓기 (범용)
     def pick_place(self, arm, it, place_p, place_q, now, then, slow=1.0) -> bool:
         p0, q0 = it.pose()
-        tip0, qt0 = tool_from_item(it.kind, p0, q0)
-        tip1, qt1 = tool_from_item(it.kind, place_p, place_q)
-        z0, z1 = qmat(qt0)[:, 2], qmat(qt1)[:, 2]
-        a0 = arm.ik(tip0 - z0 * APPROACH, qt0)
-        g0 = arm.ik(tip0, qt0, a0) if a0 is not None else None
-        a1 = arm.ik(tip1 - z1 * APPROACH, qt1, a0)
-        g1 = arm.ik(tip1, qt1, a1) if a1 is not None else None
+        tip0, qt0_ = tool_from_item(it.kind, p0, q0)
+        tip1, qt1_ = tool_from_item(it.kind, place_p, place_q)
+        appr = 0.10 if it.kind == "klt" else APPROACH      # 상자는 위에서 수직 접근이라 짧게 (팔 길이 한계)
+        # 그리퍼는 축(tool z)을 중심으로 돌려 잡아도 같은 파지 → 0, 180, ±90도를 차례로 시도
+        for spin in (0.0, math.pi, math.pi / 2, -math.pi / 2):
+            qt0, qt1 = qmul(qt0_, qz(spin)), qmul(qt1_, qz(spin))
+            z0, z1 = qmat(qt0)[:, 2], qmat(qt1)[:, 2]
+            a0 = arm.ik(tip0 - z0 * appr, qt0)
+            g0 = arm.ik(tip0, qt0, a0) if a0 is not None else None
+            a1 = arm.ik(tip1 - z1 * appr, qt1, a0) if g0 is not None else None
+            g1 = arm.ik(tip1, qt1, a1) if a1 is not None else None
+            if g1 is not None:
+                break
         if any(v is None for v in (a0, g0, a1, g1)):
             self.stats["ik_fail"] += 1
             self.fail_log.append({"kind": it.kind, "then": then[0], "ok": [v is not None for v in (a0, g0, a1, g1)]})
@@ -361,10 +375,7 @@ class FlowVisualizer:
             self._step_item(it, now, dt)
 
     def _watch_production(self):
-        for c in self.prod.cells:
-            if c.produced > self.made_prev[c.k]:
-                self.cell[c.k].pending_unload += c.produced - self.made_prev[c.k]
-                self.made_prev[c.k] = c.produced
+        pass    # 병렬 셀: 생산 완료는 연출(로봇 체결 끝)이 생산 모델에 알린다
 
     def _watch_agents(self, now):
         for a in self.o.agents.values():
@@ -430,64 +441,77 @@ class FlowVisualizer:
         return None
 
     def _cell_brain(self, k, now):
+        """병렬 셀: 빈 도어를 지그에 → 모듈 장착 → 나사 상자로 체결 → (체결 끝 = 생산 완료 보고) → 완성 도어 반출."""
         arm, st, g = self.arms[k]["a"], self.cell[k], self.geo[k]
+        # 체결이 끝나면 생산 모델에 완료를 알린다 (로봇 작업 완료 = 생산 완료)
+        if st.fastened and not st.reported and now >= st.fasten_end:
+            if getattr(self.prod, "external_completion", False):
+                self.prod.complete(k)
+            st.reported = True
         if not arm.free(now):
             return
         head = self._head(k)
-        part_kind = "module" if k == 1 else "klt"
         jp, jyaw = g["jig_door"]
-        done = st.jig is not None and not st.needs_install and st.fastened
-        # 1) 가공 완료 → 완성 도어를 지그에서 들어 컨베이어에 눕힘
-        if st.pending_unload > 0 and done and self._drop_clear(k):
+        # 1) 완성 → 도어를 지그에서 들어 컨베이어에 눕힘, 다 쓴 나사 상자는 치움
+        if st.jig is not None and st.fastened and st.reported and self._drop_clear(k):
             if self.pick_place(arm, st.jig, *self.belt_pose(k, "door", g["drop_y"]), now, ("belt_out", k),
                                slow=ARM_A_SLOW):
-                st.jig, st.fastened, st.action = None, False, "unload"
-                st.pending_unload -= 1
-                if st.staging is not None and st.staging.kind == "klt":    # 쓴 부품 상자는 치움
+                st.jig, st.fastened, st.reported, st.action = None, False, False, "unload"
+                if st.staging is not None and st.staging.kind == "klt":
                     self.release(st.staging)
                     st.staging = None
                 self.stats["unloaded"] += 1
                 return
-        # 2) 지그가 비었고 도어가 왔으면 → 지그에 세움
+        # 2) 지그가 비었고 빈 도어가 왔으면 → 지그에 세움
         if st.jig is None and head is not None and head.kind in ("bare", "door"):
             if self.pick_place(arm, head, np.array(jp), qz(jyaw), now, ("on_jig", k), slow=ARM_A_SLOW):
                 self.queue_in[k].remove(head)
                 st.jig, st.needs_install, st.fastened, st.action = head, head.kind == "bare", False, "to_jig"
                 self.stats["to_jig"] += 1
                 return
-        # 3) 부품이 왔으면 → (1번 셀이고 도어가 기다리면) 바로 장착, 아니면 대기 테이블
-        if head is not None and head.kind == part_kind:
-            if k == 1 and st.jig is not None and st.needs_install and st.jig.state == "on_jig":
+        # 3) 모듈이 왔으면 → 도어가 기다리면 바로 장착, 아니면 대기 테이블 / 나사 상자는 대기 테이블
+        if head is not None and head.kind == "module":
+            if st.jig is not None and st.needs_install and st.jig.state == "on_jig":
                 if self._install(k, head, now):
                     self.queue_in[k].remove(head)
                     return
-            elif st.staging is None:
-                sx, sy, sz = g["staging"]
-                if self.pick_place(arm, head, *flat_pose(head.kind, sx, sy, sz, math.pi / 2), now, ("staged", k),
-                                   slow=ARM_A_SLOW):
-                    self.queue_in[k].remove(head)
-                    st.staging, st.action = head, "to_staging"
-                    self.stats["to_staging"] += 1
-                    return
-        # 4) 1번 셀: 대기 테이블의 모듈을 도어에 장착
-        if k == 1 and st.jig is not None and st.needs_install and st.jig.state == "on_jig" \
-                and st.staging is not None and st.staging.state == "staged":
+            elif st.staging is None and self._stage(k, head, now):
+                return
+        if head is not None and head.kind == "klt" and st.staging is None and self._stage(k, head, now):
+            return
+        # 4) 대기 테이블의 모듈을 도어에 장착
+        if st.jig is not None and st.needs_install and st.jig.state == "on_jig" \
+                and st.staging is not None and st.staging.kind == "module" and st.staging.state == "staged":
             staged = st.staging
             if self._install(k, staged, now):
                 st.staging = None
                 return
-        # 5) 체결: 도어가 준비됐고 (2~5번 셀은 부품 상자가 있어야)
+        # 5) 체결: 모듈 달린 도어 + 대기 테이블의 나사 상자
         if st.jig is not None and st.jig.state == "on_jig" and not st.needs_install and not st.fastened \
-                and (k == 1 or (st.staging is not None and st.staging.state == "staged")):
+                and st.staging is not None and st.staging.kind == "klt" and st.staging.state == "staged":
             keys = self._fastening_keys(arm, k)
             if keys:
                 keys.append((keys[-1][0] + 1.6, HOME, 0.0))
                 arm.play(now, keys)
-            st.fastened, st.action = True, "fasten"
+                st.fasten_end = now + keys[-1][0]
+            else:
+                st.fasten_end = now
+            st.fastened, st.reported, st.action = True, False, "fasten"
             self.stats["fastened"] += 1
             return
         st.action = "idle"
         self.go_home(arm, now)
+
+    def _stage(self, k, item, now) -> bool:
+        st, g = self.cell[k], self.geo[k]
+        sx, sy, sz = g["staging"]
+        if self.pick_place(self.arms[k]["a"], item, *flat_pose(item.kind, sx, sy, sz, math.pi / 2), now, ("staged", k),
+                           slow=ARM_A_SLOW):
+            self.queue_in[k].remove(item)
+            st.staging, st.action = item, "to_staging"
+            self.stats["to_staging"] += 1
+            return True
+        return False
 
     def _drop_clear(self, k):
         g = self.geo[k]

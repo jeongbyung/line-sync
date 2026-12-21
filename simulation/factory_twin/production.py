@@ -153,3 +153,164 @@ class Production:
             "cells": {f"C{c.k}": {"busy%": round(100 * c.t_busy / T), "starved%": round(100 * c.t_starved / T),
                                   "blocked%": round(100 * c.t_blocked / T), "made": c.produced} for c in self.cells},
         }
+
+
+# ======================================================================================================
+# 병렬 셀 + JIS(Just-In-Sequence) 순서 공급
+# ======================================================================================================
+@dataclass
+class ParallelCell:
+    k: int
+    in_dock: str
+    out_dock: str
+    door: int = 0                 # 들어와 있는 빈 도어 내판
+    module: int = 0               # 도어 모듈
+    screws: int = 0               # 나사 부품 상자
+    seq_idx: int = 0              # JIS: 다음에 요청할 순서 (0 도어 → 1 모듈 → 2 나사)
+    busy_until: float = -1.0
+    out_waiting: int = 0
+    t_busy: float = 0.0
+    t_starved: float = 0.0
+    t_blocked: float = 0.0
+    produced: int = 0
+
+
+JIS_SEQUENCE = ("blank", "module", "screws")
+SOURCE_WH = {"blank": "A", "module": "B", "screws": "C"}      # 빈 도어는 창고 A, 모듈은 B, 나사 상자는 C
+
+
+@dataclass
+class ParallelParams:
+    cycle_sec: float = 35.0
+    out_cap: int = 2
+    ahead_items: int = 3          # 가공 중에 미리 받아 둘 다음 제품 부품 수 (한 대분)
+    jis: bool = True              # True: 셀마다 도어→모듈→나사 순서로 요청
+    jis_gate: str = "delivered"   # 다음 요청 시점: delivered(앞 운반이 셀에 도착) | loaded(앞 운반이 AMR에 실림)
+    due_supply: float = 300.0
+    due_finished: float = 240.0
+
+
+class ParallelProduction:
+    """셀마다 빈 도어 + 도어 모듈 + 나사 상자로 도어 한 대를 처음부터 끝까지 조립한다.
+
+    - JIS: 셀마다 '도어 → 모듈 → 나사' 순서로 요청하고, 앞 운반이 셀에 도착해야 다음을 요청한다.
+      그래서 셀 입구에는 항상 이 순서로 들어온다 (요청을 한꺼번에 내면 창고 거리에 따라 뒤섞인다).
+    - 가공 중에도 다음 제품 한 대분(ahead_items)까지는 미리 받아 둔다.
+    - external_completion=True면 가공 완료를 시간이 아니라 complete(k) 호출(로봇이 실제로 체결을 끝냄)로 판단한다.
+    - 완성 도어는 완성품 창고로, 다 쓴 나사 상자는 창고 C로 회수.
+    """
+
+    def __init__(self, orch: Orchestrator, rng: random.Random, params: ParallelParams | None = None):
+        self.o, self.rng, self.p = orch, rng, params or ParallelParams()
+        meta = orch.layout.raw["factory"]
+        self.cells = [ParallelCell(c["id"], c["in"], c["out"]) for c in meta["cells"]]
+        self.wh = meta["warehouses"]
+        self.fg_docks = meta["fg"]
+        self.finished = 0
+        self.k = 0
+        self.by_task: dict[str, Task] = {}
+        self.external_completion = False
+        self.orphan_completions = 0
+        orch.bus.subscribe(self._on_event)
+
+    def warm_start(self, sets: int = 1) -> None:
+        for c in self.cells:
+            c.door += sets
+            c.module += sets
+            c.screws += sets
+
+    def _new(self, kind, pickup, dropoff, due_in, priority=0) -> Task:
+        self.k += 1
+        t = Task(f"{kind[:2].upper()}{self.k:05d}", pickup, dropoff, created=self.o.now,
+                 due=self.o.now + due_in, kind=kind, priority=priority)
+        self.by_task[t.id] = t
+        self.o.submit(t)
+        return t
+
+    def _inbound(self, c) -> list[Task]:
+        return [t for t in self.o.tasks if t.dropoff == c.in_dock and t.kind in JIS_SEQUENCE
+                and t.state != TaskState.DONE]
+
+    def _cell(self, dock, attr):
+        return next((c for c in self.cells if getattr(c, attr) == dock), None)
+
+    def _on_event(self, e) -> None:
+        t = self.by_task.get(e.get("task"))
+        if t is None:
+            return
+        if e["type"] == "LOADED" and t.kind == "finished":
+            c = self._cell(t.pickup, "out_dock")
+            if c:
+                c.out_waiting -= 1
+            return
+        if e["type"] != "HANDOVER_DONE":
+            return
+        c = self._cell(t.dropoff, "in_dock")
+        if t.kind == "blank":
+            c.door += 1
+        elif t.kind == "module":
+            c.module += 1
+        elif t.kind == "screws":
+            c.screws += 1
+        elif t.kind == "finished":
+            self.finished += 1
+
+    def complete(self, k: int) -> bool:
+        """(연출 연동) 로봇이 실제로 작업을 끝냈다 → 생산 완료 처리."""
+        c = self.cells[k - 1]
+        if c.busy_until < 0:
+            self.orphan_completions += 1
+            return False
+        c.busy_until = self.o.now
+        return True
+
+    def tick(self, dt: float) -> None:
+        now = self.o.now
+        for c in self.cells:
+            # JIS 공급 요청
+            have = c.door + c.module + c.screws
+            inbound = self._inbound(c)
+            limit = self.p.ahead_items + (0 if c.busy_until >= 0 else 0)
+            if self.p.jis:
+                if self.p.jis_gate == "loaded":     # 앞 운반이 아직 안 실렸으면 대기
+                    blocking = [t for t in inbound if t.state in (TaskState.PENDING, TaskState.ASSIGNED)]
+                else:
+                    blocking = inbound
+                if not blocking and have + len(inbound) < limit:
+                    kind = JIS_SEQUENCE[c.seq_idx]
+                    self._new(kind, self.rng.choice(self.wh[SOURCE_WH[kind]]), c.in_dock, self.p.due_supply)
+                    c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
+            else:                                   # 비교용: 세 가지를 한꺼번에 요청
+                for kind in JIS_SEQUENCE:
+                    cnt = getattr(c, {"blank": "door"}.get(kind, kind)) + sum(t.kind == kind for t in inbound)
+                    if cnt < 1:
+                        self._new(kind, self.rng.choice(self.wh[SOURCE_WH[kind]]), c.in_dock, self.p.due_supply)
+            # 가공
+            if c.busy_until >= 0:
+                if now >= c.busy_until:
+                    c.busy_until = -1
+                    c.produced += 1
+                    c.out_waiting += 1
+                    self._new("finished", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
+                    self._new("return", c.out_dock, self.rng.choice(self.wh["C"]), 600)
+                else:
+                    c.t_busy += dt
+                    continue
+            if c.out_waiting >= self.p.out_cap and not self.external_completion:
+                c.t_blocked += dt
+            elif c.door >= 1 and c.module >= 1 and c.screws >= 1:
+                c.door -= 1
+                c.module -= 1
+                c.screws -= 1
+                c.busy_until = float("inf") if self.external_completion else now + self.p.cycle_sec
+            else:
+                c.t_starved += dt
+
+    def report(self) -> dict:
+        T = max(self.o.now, 1e-9)
+        return {
+            "finished": self.finished,
+            "finished_per_h": round(self.finished / T * 3600, 1),
+            "cells": {f"C{c.k}": {"busy%": round(100 * c.t_busy / T), "starved%": round(100 * c.t_starved / T),
+                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced} for c in self.cells},
+        }

@@ -31,6 +31,8 @@ ap.add_argument("--no-tune", action="store_true")
 ap.add_argument("--amr-physics", action="store_true", help="AMR를 바퀴 물리로 주행 (기본: 차동구동 운동학)")
 ap.add_argument("--no-flow", action="store_true", help="자재 흐름 연출 끄기")
 ap.add_argument("--cold", action="store_true", help="빈 공장에서 시작 (기본: 셀마다 재료가 들어와 있는 상태)")
+ap.add_argument("--line", choices=["parallel", "serial"], default="parallel",
+                help="parallel: 병렬 셀 + JIS 순서 공급 / serial: 직렬 라인 (연출은 parallel만 지원)")
 ap.add_argument("--amr-iters", type=int, default=8)
 ap.add_argument("--arm-iters", type=int, default=4)
 args = ap.parse_args()
@@ -104,8 +106,11 @@ bus.subscribe(lambda e: None if e["type"] in QUIET else print(
     f"[ev] {e['t']:7.1f} {e['type']:<17} {e.get('robot', '') or ''} {e.get('task', '') or ''} "
     f"{e.get('how', '') or e.get('obstacle', '') or ''}", flush=True))
 orch = Orchestrator(layout, robots, stations, Config(speed=1.25), bus)
-from factory_twin.production import ProductionParams
-prod = Production(orch, random.Random(args.seed), ProductionParams(cycle_sec=35.0))
+from factory_twin.production import ParallelParams, ParallelProduction, ProductionParams
+if args.line == "serial":
+    prod = Production(orch, random.Random(args.seed), ProductionParams(cycle_sec=35.0))
+else:
+    prod = ParallelProduction(orch, random.Random(args.seed), ParallelParams(cycle_sec=35.0))
 if not args.cold:
     prod.warm_start()
 
@@ -182,6 +187,8 @@ if not args.no_flow:
     from factory_twin.isaac.factory_scene import DOOR
     from factory_twin.isaac.flow_visual import FlowVisualizer
     flow = FlowVisualizer(world, orch, prod, scene, layout, DOOR[len("file:"):])
+    if hasattr(prod, "external_completion"):
+        prod.external_completion = True        # 로봇이 체결을 끝낸 순간이 생산 완료
     print("[flow] item pool ready", {k: len(v) for k, v in flow.free.items()}, flush=True)
 
 dt = 1 / args.physics_hz
