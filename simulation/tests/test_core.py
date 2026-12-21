@@ -177,3 +177,29 @@ def test_factory_20_amr_runs_safely():
     k = run_factory(FactoryScenario(n_amr=20, duration_sec=3600, seed=0))
     assert k["finished_per_h"] >= 10          # 충돌 검사(check_invariants)는 매 tick 실행된다
     assert k["deadlocks"] <= 5
+
+
+def test_fault_while_loading_reassigns_cleanly():
+    """싣는 중(LOADING) 고장: 작업은 다른 AMR로, 고장 난 AMR은 IDLE (예전엔 task=None으로 LOADING 진행 → 예외)."""
+    from factory_twin.factory_sim import FactoryScenario, build_factory
+    orch, prod, _ = build_factory(FactoryScenario(n_amr=8, seed=0))
+    broken = 0
+    for _ in range(20000):
+        for a in orch.agents.values():
+            if a.phase == Phase.LOADING and a.task and a.task.state == TaskState.ASSIGNED and not a.robot.broken:
+                orch.break_robot(a.id, 60)
+                broken += 1
+        prod.tick(0.1)
+        orch.tick(0.1)
+    assert broken > 0
+
+
+def test_corridor_head_on_resolved_by_multi_hop_siding():
+    """단일 차로 마주 보기(구간 예약 off): 바로 옆 칸이 모두 상대 경로여도 여러 칸 후진해 풀려야 한다.
+    예전에는 비켜설 칸을 못 찾아 2시간 중 절반 이상 멈춰 처리량이 47건/h로 떨어졌다."""
+    from pathlib import Path
+    sc = Scenario(n_amr=3, seed=3, duration_sec=7200, tasks_per_hour=100,
+                  layout_path=Path(__file__).resolve().parent.parent / "layouts" / "cell.json",
+                  cfg=Config(use_zones=False, station_buffer=True))
+    k = run(sc)
+    assert k["throughput_per_h"] > 85 and k["backlog"] < 10

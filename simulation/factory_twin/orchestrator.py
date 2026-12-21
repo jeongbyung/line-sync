@@ -104,7 +104,7 @@ class Orchestrator:
             t.state, t.robot = TaskState.PENDING, None
             a.task = None
             self.bus.emit(self.now, "TASK_REASSIGN", task=t.id, robot=rid)
-            if a.phase == Phase.TO_PICKUP:
+            if a.phase in (Phase.TO_PICKUP, Phase.LOADING):   # 싣는 중 고장도 아직 안 실린 것
                 a.phase = Phase.IDLE
                 a.goal, a.route = None, []    # 목표가 남아 있으면 그 도크가 계속 '점유 중'으로 보인다
 
@@ -440,16 +440,40 @@ class Orchestrator:
         for rid in evaders:
             a = self.agents[rid]
             others_routes = {n for o in involved if o != rid for n in self.agents[o].route}
-            # 버퍼·주차 노드를 먼저 고른다
-            prio = {"buffer": 0, "park": 1}
-            for nb in sorted(self.layout.adj[a.robot.node], key=lambda n: (prio.get(self.layout.nodes[n].kind, 2), n)):
-                if self.traffic.is_free(nb, rid) and nb not in others_routes:
-                    a.route = [nb]          # 비켜선 뒤 잠시 기다렸다가 원래 목표로 다시 계획
-                    a.evade_hold = 3.0
-                    self.traffic.waits_for.pop(rid, None)
-                    self.bus.emit(self.now, "DEADLOCK_RESOLVED", robot=rid, how="evade", to=nb)
-                    return
+            path = self._siding(rid, others_routes)
+            if path:
+                a.route = path              # 비켜선 뒤 잠시 기다렸다가 원래 목표로 다시 계획
+                a.evade_hold = 3.0
+                self.traffic.waits_for.pop(rid, None)
+                self.bus.emit(self.now, "DEADLOCK_RESOLVED", robot=rid, how="evade", to=path[-1], hops=len(path))
+                return
         self.bus.emit(self.now, "DEADLOCK_UNRESOLVED", robots=cycle)
+
+    def _siding(self, rid: str, others_routes: set, max_hops: int = 5) -> list[str] | None:
+        """비켜설 곳: 다른 로봇 경로 밖의 가장 가까운 빈 노드까지 가는 길 (버퍼·주차 우선).
+
+        단일 차로에서 마주 보면 바로 옆 칸은 모두 상대 경로라서, 여러 칸 후진해 옆길로 빠져야 풀린다.
+        지나가는 칸은 상대 경로여도 되지만(먼저 비켜 나가므로) 비어 있어야 한다."""
+        start = self.agents[rid].robot.node
+        prio = {"buffer": 0, "park": 1}
+        frontier, seen, found = [[start]], {start}, []
+        for _ in range(max_hops):
+            nxt = []
+            for path in frontier:
+                for nb in self.layout.adj[path[-1]]:
+                    if nb in seen or not self.traffic.is_free(nb, rid):
+                        continue
+                    seen.add(nb)
+                    p = path + [nb]
+                    if nb not in others_routes:
+                        found.append(p)
+                    else:
+                        nxt.append(p)
+            if found:
+                best = min(found, key=lambda p: (prio.get(self.layout.nodes[p[-1]].kind, 2), p[-1]))
+                return best[1:]
+            frontier = nxt
+        return None
 
     def _recover_faults(self) -> None:
         for a in self.agents.values():
