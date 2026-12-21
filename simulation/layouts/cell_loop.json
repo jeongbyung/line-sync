@@ -1,0 +1,35 @@
+{
+  "name": "assembly-cell-v2-loop",
+  "description": "v1과 같은 노드 배치를 일방통행 루프로 바꾼 것. J1→통로(동쪽)→J2→S1(통과형)→B2→B1→J1(서쪽). 픽업·주차·버퍼는 루프에 붙은 막다른 노드.",
+  "nodes": {
+    "PARK1": {"pos": [-6.0, 2.0], "kind": "park"},
+    "PARK2": {"pos": [-6.0, 0.0], "kind": "park"},
+    "PARK3": {"pos": [-6.0, -2.0], "kind": "park"},
+    "J1":    {"pos": [-3.0, 0.0], "kind": "junction"},
+    "W1":    {"pos": [-3.0, 3.0], "kind": "pickup"},
+    "W2":    {"pos": [-3.0, -3.0], "kind": "pickup"},
+    "C1":    {"pos": [0.0, 0.0], "kind": "lane"},
+    "C2":    {"pos": [3.0, 0.0], "kind": "lane"},
+    "J2":    {"pos": [6.0, 0.0], "kind": "junction"},
+    "Q1":    {"pos": [6.0, -2.0], "kind": "buffer"},
+    "S1":    {"pos": [6.0, 2.0], "kind": "station"},
+    "B1":    {"pos": [0.0, 4.5], "kind": "lane"},
+    "B2":    {"pos": [6.0, 4.5], "kind": "lane"}
+  },
+  "edges": [
+    ["PARK1", "J1"], ["PARK2", "J1"], ["PARK3", "J1"],
+    ["J1", "W1"], ["J1", "W2"],
+    ["J2", "Q1"]
+  ],
+  "oneway": [
+    ["J1", "C1"], ["C1", "C2"], ["C2", "J2"],
+    ["J2", "S1"], ["S1", "B2"],
+    ["B2", "B1"], ["B1", "J1"]
+  ],
+  "zones": {
+    "STATION": ["S1"]
+  },
+  "stations": {
+    "S1": {"transfer_sec": 12.0, "buffer_node": "Q1"}
+  }
+}

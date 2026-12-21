@@ -1,0 +1,155 @@
+# simulation — 다중 AMR 관제와 Isaac Sim 디지털 트윈
+
+담당: 김병관 · 웹과의 연동 규약: [../docs/시뮬레이션_연동.md](../docs/시뮬레이션_연동.md)
+
+## feasibility/ — Isaac Sim 실행 가능성 테스트
+
+본 개발 전에 이 PC(Isaac Sim 6.1, ROS 2 Jazzy, RTX 5090)에서 필요한 기능이 동작하는지 확인한 스크립트입니다.
+실행: `~/env_isaacsim/bin/python feasibility/<파일>.py` (ROS 2가 필요한 것은 먼저 `source /opt/ros/jazzy/setup.bash`)
+
+| 파일 | 확인한 것 | 결과 |
+| --- | --- | --- |
+| 01_boot.py | headless 부팅, 클라우드 에셋 루트 | 6.4초 부팅 |
+| 02_assets.py, 02b_ls.py | AMR·로봇팔·컨베이어·환경 에셋 목록 | iw_hub, UR10e, 컨베이어 49종 확인 |
+| 03_scene.py | AMR 주행, 로봇팔 관절 제어 | 4초 1.9m 주행, 관절 오차 0 |
+| 04_conveyor_ros.py | 컨베이어 표면 속도, ROS 2 /clock·/odom | 상자 2.6m 이송, /clock 326Hz |
+| 05_gripper_probe.py | UR10e 그리퍼 variant, IK 솔버 | Robotiq 2F-85, Lula IK 지원 |
+| 06_pick_place.py | 상자 집어 옮기기 | 위치 오차 1mm (끝단 오프셋 0.155m로 보정) |
+| 07_demo_gui.py | GUI 데모 (팔·AMR·컨베이어 동시) | 모니터 연결 상태에서 정상 |
+| 08_calib_iwhub.py | iw_hub 바퀴 반지름·간격 실측 | r=0.0795m, track=0.6245m |
+
+## factory_twin/ — 관제 코어 (ROS·Isaac 의존 없음)
+
+| 모듈 | 내용 |
+| --- | --- |
+| graph.py | 경로 그래프(양방향·일방통행 간선), 다익스트라 |
+| traffic.py | 노드 예약 + 구역 예약(교착 예방), wait-for 그래프 사이클 감지(교착 감지) |
+| orchestrator.py | 배정 → 경로 → 예약 → 이동 → 인터록 → 복귀, 교착 해소(우회·회피), 스테이션 접근 제어 |
+| dispatcher.py | 작업 선택(EDD/FIFO) × AMR 선택(최근접/임의) |
+| interlock.py | AMR↔스테이션 핸드셰이크 (SEMI E84 단순화, TA1~TA3 타임아웃, 집기 실패 재시도, 알람·복구) |
+| fleet.py | 로봇 인터페이스(goto/arrived) + 가짜 AMR |
+| scenario.py / run_fake.py | 작업 생성, KPI 실험 |
+
+```bash
+cd simulation
+python3 -m pytest -q tests                                  # 테스트
+python3 run_fake.py --layout cell cell_loop --amr 2 3 --hours 2 --rate 150 --seeds 3 --buffer both
+```
+
+## 공장 규모: 창고 3 · 조립 셀 5 · 완성품 창고 · 충전소 · AMR 20대
+
+| 모듈 | 내용 |
+| --- | --- |
+| layoutgen.py | 레이아웃 생성기. 반시계 일방통행 순환로 + 셀 사이 연결로(북/남 번갈아), 모든 도크는 드라이브스루 |
+| production.py | 직렬 조립 라인: 부품 공급(창고→셀), 반제품(셀→셀), 완성품(셀5→완성품 창고), 빈 상자 회수, 긴급 |
+| factory_sim.py | 공장 시나리오 실행과 KPI (완성품/h, 운반/h, 정시율, AMR 가동률, 셀 가공·부품 대기·막힘 비율) |
+| supply.py | 2차 실험: 목표 택트로 도는 셀 + 공급 방식 4가지 (칸반, JIS 순차, JIS 예측 호출 + 재정렬 버퍼, 키팅) |
+| orchestrator.py | 배터리·충전, 도크 중복 배정 금지, 도착 도크 과밀 제한, 막힌 도크 앞 순환(본선 정지 금지) |
+| viz_live.py | 2D 실시간 시각화 (`--layout factory5 --amr 20 --speed 6`) |
+
+```bash
+python3 -m factory_twin.layoutgen                       # layouts/factory5.json 생성
+python3 viz_live.py --layout factory5 --amr 20 --speed 6
+```
+
+### 공장 규모에서 찾아 고친 문제
+
+| 증상 | 원인 | 조치 |
+| --- | --- | --- |
+| 완성품 0~5개/h, 셀1 출구 막힘 80% | 같은 픽업 도크에 한 라운드에서 두 대 배정 → 한 대가 본선 위에서 대기 → 본선 정체로 순환 대기(교착 감지에 안 잡힘) | 도크 중복 배정 금지, 본선에서 막힌 도크 앞이면 한 바퀴 순환 |
+| 셀2 반제품 부족 | 도착 도크 과밀 제한(2대)에 부품 운반이 항상 걸려 반제품이 계속 밀림 | 우선순위 긴급 2 > 반제품·완성품 1 > 부품 0, 제한 3대 |
+| 셀1 막힘 66% | 반제품을 실은 AMR이 목적지가 빌 때까지 픽업 도크를 점유 | 버퍼 없는 도크에서는 일단 출발, 도착 시 막히면 순환 |
+| 출구 재고 과대 계산 | 운반 완료 시점에 출구 재고를 줄임 | 실어 가는 순간(LOADED) 줄임 |
+
+### 연결로 방향 실험 (AMR 20대, 1시간, 시드 3개 평균)
+
+| 연결로 | 완성품/h | 운반/h | 평균 리드타임(s) | 정시율 | AMR 가동률 |
+| --- | --- | --- | --- | --- | --- |
+| 북/남 번갈아 (채택) | **19.0** | 310 | 161 | 89.6% | 63% |
+| 모두 북쪽 | 16.3 | 285 | 197 | 80.7% | 68% |
+| 모두 남쪽 | 13.7 | 198 | 192 | 81.4% | 50% |
+
+## Isaac Sim 연동 (진행 중)
+
+| 파일 | 내용 |
+| --- | --- |
+| factory_twin/isaac/amr.py | IsaacAMR: 같은 로봇 인터페이스를 iw_hub 차동 구동으로 구현 (제자리 회전 + 방향 보정 직진) |
+| factory_twin/isaac/scene.py | 레이아웃 JSON으로 셀 씬 자동 생성 (차선·노드·스테이션·픽업·AMR) |
+| factory_twin/isaac/ros.py | ROS 2 /clock, /amrN/odom 발행 (OmniGraph) |
+| isaac_run.py | 관제 코어로 Isaac AMR 구동, headless 스냅샷, `--ros` |
+
+```bash
+~/env_isaacsim/bin/python isaac_run.py --headless --duration 240 --snap-every 60
+source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --headless --ros --duration 90
+```
+
+현재 확인된 것 (cell_loop 레이아웃, AMR 3대, 시뮬레이션 240초): 배차→픽업→버퍼 대기→스테이션→인계 전 과정 동작,
+교착 0회, 로봇 중심 간 최소 거리 1.91m, ROS 2 /amr1~3/odom·/clock 발행.
+다음: 공장 규모(factory5) 씬, 창고 건물·소품, 부드러운 주행, 안전 스캐너 감속·정지, 지게차 횡단.
+
+## Isaac Sim 공장 디지털 트윈 (셀 5 · 창고 3 · AMR 20대 · 지게차)
+
+```bash
+~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
+~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
+```
+
+| 구성 | 내용 |
+| --- | --- |
+| factory_twin/isaac/factory_scene.py | 레이아웃 JSON → 공장 건물(바닥·벽·기둥), 본선 노란 경계선·진행 방향 화살표, 창고 랙·크레이트, 셀(펜스·컨베이어 라인·이송 로봇팔·조립 로봇 2대), 완성품 팔레트, 충전기, 지게차, AMR 20대 |
+| factory_twin/isaac/amr.py | 이어 달리기(다음 칸 미리 예약 → 곡선 주행), 가감속 제한, 안전 스캐너(정지 1.2m·감속 2.6m) |
+| factory_twin/forklift.py | 관제 밖 유인 지게차: 위치 추적으로 주변 도로 칸 점유, AMR이 잡은 칸이면 양보 |
+| orchestrator.py | 다음 칸 미리 예약(lookahead), 관제 밖 장애물이 잡은 칸을 기다리면 2초 뒤 우회 |
+| isaac_factory.py | 생산 흐름 + 관제 + 물리 + 셀 로봇 동작(가공 중이면 조립 로봇, 인계 중이면 입구 팔), 작업 종류별 적재물 표시, 배속 |
+
+성능 (RTX 5090): 물리 30Hz, 장식용 조립 로봇은 그리퍼 없이, 컨베이어 충돌체 끔 → headless 실시간 2.1배, GUI 2배속에서 약 1.45배.
+처음(60Hz, 모든 팔에 그리퍼, 컨베이어 충돌체)에는 headless 0.77배였고, 시간의 90%가 물리 스텝이었다.
+5분 실행: 운반 10건(같은 시드 2D 11건), 교착 0, 로봇 중심 간 최소 2.5m.
+
+## CellSync 웹 연동 (factory_twin/bridge.py)
+
+웹(Django)이 MES, 시뮬레이션이 관제 시스템 역할을 나눈다. 웹은 작업지시와 공급 요청을 만들고 우선순위(수동 가산 → 납기 여유)를 정한다.
+시뮬레이션은 지정한 셀(기본 C1)이 JIS 순서상 도어 모듈이 필요해질 때만 웹의 배차 대기 1순위를 가져가 운반하고, 진행 상황을 웹에 돌려준다.
+웹 코드는 바꾸지 않는다 (웹의 배차 버튼 대신 시뮬레이션이 가져가는 방식).
+
+| 방향 | 호출 | 시점 |
+| --- | --- | --- |
+| 웹 → 시뮬 | GET /api/supply-tasks/?status=PENDING&sort=slack (2초마다) | 셀이 다음 모듈을 기다릴 때 1순위를 가져감 |
+| 시뮬 → 웹 | POST /api/supply-tasks/&lt;id&gt;/events/ DISPATCHED (expected_travel_sec = 관제 ETA) | AMR 배정 |
+| | AMR_ARRIVED · HANDOVER_DONE | 셀 입구 도착 · E84 인계 완료 |
+| | POST /api/work-orders/&lt;code&gt;/events/ AT_STATION | 그 모듈로 조립 시작 |
+| | FASTENED | 조립 완료 (AT_STATION 응답이 HOLD(품번 불일치)면 보내지 않음) |
+
+- 품번 DM(도어 모듈) → 시뮬레이션 module. 웹 픽업 위치 '창고-B2'의 창고 글자로 시뮬레이션 창고를 고른다. 트림(TR)은 공정 앞 재고라 운반하지 않는다.
+- 빈 도어·나사 상자, 나머지 4개 셀은 지금처럼 시뮬레이션이 스스로 요청한다.
+- HTTP는 백그라운드 스레드(조회 1, 전송 1, 실패 시 3회 재시도)라 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면 그 셀만 모듈을 기다린다.
+- 시작할 때 이전 실행이 운반 중에 꺼져 웹에 DISPATCHED·ARRIVED로 남은 작업 중 마지막 배차가 이 브리지(source)였던 것을 찾아 대기 작업보다 먼저 다시 운반한다. 웹 mock이 배차한 건 건드리지 않는다. 같은 source로 시뮬을 동시에 두 개 돌리지 않는다.
+- 토큰은 `simulation/.env`에만 둔다 (git 제외).
+
+```bash
+# 웹 (backend/.env에 RMF_MODE=rmf)
+python manage.py bridge_token            # sim-bridge 토큰 발급 → simulation/.env 의 CELLSYNC_TOKEN
+python manage.py runserver
+# 시뮬레이션 (simulation/.env: CELLSYNC_URL=http://127.0.0.1:8000, CELLSYNC_TOKEN=...)
+python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
+~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1     # Isaac
+```
+
+## KPI 실험
+
+[docs/KPI_실험.md](docs/KPI_실험.md): 생산 방식·JIS 요청 시점, AMR 대수, 배차 규칙, 외란, 교통 제어를 1시간 × 시드 5개로 비교.
+JIS ETA 기준 요청(완성품 +21%, 순서 어긋남 5.8%)과, 실험 중 찾은 교착 해소 버그(단일 차로 마주 보기 → 여러 칸 후진) 수정 포함.
+
+```bash
+python3 -m experiments.kpi        # 약 1분 30초 (20 프로세스) → docs/kpi/results.json
+python3 -m experiments.plots      # docs/images/kpi_*.png
+```
+
+**2차** [docs/KPI_2차실험.md](docs/KPI_2차실험.md): 목표 택트(180/240/300초)에서 라인을 안 세우는 최소 AMR 대수를 공급 방식 4가지로 비교.
+MoRoOp 실측 운반 변동 반영, 1시간 × 시드 10개. 택트 240초 기준 키팅 10대 · 칸반/JIS 예측 호출 16대 · JIS 순차는 20대로도 불가.
+실험 중 찾은 관제 정지 버그 2개(주차 칸 부족 · 고장 복구 후 도크 점거) 수정 포함.
+
+```bash
+python3 -m experiments.kpi2       # 약 1분 30초 (22 프로세스) → docs/kpi2/results.json
+python3 -m experiments.plots2     # docs/images/kpi2_*.png
+```
