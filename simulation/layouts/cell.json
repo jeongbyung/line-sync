@@ -1,0 +1,33 @@
+{
+  "name": "assembly-cell-v1",
+  "description": "창고 픽업 2곳 -> 단일 차선 통로 -> 셀 인계 스테이션(로봇팔+컨베이어). 우회 경로(북쪽 루프)가 있다.",
+  "nodes": {
+    "PARK1": {"pos": [-6.0, 2.0], "kind": "park"},
+    "PARK2": {"pos": [-6.0, 0.0], "kind": "park"},
+    "PARK3": {"pos": [-6.0, -2.0], "kind": "park"},
+    "J1":    {"pos": [-3.0, 0.0], "kind": "junction"},
+    "W1":    {"pos": [-3.0, 3.0], "kind": "pickup"},
+    "W2":    {"pos": [-3.0, -3.0], "kind": "pickup"},
+    "C1":    {"pos": [0.0, 0.0], "kind": "lane"},
+    "C2":    {"pos": [3.0, 0.0], "kind": "lane"},
+    "J2":    {"pos": [6.0, 0.0], "kind": "junction"},
+    "Q1":    {"pos": [6.0, -2.0], "kind": "buffer"},
+    "S1":    {"pos": [6.0, 2.0], "kind": "station"},
+    "B1":    {"pos": [0.0, 4.5], "kind": "lane"},
+    "B2":    {"pos": [6.0, 4.5], "kind": "lane"}
+  },
+  "edges": [
+    ["PARK1", "J1"], ["PARK2", "J1"], ["PARK3", "J1"],
+    ["J1", "W1"], ["J1", "W2"],
+    ["J1", "C1"], ["C1", "C2"], ["C2", "J2"],
+    ["J2", "S1"], ["J2", "Q1"],
+    ["W1", "B1"], ["B1", "B2"], ["B2", "S1"]
+  ],
+  "zones": {
+    "CORRIDOR": ["C1", "C2"],
+    "STATION": ["S1"]
+  },
+  "stations": {
+    "S1": {"transfer_sec": 12.0, "buffer_node": "Q1"}
+  }
+}

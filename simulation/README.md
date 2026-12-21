@@ -17,3 +17,21 @@
 | 06_pick_place.py | 상자 집어 옮기기 | 위치 오차 1mm (끝단 오프셋 0.155m로 보정) |
 | 07_demo_gui.py | GUI 데모 (팔·AMR·컨베이어 동시) | 모니터 연결 상태에서 정상 |
 | 08_calib_iwhub.py | iw_hub 바퀴 반지름·간격 실측 | r=0.0795m, track=0.6245m |
+
+## factory_twin/ — 관제 코어 (ROS·Isaac 의존 없음)
+
+| 모듈 | 내용 |
+| --- | --- |
+| graph.py | 경로 그래프(양방향·일방통행 간선), 다익스트라 |
+| traffic.py | 노드 예약 + 구역 예약(교착 예방), wait-for 그래프 사이클 감지(교착 감지) |
+| orchestrator.py | 배정 → 경로 → 예약 → 이동 → 인터록 → 복귀, 교착 해소(우회·회피), 스테이션 접근 제어 |
+| dispatcher.py | 작업 선택(EDD/FIFO) × AMR 선택(최근접/임의) |
+| interlock.py | AMR↔스테이션 핸드셰이크 (SEMI E84 단순화, TA1~TA3 타임아웃, 집기 실패 재시도, 알람·복구) |
+| fleet.py | 로봇 인터페이스(goto/arrived) + 가짜 AMR |
+| scenario.py / run_fake.py | 작업 생성, KPI 실험 |
+
+```bash
+cd simulation
+python3 -m pytest -q tests                                  # 테스트
+python3 run_fake.py --layout cell cell_loop --amr 2 3 --hours 2 --rate 150 --seeds 3 --buffer both
+```
