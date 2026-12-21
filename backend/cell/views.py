@@ -24,7 +24,8 @@ from .models import (ActionNote, FasteningResult, Follow, Handover, HandoverComm
 from .predictor import _load as load_model
 from .serializers import (ActionNoteSerializer, EventSerializer, HandoverCommentSerializer, HandoverSerializer,
                           KitSupplyJobSerializer, LotSerializer, ScrewRunSerializer, SupplyTaskDetailSerializer,
-                          SupplyTaskSerializer, WorkOrderDetailSerializer, WorkOrderSerializer)
+                          SupplyTaskSerializer, WorkOrderCreateSerializer, WorkOrderDetailSerializer,
+                          WorkOrderSerializer)
 from .services import ACTIVE_STATUSES, dispatch_next, free_amrs, generate_supply_requests, risk_level, slack_sec
 
 User = get_user_model()
@@ -156,8 +157,13 @@ def dispatches(request):
 
 
 # =============================================================== 작업지시
-@api_view(["GET"])
+@api_view(["GET", "POST"])
 def work_orders(request):
+    """GET: 작업지시 목록(투입 순서) / POST {vehicle_no, car_type, planned_at, sequence?}: 차량 투입 계획 등록 (F02)."""
+    if request.method == "POST":
+        ser = WorkOrderCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        return Response(WorkOrderSerializer(ser.save()).data, status=status.HTTP_201_CREATED)
     return Response(WorkOrderSerializer(WorkOrder.objects.all(), many=True).data)
 
 
