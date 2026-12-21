@@ -8,3 +8,6 @@ feasibility/*.png
 feasibility/assets_listing.json
 __pycache__/
 .pytest_cache/
+
+# Blender 백업 파일
+*.blend1
