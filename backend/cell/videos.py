@@ -4,6 +4,7 @@
 브라우저에는 노출하지 않도록 Django가 대신 호출한다(NF1302). 같은 검색어는 10분 캐시한다(쿼터 절약).
 """
 
+import html
 import time
 
 import requests
@@ -58,7 +59,7 @@ def search(query, max_results=4):
         raise VideoError(f"YouTube API 오류 {resp.status_code}", 502)
     items = [{
         "video_id": it["id"]["videoId"],
-        "title": it["snippet"]["title"],
+        "title": html.unescape(it["snippet"]["title"]),
         "channel": it["snippet"]["channelTitle"],
         "thumbnail": it["snippet"]["thumbnails"].get("medium", it["snippet"]["thumbnails"]["default"])["url"],
         "url": f"https://www.youtube.com/watch?v={it['id']['videoId']}",
