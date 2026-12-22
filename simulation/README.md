@@ -2,6 +2,10 @@
 
 담당: 김병관 · 웹과의 연동 규약: [../docs/시뮬레이션_연동.md](../docs/시뮬레이션_연동.md)
 
+지금 시연하는 공장은 **3라인 지그 AGV 공장**입니다 → [실행 방법과 구성](#3라인-지그-agv-공장-isaac_linepy). 아래 셀 5개 공장(`isaac_factory.py`)은 그 전 단계이고, KPI 실험은 그 공장으로 했습니다.
+
+![3라인 공장](../docs/images/line_overview.jpg)
+
 ## feasibility/ — Isaac Sim 실행 가능성 테스트
 
 본 개발 전에 이 PC(Isaac Sim 6.1, ROS 2 Jazzy, RTX 5090)에서 필요한 기능이 동작하는지 확인한 스크립트입니다.
