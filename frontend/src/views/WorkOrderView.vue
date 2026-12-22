@@ -62,7 +62,7 @@ watch(() => route.params.code, load)
       <div>
         <div class="sub">작업지시</div>
         <h1>{{ wo.code }} · {{ wo.vehicle_no }} <span class="badge" :class="wo.status === 'HOLD' || wo.status === 'REVIEW' ? 'danger' : 'info'">{{ wo.status_label }}</span> <DataBadge kind="demo" /></h1>
-        <div class="sub">{{ wo.car_type }}차종 · 투입 순서 {{ wo.sequence }} · 셀 도착 예정 {{ dt(wo.planned_at) }}</div>
+        <div class="sub">{{ wo.car_type }}차종 · 투입 순서 {{ wo.sequence }} · 라인 도착 예정 {{ dt(wo.planned_at) }}</div>
       </div>
     </div>
     <p v-if="wo.hold_reason" class="notice" style="background:var(--danger-bg);color:var(--danger)">체결 대기 사유: {{ wo.hold_reason }}</p>

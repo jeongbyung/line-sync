@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 import joblib
 import numpy as np
+from threadpoolctl import threadpool_limits
 
 ARTIFACT = Path(__file__).resolve().parents[1] / "ml" / "artifacts" / "screw_model.joblib"
 METRICS = ARTIFACT.with_name("screw_metrics.json")
@@ -47,7 +48,9 @@ def assess(curve, final_torque, total_angle):
         x = features([s], [final_torque], [total_angle], m["reference"])
         if not np.isfinite(x).all():
             return None
-        return describe(m["model"].predict_proba(x)[0, 1], m["threshold"])
+        # 한 건 판정에 코어 수만큼 스레드를 띄우면, 시뮬레이션과 CPU를 나눠 쓸 때 서로 기다리느라 수 초가 걸린다
+        with threadpool_limits(limits=1, user_api="openmp"):
+            return describe(m["model"].predict_proba(x)[0, 1], m["threshold"])
     except (ValueError, TypeError, IndexError):
         return None
 

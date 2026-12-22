@@ -24,10 +24,10 @@ async function submit() {
 <template>
   <div class="auth-split">
     <section class="auth-hero" :style="{ '--hero': `url(${HERO})` }">
-      <img :src="BRAND_LOGO" alt="CellSync" />
+      <img :src="BRAND_LOGO" alt="LineSync" />
       <div>
         <h2>공급부터 조립까지<br />하나의 화면으로.</h2>
-        <p>AMR 부품 공급, 도어 모듈 체결, 교대 인계를 한 셀 단위로 묶어 관제합니다.</p>
+        <p>AMR 부품 공급, 도어 모듈 체결, 교대 인계를 한곳에서 관제합니다.</p>
       </div>
       <small>배경: 생성형 AI 컨셉 이미지 (실제 공장·시뮬레이션 화면 아님)</small>
     </section>

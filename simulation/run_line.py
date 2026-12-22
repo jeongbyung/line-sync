@@ -1,4 +1,4 @@
-"""3라인 지그 AGV 공장 2D 실행기 (Isaac 없이). --web이면 CellSync 웹과 연동한다.
+"""3라인 지그 AGV 공장 2D 실행기 (Isaac 없이). --web이면 LineSync 웹과 연동한다.
 
     python run_line.py --minutes 60 --rate 0           # 최대 속도로 돌리고 결과만
     python run_line.py --web --minutes 60 --rate 2     # 웹 공장 지도에 2배속으로 표시

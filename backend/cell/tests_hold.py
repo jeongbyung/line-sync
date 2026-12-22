@@ -12,7 +12,7 @@ class HoldGuardTest(TestCase):
     """품번 불일치로 대기(HOLD) 중인 작업지시에는 체결 완료 이벤트를 받지 않는다."""
 
     def setUp(self):
-        user = get_user_model().objects.create_user("tester", password="cellsync-test-1234")
+        user = get_user_model().objects.create_user("tester", password="linesync-test-1234")
         self.client = APIClient()
         self.client.force_authenticate(user)
         self.wo = WorkOrder.objects.create(

@@ -96,7 +96,7 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 ```bash
 ~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
 ~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
-~/env_isaacsim/bin/python isaac_factory.py --web --speed 2   # 웹(CellSync) 연동
+~/env_isaacsim/bin/python isaac_factory.py --web --speed 2   # 웹(LineSync) 연동
 ```
 
 주요 옵션: `--floor epoxy|tile`(기본 매끈한 에폭시 바닥), `--view inside|overview|cell`, `--no-roof`, `--no-pose-buffer`(비교용, 시각 모델 자세를 매 스텝 바로 씀).
@@ -154,7 +154,7 @@ blender -b --python blender/line_assets.py            # 부품·설비 에셋 �
 | ST40 트림 | 트림 장착, 나사 2개 |
 | ST50 적재 | 지게차 구역 앞 **완성품 랙**에 8짝까지 채움. 다 차면 지게차가 창고로 옮기고 빈 랙을 가져다 놓는다 |
 
-- **시연 카메라**: 창에서 숫자 키 1~7로 장면(전체·라인·조립·검사·불량·완성품·부품 공급)을 바꾼다. 0을 누르거나 `--tour`로 켜면 차례로 돈다.
+- **시연 카메라**: 창에서 숫자 키 1~7로 장면(전체·라인·조립·검사·불량·완성품·부품 공급)을 바꾼다. 웹 주문이 있으면 그 주문을 만드는 라인을, 없으면 2라인을 비춘다. 0을 누르거나 `--tour`로 켜면 차례로 돈다.
 - **껐다 켜기**: 웹 주문을 만들던 중에 꺼도, 다시 켜면 그 주문부터 랙에 실어 이어서 만든다.
 - **부품 공급**: 공정마다 랙이 2개라 하나를 채우러 간 동안 다른 하나로 조립한다. AMR이 빈 랙을 슈퍼마켓으로 가져가 채워 같은 자리에 돌려놓는다. 반대쪽 랙으로 버틸 시간이 짧은 것부터 간다.
 - **순서 공급(JIS)**: 모듈 랙을 채울 때 만들 차량과 순서가 정해지고(웹 주문 먼저), 패널과 트림도 그 순서를 따른다.
@@ -171,7 +171,7 @@ blender -b --python blender/line_assets.py            # 부품·설비 에셋 �
 | factory_twin/isaac/line_scene.py, line_visual.py | Isaac 씬, 상태를 화면에 옮기는 연출 |
 | tests/test_line3.py | 충돌 없음·불량 분기·순서·웹 판정·로봇 도달 테스트 |
 
-## CellSync 웹 연동 (factory_twin/bridge.py)
+## LineSync 웹 연동 (factory_twin/bridge.py)
 
 웹(Django)이 MES, 시뮬레이션이 관제 시스템 역할을 나눈다. 웹은 작업지시와 공급 요청을 만들고 우선순위(수동 가산 → 납기 여유)를 정한다.
 시뮬레이션은 어느 셀이든 다음 차량이 필요해지면 웹의 배차 대기 1순위를 그 셀에 맡겨 도어와 모듈을 운반하고, 진행 상황을 웹에 돌려준다(`--web-cell N`이면 그 셀에서만). 대기 작업이 없으면 자체 차량(S001…)을 만든다.
@@ -195,9 +195,9 @@ blender -b --python blender/line_assets.py            # 부품·설비 에셋 �
 
 ```bash
 # 웹 (backend/.env에 RMF_MODE=rmf)
-python manage.py bridge_token            # sim-bridge 토큰 발급 → simulation/.env 의 CELLSYNC_TOKEN
+python manage.py bridge_token            # sim-bridge 토큰 발급 → simulation/.env 의 LINESYNC_TOKEN
 python manage.py runserver
-# 시뮬레이션 (simulation/.env: CELLSYNC_URL=http://127.0.0.1:8000, CELLSYNC_TOKEN=...)
+# 시뮬레이션 (simulation/.env: LINESYNC_URL=http://127.0.0.1:8000, LINESYNC_TOKEN=...)
 python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
 ~/env_isaacsim/bin/python isaac_factory.py --web     # Isaac
 ```

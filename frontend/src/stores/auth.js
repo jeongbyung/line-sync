@@ -3,15 +3,15 @@ import { computed, ref } from 'vue'
 import api from '../api'
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref(localStorage.getItem('cellsync_token') || '')
-  const user = ref(JSON.parse(localStorage.getItem('cellsync_user') || 'null'))
+  const token = ref(localStorage.getItem('linesync_token') || '')
+  const user = ref(JSON.parse(localStorage.getItem('linesync_user') || 'null'))
   const isLoggedIn = computed(() => !!token.value)
 
   function save(data) {
     token.value = data.token
     user.value = data.user
-    localStorage.setItem('cellsync_token', data.token)
-    localStorage.setItem('cellsync_user', JSON.stringify(data.user))
+    localStorage.setItem('linesync_token', data.token)
+    localStorage.setItem('linesync_user', JSON.stringify(data.user))
   }
 
   // 역할(F01): 서버가 준 can 목록으로 버튼을 켜고 끈다. 실제 검사는 서버가 한다
@@ -19,7 +19,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function setUser(data) {
     user.value = data
-    localStorage.setItem('cellsync_user', JSON.stringify(data))
+    localStorage.setItem('linesync_user', JSON.stringify(data))
   }
 
   async function refresh() {
@@ -45,8 +45,8 @@ export const useAuthStore = defineStore('auth', () => {
     try { await api.post('/accounts/logout/') } catch { /* 토큰이 이미 없으면 무시 */ }
     token.value = ''
     user.value = null
-    localStorage.removeItem('cellsync_token')
-    localStorage.removeItem('cellsync_user')
+    localStorage.removeItem('linesync_token')
+    localStorage.removeItem('linesync_user')
   }
 
   return { token, user, isLoggedIn, can, refresh, chooseRole, login, signup, logout }

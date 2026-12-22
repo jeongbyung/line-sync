@@ -100,6 +100,15 @@ def test_web_order_event_order_and_pass():
     assert seq == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE", "CELL_START", "CELL_DONE", "INSPECT_OK", "UNIT_FINISHED"]
 
 
+def test_camera_follows_line_with_web_orders():
+    f = Factory(3, Params(ng_every=0))
+    assert f.web_line(2) == 2                                 # 웹 주문이 없으면 그대로
+    orders = [Unit(f"V{i}", "A", external_id=f"ST-{i}") for i in range(3)]
+    f.unit_source = lambda line: orders.pop(0) if orders and line == 3 else None
+    run(f, 60)
+    assert f.web_line(2) == 3
+
+
 def test_web_verdict_ng_is_diverted():
     f = web_factory(lambda u: "ok", lambda u: "ng" if u.vehicle == "V002" else "ok")
     run(f, 1500)
@@ -188,8 +197,11 @@ def test_line_bridge_routes_by_web_verdict(monkeypatch):
     f.bus.subscribe(f.ev.append)
     br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
     time.sleep(0.1)
+    waited = set()
     while f.now < 1200:
         br.tick()
+        if f.now < 200 and round(f.now * 10) % 50 == 0:
+            waited |= {u["vehicle"] for u in br.state_payload()["lines"][0]["waiting"]}
         f.tick(0.1)
         if f.now % 4 < 0.1:
             time.sleep(0.004)
@@ -200,6 +212,7 @@ def test_line_bridge_routes_by_web_verdict(monkeypatch):
     assert reason == {"V2": "체결 재검토 (웹 판정)", "V3": "품번 불일치"}
     assert [e for w, e in web.posts if w in ("1", "WO-1")] == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE", "AT_STATION", "FASTENED"]
     assert ("WO-3", "FASTENED") not in web.posts
+    assert waited == {"V1", "V2", "V3"}                       # 투입 전에는 '대기'로 보인다
     assert web.sim["layout"]["kind"] == "line3" and len(web.sim["layout"]["nodes"]) == 6
     st = web.sim["state"]
     assert len(st["robots"]) == 11 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}

@@ -4,7 +4,7 @@ import axios from 'axios'
 const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api' })
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('cellsync_token')
+  const token = localStorage.getItem('linesync_token')
   if (token) config.headers.Authorization = `Token ${token}`
   return config
 })
@@ -13,7 +13,7 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401 && !location.pathname.startsWith('/login')) {
-      localStorage.removeItem('cellsync_token')
+      localStorage.removeItem('linesync_token')
       location.href = '/login'
     }
     return Promise.reject(err)

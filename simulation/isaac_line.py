@@ -1,7 +1,7 @@
 """Isaac Sim 3라인 지그 AGV 도어 조립 공장.
 
   ~/env_isaacsim/bin/python isaac_line.py                    # 창으로 보기 (2배속)
-  ~/env_isaacsim/bin/python isaac_line.py --web              # CellSync 웹과 연동
+  ~/env_isaacsim/bin/python isaac_line.py --web              # LineSync 웹과 연동
   ~/env_isaacsim/bin/python isaac_line.py --view ng          # 불량 포켓 앞에서 시작
   ~/env_isaacsim/bin/python isaac_line.py --tour             # 카메라가 장면을 차례로 돈다 (영상 촬영용)
   ~/env_isaacsim/bin/python isaac_line.py --headless --duration 300 --snap-every 60 --view overview
@@ -29,7 +29,7 @@ ap.add_argument("--skip", type=float, default=0.0, help="그리기 전에 미리
 ap.add_argument("--clean", action="store_true", help="Isaac 편집 패널을 숨기고 공장 화면만 크게 (F7로 되돌림)")
 ap.add_argument("--tour", action="store_true", help="시작부터 장면을 차례로 돈다 (숫자 0으로 켜고 끄기)")
 ap.add_argument("--tour-sec", type=float, default=10.0, help="장면마다 머무는 실제 초")
-ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env)")
+ap.add_argument("--web", action="store_true", help="LineSync 웹과 연동 (simulation/.env)")
 args = ap.parse_args()
 
 from isaacsim import SimulationApp
@@ -76,25 +76,32 @@ if args.web:
     print(f"[web] {bridge.base} 연동", flush=True)
 
 mid = PITCH * (args.lines - 1) / 2
-ly = PITCH * min(1, args.lines - 1)          # 가까이 보는 화면은 가운데 라인
-VIEWS = {
-    "overview": ((8.0, -30.0, 34.0), (21.0, mid - 1.0, 0.0)),
-    "line": ((-7.0, ly - 9.0, 8.5), (13.0, ly + 1.0, 0.5)),
-    "assembly": ((9.9, ly + 1.5, 2.5), (6.3, ly + 0.5, 0.85)),
-    "inspect": ((16.2, ly - 4.6, 2.9), (19.9, ly + 0.2, 1.2)),
-    "ng": ((23.6, ly - 5.6, 3.0), (20.3, ly - 1.6, 0.8)),
-    "pallet": ((39.0, ly - 9.0, 5.2), (39.0, ly + 1.0, 0.6)),
-    "supply": ((-7.0, ly + 6.4, 4.0), (8.0, ly + 4.4, 0.6)),
-}
+HOME_LINE = min(2, args.lines)               # 웹 주문이 없을 때 가까이 보는 라인
+
+
+def view_of(name, line=HOME_LINE):
+    """장면의 (카메라 위치, 바라보는 점). 전체 화면 말고는 라인을 골라 볼 수 있다."""
+    ly = PITCH * (line - 1)
+    return {
+        "overview": ((8.0, -30.0, 34.0), (21.0, mid - 1.0, 0.0)),
+        "line": ((-7.0, ly - 9.0, 8.5), (13.0, ly + 1.0, 0.5)),
+        "assembly": ((9.9, ly + 1.5, 2.5), (6.3, ly + 0.5, 0.85)),
+        "inspect": ((16.2, ly - 4.6, 2.9), (19.9, ly + 0.2, 1.2)),
+        "ng": ((23.6, ly - 5.6, 3.0), (20.3, ly - 1.6, 0.8)),
+        "pallet": ((39.0, ly - 9.0, 5.2), (39.0, ly + 1.0, 0.6)),
+        "supply": ((-7.0, ly + 6.4, 4.0), (8.0, ly + 4.4, 0.6)),
+    }[name]
+
+
 views = args.view.split(",")
-eye, tgt = VIEWS[views[0]]
+eye, tgt = view_of(views[0])
 set_camera_view(eye=np.array(eye), target=np.array(tgt))
 shots = []
 snap_at = sorted(float(t) for t in args.snap_at.split(",") if t)
 if args.snap_every > 0 or snap_at:
     import omni.replicator.core as rep
     for v in views:
-        cam = rep.create.camera(position=VIEWS[v][0], look_at=VIEWS[v][1], focal_length=18.0)
+        cam = rep.create.camera(position=view_of(v)[0], look_at=view_of(v)[1], focal_length=18.0)
         an = rep.AnnotatorRegistry.get_annotator("rgb")
         an.attach([rep.create.render_product(cam, (1920, 1080))])
         shots.append((v, an))
@@ -109,9 +116,10 @@ class Camera:
     def __init__(self, tour, hold):
         import carb.input
         import omni.appwindow
-        self.cur = [np.array(v, float) for v in VIEWS[views[0]]]
+        self.cur = [np.array(v, float) for v in view_of(views[0])]
         self.src = self.dst = self.cur
         self.t0, self.name = -99.0, views[0]
+        self.line = HOME_LINE                           # 웹 주문이 있으면 그 라인으로 바뀐다
         self.tour, self.hold, self.next = tour, hold, time.perf_counter() + hold
         K = carb.input.KeyboardInput
         self.map = {k: n for i, n in enumerate(self.KEYS, 1) for k in (getattr(K, f"KEY_{i}"), getattr(K, f"NUMPAD_{i}"))}
@@ -137,8 +145,9 @@ class Camera:
             self.src = [eye, eye + ahead * np.linalg.norm(self.dst[1] - self.dst[0])]
         except Exception:
             self.src = self.cur
-        self.dst, self.name, self.t0 = [np.array(v, float) for v in VIEWS[name]], name, time.perf_counter()
-        print(f"[view] {name}", flush=True)
+        self.line = fac.web_line(self.line)
+        self.dst, self.name, self.t0 = [np.array(v, float) for v in view_of(name, self.line)], name, time.perf_counter()
+        print(f"[view] {name} L{self.line}", flush=True)
 
     def update(self):
         now = time.perf_counter()

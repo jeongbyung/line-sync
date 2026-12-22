@@ -8,7 +8,7 @@ export const EVENT_LABEL = {
   LINESIDE_USED: '공정 앞 재고 사용',
   DISPATCHED: '배차 · 운반 시작',
   AMR_ARRIVED: 'AMR 도착',
-  HANDOVER_DONE: '컨베이어 인계 완료',
+  HANDOVER_DONE: '부품 인계 완료',
   AT_STATION: '체결 위치 도착',
   FASTENED: '체결 완료',
 }
