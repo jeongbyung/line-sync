@@ -2,7 +2,7 @@
 
 담당: 김병관 · 웹과의 연동 규약: [../docs/시뮬레이션_연동.md](../docs/시뮬레이션_연동.md)
 
-지금 시연하는 공장은 **3라인 지그 AGV 공장**입니다 → [실행 방법과 구성](#3라인-지그-agv-공장-isaac_linepy). 아래 셀 5개 공장(`isaac_factory.py`)은 그 전 단계이고, KPI 실험은 그 공장으로 했습니다.
+지금 시연하는 공장은 **3라인 지그 AGV 공장**입니다 → [실행 방법과 구성](#3라인-지그-agv-공장-isaac_linepy). 아래 셀 5개 공장(`isaac_factory.py`)은 그 전 단계입니다. KPI는 [3차 실험](docs/KPI_3차실험.md)이 지금 공장, 1·2차가 이전 공장의 결과입니다.
 
 ![3라인 공장](../docs/images/line_overview.jpg)
 
@@ -203,6 +203,16 @@ python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AM
 ```
 
 ## KPI 실험
+
+**3차 (지금 공장)** [docs/KPI_3차실험.md](docs/KPI_3차실험.md): 3라인 공장에서 라인당 공급 AMR·지그 AGV 대수, 랙 용량, 고장, 불량 비율을 1시간 × 시드 20개로 비교.
+실측 지연을 넣으면 AMR 2대로는 94대/h에 그치고, AMR을 3대로 늘리거나(121대/h) 랙 용량을 1.25배로 키우면(124대/h) 회복한다.
+
+```bash
+python3 -m experiments.kpi3       # 약 40초 (22 프로세스) → docs/kpi3/results.json
+python3 -m experiments.plots3     # docs/images/kpi3_supply.png
+```
+
+**1·2차 (이전 셀 5개 공장)**
 
 [docs/KPI_실험.md](docs/KPI_실험.md): 생산 방식·JIS 요청 시점, AMR 대수, 배차 규칙, 외란, 교통 제어를 1시간 × 시드 5개로 비교.
 JIS ETA 기준 요청(완성품 +21%, 순서 어긋남 5.8%)과, 실험 중 찾은 교착 해소 버그(단일 차로 마주 보기 → 여러 칸 후진) 수정 포함.
