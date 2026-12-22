@@ -6,16 +6,18 @@ LLM 출력의 근거 ID가 입력에 없으면 그 항목은 버린다(환각 �
 
 import json
 import time
+from datetime import timedelta
 
 import requests
 from django.conf import settings
 from django.utils import timezone
 
 from . import prompts, screw_ml
-from .models import ActionNote, FasteningResult, SupplyTask, WorkOrder
+from .models import ActionNote, AmrIncident, FasteningResult, SupplyTask, WorkOrder
 from .services import ACTIVE_STATUSES, risk_level, slack_sec
 
 TOP_N = 5
+SHIFT = timedelta(hours=8)          # 인계서에 넣는 고장 기록의 범위
 
 
 def build_context(now=None):
@@ -64,12 +66,31 @@ def build_context(now=None):
     ]
 
     return {
+        "equipment_incidents": incident_context(now),
         "generated_at": now.astimezone().strftime("%Y-%m-%d %H:%M"),
         "supply_risks": supply,
         "fastening_reviews": reviews,
         "holds": holds,
         "recent_notes": notes,
     }
+
+
+def incident_context(now):
+    """지난 8시간의 AMR 고장. 아직 안 끝난 것 먼저, 그다음 오래 멈춘 순. 시간은 공장(시뮬레이션) 시간."""
+    rows = list(AmrIncident.objects.filter(occurred_at__gte=now - SHIFT).prefetch_related("actions"))
+    rows.sort(key=lambda r: (r.status not in AmrIncident.ACTIVE, -(r.stop_sec or 0)))
+    return [{
+        "id": f"IN-{r.pk}", "amr": r.amr_id, "line": r.line, "title": r.title, "level": r.get_level_display(),
+        "status": r.get_status_display(), "stop_sec": r.stop_sec and round(r.stop_sec),
+        "response_sec": r.response_sec and round(r.response_sec), "blocked_amrs": r.max_blocked,
+        "actions": [f"{a.get_kind_display()} {a.get_status_display()}" for a in r.actions.all()],
+        "resolution": r.resolution or None,
+    } for r in rows[:TOP_N]]
+
+
+def _incident_text(r):
+    stop = f"통로 정지 {r['stop_sec']}초" if r["stop_sec"] is not None else "아직 정지 중"
+    return f"라인 {r['line']} {r['amr']} {r['title']} ({r['status']}), {stop}" + (f", {r['resolution']}" if r["resolution"] else "")
 
 
 def rule_based_report(context):
@@ -84,6 +105,9 @@ def rule_based_report(context):
     lines.append("■ 대기 작업")
     for h in context["holds"]:
         lines.append(f"- {h['work_order']} {h['vehicle']} {h['reason']}")
+    if context.get("equipment_incidents"):
+        lines.append("■ AMR 고장 (최근 8시간)")
+        lines += [f"- {r['id']} {_incident_text(r)}" for r in context["equipment_incidents"]]
     return "\n".join(lines)
 
 
@@ -95,6 +119,8 @@ def _known_refs(context):
         refs.update([r["work_order"], r["vehicle"], r["lot"]])
     for h in context["holds"]:
         refs.update([h["work_order"], h["vehicle"]])
+    for r in context.get("equipment_incidents", []):
+        refs.update([r["id"], r["amr"]])
     return refs
 
 
@@ -103,7 +129,7 @@ def validate_report(report, context):
     known = _known_refs(context)
     clean = {"summary": str(report.get("summary", ""))[:300]}
     dropped = 0
-    for key in ("supply_risks", "fastening_reviews", "holds"):
+    for key in ("supply_risks", "fastening_reviews", "holds", "equipment_incidents"):
         items = []
         for item in report.get(key) or []:
             refs = [r for r in (item.get("ref") or []) if isinstance(r, str)]
@@ -132,6 +158,11 @@ def fallback_report(context):
             for r in context["fastening_reviews"]
         ],
         "holds": [{"ref": [h["work_order"]], "issue": h["reason"], "action": "공급 로트 품번 재확인"} for h in context["holds"]],
+        "equipment_incidents": [
+            {"ref": [r["id"], r["amr"]], "issue": _incident_text(r),
+             "action": "같은 AMR의 재발 여부 확인" if r["resolution"] else "복구 상태 확인"}
+            for r in context.get("equipment_incidents", [])
+        ],
         "next_shift_checklist": [],
     }
 
