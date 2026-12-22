@@ -292,6 +292,7 @@ class Fault:
     tries: int = 0
     first_action: float | None = None        # 첫 조치까지 걸린 시간
     stop_sec: float | None = None   # 통로를 막고 서 있던 시간
+    max_blocked: int = 0            # 뒤에 가장 많이 막혔을 때의 AMR 수
     resolution: str = ""
     bay: str = ""
 
@@ -966,7 +967,9 @@ class Line:
                 self.break_down(a, "drive" if self.f.rng.random() < p.hard_ratio else "path")
                 return True
             return False
-        a.v = 0.0 if ft.state in ("down", "retry", "called", "repair") else a.v
+        if ft.state in ("down", "retry", "called"):
+            a.v = 0.0
+            ft.max_blocked = max(ft.max_blocked, self.blocked_by(a))
         gone = now - ft.since
         if ft.state == "down":
             if p.react is not None and gone >= p.react:

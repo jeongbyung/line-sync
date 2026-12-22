@@ -408,3 +408,67 @@ def test_many_faults_never_collide_or_stop_the_line(seed):
     for kind, bay in ln.bays.items():
         assert sum(rk.present for rk in ln.racks.values() if rk.kind == kind) + (bay.back is not None) + (bay.out is not None) \
             + sum(a.rack is not None and a.rack.kind == kind for a in ln.amrs) == 3
+
+
+class FakeIncidentWeb:
+    """고장 API만 흉내 내는 웹. 관제자는 고장이 보이면 재시도하고, 실패하면 현장 출동을 누른다."""
+
+    def __init__(self):
+        self.inc, self.acts, self.demo, self.down = {}, [], [], 0
+        self.inc[1] = {"id": 1, "sim_key": "isaac-0-9", "source": "isaac", "status": "OPEN"}        # 지난 실행이 남긴 것
+
+    def __call__(self, method, path, body=None):
+        import urllib.error
+        if "/incidents/" in path and method == "POST" and self.down:
+            self.down -= 1
+            raise urllib.error.URLError("웹이 잠깐 꺼짐")
+        if method == "POST" and path == "/api/incidents/":
+            r = {"id": len(self.inc) + 1, "status": "OPEN", **body}
+            self.inc[r["id"]] = r
+            self._press(r["id"], "retry")
+            return 201, r
+        if method == "PATCH" and path.startswith("/api/incidents/"):
+            self.inc[int(path.split("/")[3])].update(body)
+            return 200, {}
+        if method == "PATCH" and path.startswith("/api/incident-actions/"):
+            a = self.acts[int(path.split("/")[3])]
+            a.update(body)
+            if a["status"] == "FAILED" and a["kind"] == "retry":
+                self._press(a["incident"], "dispatch")
+            return 200, {}
+        if path.startswith("/api/incidents/"):
+            return 200, [r for r in self.inc.values() if r["status"] in ("OPEN", "ACTING")]
+        if path.startswith("/api/incident-actions/"):
+            return 200, [a for a in self.acts if a["status"] == "PENDING"]
+        if path == "/api/sim/faults/":
+            return 200, list(self.demo)
+        return 200, []
+
+    def _press(self, inc, kind):
+        self.acts.append({"id": len(self.acts), "incident": inc, "kind": kind, "status": "PENDING"})
+
+
+@pytest.mark.parametrize("code, kinds, how", [("path", ["retry"], "원격 재시도"), ("drive", ["retry", "dispatch"], "현장 정비")])
+def test_bridge_runs_operator_actions(monkeypatch, code, kinds, how):
+    import time
+
+    from factory_twin.line_bridge import LineBridge
+    web = FakeIncidentWeb()
+    monkeypatch.setattr(LineBridge, "_request", lambda self, m, p, b=None: web(m, p, b))
+    f = Factory(1, Params(ng_every=0))
+    br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
+    time.sleep(0.9)
+    assert web.inc[1]["status"] == "CLOSED"                    # 지난 실행의 고장은 닫는다
+    web.down = 1                                               # 첫 등록은 실패해도 다시 보낸다
+    web.demo.append({"id": 7, "line": 1, "code": code})
+    seen, end = [], time.time() + 12
+    while time.time() < end and not (2 in web.inc and web.inc[2]["status"] == "RESOLVED"):
+        br.tick()
+        f.tick(0.1)
+        seen += [r["fault"] for r in br.state_payload()["robots"] if r["broken"]]
+        time.sleep(0.0005)
+    br.close()
+    r = web.inc[2]
+    assert (r["status"], r["resolution"], r["code"]) == ("RESOLVED", how, code) and r["stop_sec"] > 0 and r["response_sec"] > 0
+    assert [(a["kind"], a["status"]) for a in web.acts] == list(zip(kinds, ["FAILED", "SUCCEEDED"][-len(kinds):]))
+    assert seen and seen[-1]["id"] == 2 and {"blocked", "shortage", "sec"} <= seen[0].keys() and len(f.faults) == 1
