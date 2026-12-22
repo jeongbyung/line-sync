@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import math
+import time
 import urllib.error
 
 from .bridge import WebBridge
@@ -21,11 +22,16 @@ PHASE = {"IDLE": "IDLE", "TO_RACK": "TO_PICKUP", "PICK_RACK": "LOADING", "TO_MAR
          "TO_STATION": "TO_DROPOFF", "PLACE_RACK": "UNLOADING"}
 
 
+WAIT_SEC = 8.0             # 웹 답을 기다리는 최대 시간. 배속과 상관없게 실제 시간으로 잰다
+
+
 class LineBridge(WebBridge):
     def __init__(self, fac: Factory, *a, **kw):
         self.checked: dict[str, str] = {}          # 작업지시 → "ok" | "hold"
         self.verdicts: dict[str, str] = {}         # 작업지시 → "ok" | "ng" | "none"
+        self._asked: dict[tuple, float] = {}       # (무엇, 작업지시) → 처음 물어본 실제 시각
         super().__init__(fac, *a, **kw)
+        fac.p.verdict_wait = math.inf              # 얼마나 기다릴지는 브리지가 정한다
         fac.web_part_check, fac.web_verdict = self._part_check, self._verdict
 
     # ---------- 웹의 답 (전송 스레드) ----------
@@ -43,14 +49,18 @@ class LineBridge(WebBridge):
 
     # ---------- 공장이 묻는 것 (메인 루프) ----------
     def _part_check(self, u) -> str | None:
-        return self.checked.get(self.wo_of.get(u.external_id))
+        wo = self.wo_of.get(u.external_id)
+        return self.checked.get(wo) or ("ok" if self._too_late("part", wo) else None)
+
+    def _too_late(self, what: str, wo) -> bool:
+        return time.monotonic() - self._asked.setdefault((what, wo), time.monotonic()) > WAIT_SEC
 
     def _verdict(self, u) -> str | None:
         wo = self.wo_of.get(u.external_id)
         if wo in self.held:                        # 품번 확인 답이 늦어 이미 조립한 차량도 여기서 걸러 낸다
             self.prod.fault[u.vehicle] = "품번 불일치"
             return "ng"
-        return self.verdicts.get(wo)
+        return self.verdicts.get(wo) or ("none" if self._too_late("verdict", wo) else None)
 
     # ---------- 웹 지도 ----------
     def layout_payload(self) -> dict:

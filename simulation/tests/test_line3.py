@@ -183,6 +183,8 @@ def test_late_mismatch_is_still_caught(monkeypatch):
     u = Unit("V9", "A", external_id="ST-9")
     br.wo_of["ST-9"] = "WO-9"
     assert br._verdict(u) is None
+    monkeypatch.setattr("factory_twin.line_bridge.WAIT_SEC", -1.0)
+    assert br._verdict(u) == "none" and br._part_check(u) == "ok"      # 웹이 끝내 답하지 않으면 라인을 세우지 않는다
     br.held.add("WO-9")
     assert br._verdict(u) == "ng" and f.ng_reason(u) == "품번 불일치"
     br.close()

@@ -610,6 +610,7 @@ class Line:
             if f.now - st.asked < f.p.verdict_wait:
                 return                                   # 웹 판정을 기다린다
             verdict = "none"
+        if verdict == "none":
             f.bus.emit(f.now, "VERDICT_TIMEOUT", line=self.k, vehicle=u.vehicle)
         if verdict == "ng":
             a.ng_reason = reason or f.ng_reason(u)
