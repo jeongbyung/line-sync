@@ -351,20 +351,23 @@ class Line:
                 n = RACK_CAP[rk.kind]
                 n = max(2, n - 2 * self.k) if i == 0 else n
                 rk.items = [{} for _ in range(n)]
-        # 모듈 랙: ST10에 온 차량 것부터 순서대로
-        seq = [wip["ST10"]] + [f.own_unit() for _ in range(8)]
-        self.racks["ST10", 0].items = [{"car": u.car_type, "unit": u} for u in seq[:3]]
-        self.racks["ST10", 1].items = [{"car": u.car_type, "unit": u} for u in seq[3:]]
+        # 모듈 랙: 하나는 ST10에 온 차량 것부터 순서대로 들어 있고, 다른 하나는 AMR이 막 채우러 간 참이다.
+        # 그래서 시작하자마자 웹 주문이 이 랙에 실린다
+        seq = [wip["ST10"]] + [f.own_unit() for _ in range(2)]
+        self.racks["ST10", 0].items = [{"car": u.car_type, "unit": u} for u in seq]
         self.plan.extend(seq[1:])
         trims = [wip["ST40"], wip["ST30"], wip["ST20"]] + seq
         self.racks["ST40", 0].items = [{"car": u.car_type, "unit": u} for u in trims[:3]]
-        self.racks["ST40", 1].items = [{"car": u.car_type, "unit": u} for u in trims[3:7]]
-        self.trim_queue.extend(trims[7:])
+        self.racks["ST40", 1].items = [{"car": u.car_type, "unit": u} for u in trims[3:]]
         self.pallets[0].items = [f.own_unit(inject=False) for _ in range(3 + self.k)]
         for i in range(self.k % 3 + 1):
             self.stored[i] = [f.own_unit(inject=False) for _ in range(PALLET_CAP)]
         for i, a in enumerate(self.amrs):
-            a.place(self.amr_ring, self.amr_ring.at(26.0 - 15.0 * i - 2 * self.k, self.oy + Y_MKT))
+            a.place(self.amr_ring, self.amr_ring.at(26.0 - 13.0 * i - self.k, self.oy + Y_MKT))
+        a, rk = self.amrs[-1], self.racks["ST10", 1]
+        a.rack = a.job = rk
+        rk.present, rk.claimed = False, a.id
+        self._go_market(a)
 
     # -------------------------------------------------------------------------------- 한 스텝
     def tick(self, dt: float) -> None:

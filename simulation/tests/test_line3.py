@@ -137,6 +137,8 @@ class FakeWeb:
         if path.startswith("/api/sim/"):
             self.sim[path.split("/")[3]] = body
             return 201, {}
+        if method == "GET" and path == "/api/work-orders/":
+            return 200, []
         if method == "GET" and "/work-orders/" in path:
             return 200, {"fastening": {"judgement": "REVIEW" if "WO-2" in path else "OK", "judgement_label": ""}}
         if method == "GET":
@@ -172,6 +174,55 @@ def test_line_bridge_routes_by_web_verdict(monkeypatch):
     assert web.sim["layout"]["kind"] == "line3" and len(web.sim["layout"]["nodes"]) == 6
     st = web.sim["state"]
     assert len(st["robots"]) == 11 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
+
+
+def test_unfinished_web_orders_are_resumed(monkeypatch):
+    """모듈을 내려놓은 뒤 꺼진 주문은 다시 조립하고, 이미 보고한 운반은 다시 보고하지 않는다."""
+    import time
+
+    from factory_twin.line_bridge import LineBridge
+    row = {"id": 5, "code": "ST-5", "vehicle_no": "V5", "car_type": "A", "work_order": "WO-5", "part_no": "DM-A01",
+           "priority_boost": 0, "slack_sec": 0}
+    done = {**row, "id": 6, "code": "ST-6", "vehicle_no": "V6", "work_order": "WO-6"}
+    mock = {**row, "id": 7, "code": "ST-7", "vehicle_no": "V7", "work_order": "WO-7"}
+    posts = []
+
+    def web(self, method, path, body=None):
+        if path.startswith("/api/sim/"):
+            return 201, {}
+        if path == "/api/work-orders/":
+            return 200, [{"code": "WO-5", "status": "AT_STATION"}, {"code": "WO-6", "status": "FASTENED"},
+                         {"code": "WO-7", "status": "HANDED_OVER"}]
+        if method == "GET" and path.endswith("/events/"):
+            return 200, [{"event_type": "DISPATCHED", "source": "mock" if "/7/" in path else "isaac", "occurred_at": "1"}]
+        if method == "GET" and "/work-orders/" in path:
+            return 200, {"fastening": {"judgement": "OK"}}
+        if method == "GET":
+            return 200, [row, done, mock] if "HANDED_OVER" in path else []
+        posts.append((path.split("/")[3], body["event_type"]))
+        return 201, {"payload": {}}
+
+    monkeypatch.setattr(LineBridge, "_request", web)
+    f = Factory(1, Params(ng_every=0))
+    f.ev = []
+    f.bus.subscribe(f.ev.append)
+    br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
+    assert br.resume_ready.wait(2)
+    while f.now < 400:
+        f.tick(0.1)
+        if f.now % 4 < 0.1:
+            time.sleep(0.004)
+    br.close()
+    assert types(f, "V5")[-1] == "UNIT_FINISHED" and not types(f, "V6") and not types(f, "V7")
+    assert posts == [("WO-5", "AT_STATION"), ("WO-5", "FASTENED")]
+
+
+def test_first_web_order_is_judged_early():
+    """시작할 때 대기 중이던 웹 주문은 시뮬 3분 안에 검사 결과까지 나온다 (시연 대기 시간)."""
+    f = web_factory(lambda u: "ok", lambda u: "ok", n=1)
+    while f.now < 400 and "INSPECT_OK" not in types(f, "V001"):
+        f.tick(0.1)
+    assert f.now < 180
 
 
 def test_late_mismatch_is_still_caught(monkeypatch):

@@ -3,7 +3,10 @@
   ~/env_isaacsim/bin/python isaac_line.py                    # 창으로 보기 (2배속)
   ~/env_isaacsim/bin/python isaac_line.py --web              # CellSync 웹과 연동
   ~/env_isaacsim/bin/python isaac_line.py --view ng          # 불량 포켓 앞에서 시작
+  ~/env_isaacsim/bin/python isaac_line.py --tour             # 카메라가 장면을 차례로 돈다 (영상 촬영용)
   ~/env_isaacsim/bin/python isaac_line.py --headless --duration 300 --snap-every 60 --view overview
+
+창에서 숫자 키로 장면 전환: 1 전체 · 2 라인 · 3 조립 · 4 검사 · 5 불량 · 6 완성품/지게차 · 7 부품 공급 · 0 자동 순회 켜고 끄기
 """
 import argparse
 import json
@@ -23,6 +26,8 @@ ap.add_argument("--roof", action="store_true", help="천장을 덮는다")
 ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--ng-every", type=int, default=9, help="자체 차량 몇 대마다 불량 데이터를 넣을지 (0이면 안 넣음)")
 ap.add_argument("--skip", type=float, default=0.0, help="그리기 전에 미리 진행할 시뮬 초")
+ap.add_argument("--tour", action="store_true", help="시작부터 장면을 차례로 돈다 (숫자 0으로 켜고 끄기)")
+ap.add_argument("--tour-sec", type=float, default=10.0, help="장면마다 머무는 실제 초")
 ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env)")
 args = ap.parse_args()
 
@@ -94,6 +99,63 @@ if args.snap_every > 0 or snap_at:
         shots.append((v, an))
 
 
+class Camera:
+    """숫자 키로 장면을 바꾸고 부드럽게 옮겨 간다. 옮기는 동안만 카메라를 잡으므로 마우스 조작과 싸우지 않는다."""
+
+    KEYS = ("overview", "line", "assembly", "inspect", "ng", "pallet", "supply")
+    MOVE = 1.6      # 장면 사이를 옮겨 가는 시간(초)
+
+    def __init__(self, tour, hold):
+        import carb.input
+        import omni.appwindow
+        self.cur = [np.array(v, float) for v in VIEWS[views[0]]]
+        self.src = self.dst = self.cur
+        self.t0, self.name = -99.0, views[0]
+        self.tour, self.hold, self.next = tour, hold, time.perf_counter() + hold
+        K = carb.input.KeyboardInput
+        self.map = {k: n for i, n in enumerate(self.KEYS, 1) for k in (getattr(K, f"KEY_{i}"), getattr(K, f"NUMPAD_{i}"))}
+        self.zero, self.press = (K.KEY_0, K.NUMPAD_0), carb.input.KeyboardEventType.KEY_PRESS
+        self.sub = carb.input.acquire_input_interface().subscribe_to_keyboard_events(
+            omni.appwindow.get_default_app_window().get_keyboard(), self.on_key)
+
+    def on_key(self, e, *_):
+        if e.type == self.press:
+            if e.input in self.map:
+                self.tour = False
+                self.go(self.map[e.input])
+            elif e.input in self.zero:
+                self.tour, self.next = not self.tour, 0.0
+        return True
+
+    def go(self, name):
+        from omni.kit.viewport.utility import get_active_viewport
+        try:                                            # 마우스로 옮겨 둔 자리에서 출발한다
+            m = get_active_viewport().transform
+            eye = np.array([m[3][0], m[3][1], m[3][2]], float)
+            ahead = -np.array([m[2][0], m[2][1], m[2][2]], float)
+            self.src = [eye, eye + ahead * np.linalg.norm(self.dst[1] - self.dst[0])]
+        except Exception:
+            self.src = self.cur
+        self.dst, self.name, self.t0 = [np.array(v, float) for v in VIEWS[name]], name, time.perf_counter()
+        print(f"[view] {name}", flush=True)
+
+    def update(self):
+        now = time.perf_counter()
+        if self.tour and now >= self.next:
+            self.go(self.KEYS[(self.KEYS.index(self.name) + 1) % len(self.KEYS)] if self.name in self.KEYS else self.KEYS[0])
+            self.next = now + self.hold + self.MOVE
+        k = (now - self.t0) / self.MOVE
+        if k > 1.2:
+            return
+        k = min(1.0, max(0.0, k))
+        k = k * k * (3 - 2 * k)
+        self.cur = [a + (b - a) * k for a, b in zip(self.src, self.dst)]
+        set_camera_view(eye=self.cur[0], target=self.cur[1])
+
+
+camera = None if args.headless else Camera(args.tour, args.tour_sec)
+
+
 def step(dt):
     if bridge is not None:
         bridge.tick()
@@ -128,6 +190,8 @@ while app.is_running():
     poses.flush()
     b = time.perf_counter()
     draw = not args.headless or (shots and fac.now >= next_snap)
+    if camera is not None:
+        camera.update()
     if draw:
         app.update()
     if shots and fac.now >= next_snap:

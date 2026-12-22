@@ -14,7 +14,7 @@ import math
 import time
 import urllib.error
 
-from .bridge import WebBridge
+from .bridge import MODULE_PREFIX, WebBridge
 from .line3 import (EMPTY_SLOT, FENCE_X, FG_SLOTS, KIND_KO, MARKET_X, NG_CAP, NG_POCKET, PALLET_CAP, PALLET_X, PALLET_Y,
                     RACK_CAP, RACK_DX, RACK_DX_ST00, RACK_KINDS, RACK_Y, SCREWS, ST, ST_NAME, ST_X, Factory)
 
@@ -29,10 +29,34 @@ class LineBridge(WebBridge):
     def __init__(self, fac: Factory, *a, **kw):
         self.checked: dict[str, str] = {}          # 작업지시 → "ok" | "hold"
         self.verdicts: dict[str, str] = {}         # 작업지시 → "ok" | "ng" | "none"
+        self.delivered: set[str] = set()           # 이전 실행이 이미 공정에 내려놓은 공급 작업
         self._asked: dict[tuple, float] = {}       # (무엇, 작업지시) → 처음 물어본 실제 시각
         super().__init__(fac, *a, **kw)
         fac.p.verdict_wait = math.inf              # 얼마나 기다릴지는 브리지가 정한다
         fac.web_part_check, fac.web_verdict = self._part_check, self._verdict
+
+    # ---------- 끊긴 주문 이어받기 ----------
+    def _find_orphans(self) -> list[dict]:
+        """운반 중에 끊긴 작업 + 모듈은 내려놨지만 조립이 끝나지 않은 주문. 뒤쪽은 다시 랙에 실어 조립부터 잇는다."""
+        out = super()._find_orphans()
+        _, orders = self._request("GET", "/api/work-orders/")
+        open_ = {w["code"] for w in orders if w.get("status") in ("HANDED_OVER", "AT_STATION")}
+        _, rows = self._request("GET", "/api/supply-tasks/?status=HANDED_OVER")
+        for r in rows:
+            if r["work_order"] not in open_ or not r["part_no"].startswith(MODULE_PREFIX):
+                continue
+            _, events = self._request("GET", f"/api/supply-tasks/{r['id']}/events/")
+            disp = [e for e in events if e.get("event_type") == "DISPATCHED"]
+            if disp and max(disp, key=lambda e: e.get("occurred_at", ""))["source"] == self.source:
+                self.delivered.add(r["code"])
+                out.append(r)
+        return out
+
+    def _on_event(self, e: dict) -> None:
+        # 이미 '인계 완료'로 보고한 운반은 다시 보고하지 않는다 (웹 상태가 뒤로 가지 않게)
+        if e.get("external_id") in self.delivered and e["type"] in ("DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE"):
+            return
+        super()._on_event(e)
 
     # ---------- 웹의 답 (전송 스레드) ----------
     def _after_post(self, event_type, wo) -> None:
