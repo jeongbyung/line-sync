@@ -10,15 +10,19 @@ const status = ref('checking')      // checking | off | connecting | live | retr
 const error = ref('')
 const size = ref('')
 const full = ref(false)
+const checked = ref(false)           // 송출 여부를 한 번이라도 확인했는지
+const noRecord = ref(false)          // 녹화 파일을 재생할 수 없음
 
 const TEXT = {
   checking: '송출 상태 확인 중',
-  off: '송출 꺼짐',
+  off: '실시간 송출 꺼짐',
   connecting: '영상 연결 중',
   live: '실시간',
   retry: '다시 연결 중',
 }
 const label = computed(() => TEXT[status.value])
+// 실시간 영상이 없는 동안에는 미리 녹화한 시연 영상을 반복 재생하고, 녹화임을 화면에 표시한다
+const recorded = computed(() => status.value !== 'live' && checked.value && !noRecord.value)
 
 let pc = null
 let session = null
@@ -103,6 +107,7 @@ async function check() {
     if (closed) return
     if (status.value !== 'live') { error.value = errorText(e); set('retry') }
   }
+  checked.value = true
   if (!closed) timer = setTimeout(check, 2000)
 }
 
@@ -133,13 +138,17 @@ onUnmounted(() => {
 <template>
   <div ref="frame" class="stream" :class="{ full }">
     <video ref="video" muted autoplay playsinline aria-label="Isaac Sim 실시간 영상" @resize="onSize" @loadedmetadata="onSize"></video>
-    <div v-if="status !== 'live'" class="cover">
+    <template v-if="recorded">
+      <video class="rec" src="/isaac-recorded.mp4" poster="/isaac-recorded.jpg" muted autoplay loop playsinline aria-label="Isaac Sim 시연 녹화 영상" @error="noRecord = true"></video>
+      <p class="rec-tag"><b>녹화 영상</b>2026-12-22 시연 녹화를 반복 재생 중입니다. 실시간 화면이 아닙니다.<span v-if="error">{{ error }}</span></p>
+    </template>
+    <div v-else-if="status !== 'live'" class="cover">
       <strong>{{ label }}</strong>
       <span v-if="error">{{ error }}</span>
       <span v-else-if="status === 'off'">시뮬레이션 PC에서 <code>python3 cast.py</code>를 실행하고 Isaac Sim 창을 고르면 자동으로 연결됩니다.</span>
     </div>
     <div class="bar">
-      <span class="state" :class="status" role="status"><i></i>{{ label }}<small v-if="size">{{ size }}</small></span>
+      <span class="state" :class="status" role="status"><i></i>{{ label }}<small v-if="recorded">녹화 재생 중</small><small v-else-if="size">{{ size }}</small></span>
       <button type="button" @click="reconnect">다시 연결</button>
       <button type="button" @click="toggleFull">{{ full ? '전체 화면 닫기' : '전체 화면' }}</button>
     </div>
@@ -153,6 +162,10 @@ video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; 
 .cover strong { font-size: 20px; }
 .cover span { color: #a9bdd1; max-width: 46ch; }
 .cover code { color: #9fd0ff; }
+.rec { position: absolute; inset: 0 0 46px; height: calc(100% - 46px); background: #07131f; }
+.rec-tag { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 24px); margin: 0; padding: 7px 12px; border-radius: 8px; background: #07131fd9; font-size: 13px; }
+.rec-tag b { margin-right: 8px; padding: 2px 8px; border-radius: 5px; background: #f0b13c; color: #2b1c00; }
+.rec-tag span { display: block; margin-top: 4px; color: #a9bdd1; }
 .bar { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; background: #0f2234; }
 .state { margin-right: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
 .state small { color: #a9bdd1; font-weight: 400; font-variant-numeric: tabular-nums; }
