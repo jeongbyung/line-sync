@@ -77,6 +77,11 @@ class Params:
     amr_gap: float = 3.2
     verdict_wait: float = 20.0      # 웹 판정을 기다리는 최대 시간(시뮬 초). 넘으면 '판정 없음'으로 통과시키고 기록한다
     ng_every: int = 9               # 자체 차량 n대마다 한 대에 불량 데이터를 넣는다 (0이면 안 넣음)
+    # 아래는 KPI 실험용 변동 (기본은 끔: 시연은 늘 같게 돈다)
+    op_spread: float = 0.0          # 공정 작업 시간의 표준편차 비율
+    load_delay: object = None       # 랙 채울 때 더할 지연(초)을 뽑는 함수 (난수 생성기) -> float
+    amr_mtbf: float = 0.0           # 공급 AMR 평균 고장 간격(초). 0이면 고장 없음
+    amr_mttr: float = 300.0         # 고장 한 번에 서 있는 시간(초)
     n_agv: int = 8
     n_amr: int = 2
 
@@ -322,7 +327,7 @@ class Line:
             a.next_st = "ST00"                           # 다음에 설 공정
             a.announced, a.ng_reason, a.merging, a.want_merge = False, None, False, False
         for a in self.amrs:
-            a.rack, a.job, a.phase = None, None, "IDLE"
+            a.rack, a.job, a.phase, a.down_until = None, None, "IDLE", 0.0
         self.fork.load, self.fork.phase = None, "IDLE"        # load: ("full", 도어목록) | ("empty", None)
         self.fork.x, self.fork.y, self.fork.yaw = FORK_HOME[0], oy + FORK_HOME[1], math.pi
         self._warm_start()
@@ -340,8 +345,9 @@ class Line:
             a.unit = wip.get(s)
             a.clamped = bool(a.parts)
             a.phase, a.next_st = "PROCESS", s
-        for i, a in enumerate(self.agvs[len(ST):]):
-            a.place(r, r.at(24.0 - 12.0 * i - 1.5 * self.k, self.oy + Y_RET))
+        spare = self.agvs[len(ST):]
+        for i, a in enumerate(spare):                    # 나머지는 복귀 통로에. 3대부터는 촘촘히 세운다
+            a.place(r, r.at(24.0 - 12.0 * i - 1.5 * self.k if len(spare) <= 2 else 30.0 - 3.2 * i, self.oy + Y_RET))
         for (s, i), rk in self.racks.items():
             if rk.kind == "module":
                 continue
@@ -363,7 +369,7 @@ class Line:
         for i in range(self.k % 3 + 1):
             self.stored[i] = [f.own_unit(inject=False) for _ in range(PALLET_CAP)]
         for i, a in enumerate(self.amrs):
-            a.place(self.amr_ring, self.amr_ring.at(26.0 - 13.0 * i - self.k, self.oy + Y_MKT))
+            a.place(self.amr_ring, self.amr_ring.at(26.0 - min(13.0, 24.0 / max(1, len(self.amrs) - 1)) * i - self.k, self.oy + Y_MKT))
         a, rk = self.amrs[-1], self.racks["ST10", 1]
         a.rack = a.job = rk
         rk.present, rk.claimed = False, a.id
@@ -465,6 +471,8 @@ class Line:
 
         def add(name, dur, arm="", **d):
             nonlocal t
+            if p.op_spread:
+                dur *= max(0.7, self.f.rng.gauss(1.0, p.op_spread))
             ops.append(Op(name, t, dur, arm, d))
             t += dur
 
@@ -698,6 +706,15 @@ class Line:
         return max(0.0, min((self.amr_ring.ahead(a.s, b.s) - self.f.p.amr_gap for b in self.amrs if b is not a), default=99.0))
 
     def _amr(self, a, dt: float) -> None:
+        f = self.f
+        if f.p.amr_mtbf:                                 # 고장: 그 자리에 서 있고, 뒤차도 막힌다
+            if f.now < a.down_until:
+                a.v = 0.0
+                return
+            if f.rng.random() < dt / f.p.amr_mtbf:
+                a.down_until = f.now + f.p.amr_mttr
+                f.bus.emit(f.now, "AMR_DOWN", robot=a.id, line=self.k)
+                return
         if a.run_script(dt):
             return
         r = self.amr_ring
@@ -714,8 +731,7 @@ class Line:
                 a.stop_s = r.at(self.rack_x(rk), self.oy + Y_SUP)
             else:                                        # 할 일이 없으면 뒤차가 막힐 때만 앞으로 비켜 준다
                 a.phase, a.stop_s = "IDLE", None
-                behind = [r.ahead(b.s, a.s) for b in self.amrs if b is not a and b.job is not None]
-                if not behind or min(behind) > self.f.p.amr_gap + 0.6:
+                if not self._pushed(a):
                     a.v = 0.0
                     return
         if not a.follow(dt, self._amr_room(a)):
@@ -730,13 +746,25 @@ class Line:
             a.phase = "FILL"
             a.fill_t = self.f.now
             self._fill_rack(rk, a)
-            a.do(("wait", p.market_load), ("call", lambda: self._go_station(a)))
+            late = p.load_delay(self.f.rng) if p.load_delay else 0.0
+            a.do(("wait", p.market_load + late), ("call", lambda: self._go_station(a)))
         elif a.phase == "TO_STATION":
             for u in self._jis_units(rk):
                 self.f.bus.emit(self.f.now, "AMR_ARRIVED", robot=a.id, task=u.vehicle, external_id=u.external_id)
             a.phase = "PLACE_RACK"
             a.do(("turn", -math.pi / 2), ("drive", depth), ("wait", p.lift), ("call", lambda: self._lower(a)),
                  ("drive", -depth), ("turn", 0.0), ("call", lambda: self._amr_free(a)))
+
+    def _pushed(self, a) -> bool:
+        """뒤에서 일하러 가는 차가 (사이에 낀 쉬는 차들을 포함해) 나 때문에 막혀 있는가."""
+        r, front = self.amr_ring, a.s
+        for b in sorted((b for b in self.amrs if b is not a), key=lambda b: r.ahead(b.s, a.s)):
+            if r.ahead(b.s, front) > self.f.p.amr_gap + 0.6:
+                return False
+            if b.job is not None:
+                return True
+            front = b.s
+        return False
 
     def _cover(self, rk: Rack) -> float:
         """이 랙 없이 같은 공정의 다른 랙으로 만들 수 있는 대수."""
@@ -858,6 +886,7 @@ class Factory:
         self.now = 0.0
         self.moves = 0                        # 공정에 채워 넣은 랙 수
         self.mix = random.Random(11 + seed)
+        self.rng = random.Random(1000 + seed)  # 작업 시간 변동·지연·고장
         self.own = 0
         self.fault: dict[str, str] = {}       # 자체 차량에 넣은 불량 데이터 {차량: 사유}
         self.unit_source = None               # 라인 → Unit | None (웹 주문)
@@ -872,7 +901,7 @@ class Factory:
         u = Unit(f"S{self.own:03d}", self.mix.choice("AB"))
         if inject and self.p.ng_every:
             self._inj = getattr(self, "_inj", 0) + 1
-            if self._inj % self.p.ng_every == 4:
+            if self._inj % self.p.ng_every == min(4, self.p.ng_every - 1):
                 self.fault[u.vehicle] = ("체결 불량: 접촉면 파손", "체결 불량: 다른 재질")[(self._inj // self.p.ng_every) % 2]
         return u
 

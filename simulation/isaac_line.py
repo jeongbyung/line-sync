@@ -26,6 +26,7 @@ ap.add_argument("--roof", action="store_true", help="천장을 덮는다")
 ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--ng-every", type=int, default=9, help="자체 차량 몇 대마다 불량 데이터를 넣을지 (0이면 안 넣음)")
 ap.add_argument("--skip", type=float, default=0.0, help="그리기 전에 미리 진행할 시뮬 초")
+ap.add_argument("--clean", action="store_true", help="Isaac 편집 패널을 숨기고 공장 화면만 크게 (F7로 되돌림)")
 ap.add_argument("--tour", action="store_true", help="시작부터 장면을 차례로 돈다 (숫자 0으로 켜고 끄기)")
 ap.add_argument("--tour-sec", type=float, default=10.0, help="장면마다 머무는 실제 초")
 ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env)")
@@ -153,6 +154,11 @@ class Camera:
         set_camera_view(eye=self.cur[0], target=self.cur[1])
 
 
+if args.clean and not args.headless:
+    import carb.settings
+    import omni.appwindow
+    carb.settings.get_settings().set("/app/window/hideUi", True)
+    omni.appwindow.get_default_app_window().maximize_window()
 camera = None if args.headless else Camera(args.tour, args.tour_sec)
 
 

@@ -124,6 +124,35 @@ def test_silent_web_does_not_stop_the_line():
     assert f.finished > 20 and len(ST) == 6
 
 
+def test_ng_ratio_follows_setting():
+    for n in (1, 2, 4, 9):
+        f = Factory(1, Params(ng_every=n))
+        base = len(f.fault)
+        inj = f._inj
+        for _ in range(36):
+            f.own_unit()
+        assert len(f.fault) - base in (36 // n - 1, 36 // n, 36 // n + 1), (n, inj)
+
+
+def test_idle_amrs_do_not_block_the_loop():
+    """쉬는 AMR이 줄지어 있어도 뒤에서 일하러 가는 AMR에게 길을 비켜 준다 (4대면 라인이 멈추던 문제)."""
+    f = Factory(1, Params(n_amr=4, ng_every=0))
+    run(f, 1800)
+    assert f.finished > 55
+
+
+def test_runs_with_variation_and_breakdowns():
+    f = Factory(1, Params(op_spread=0.1, load_delay=lambda r: r.uniform(0, 60), amr_mtbf=1800.0, n_agv=10, n_amr=3))
+    down = []
+    f.bus.subscribe(lambda e: down.append(e) if e["type"] == "AMR_DOWN" else None)
+    vs = f.lines[0].agvs + f.lines[0].amrs
+    for i in range(36000):
+        f.tick(0.1)
+        if i % 10 == 0:
+            assert not any(overlap(a, b) for n, a in enumerate(vs) for b in vs[n + 1:]), f.now
+    assert down and f.finished > 40
+
+
 # ---------------------------------------------------------------- 웹 브리지 (HTTP는 가짜)
 class FakeWeb:
     """V1 정상, V2 체결 재검토, V3 품번 불일치."""
