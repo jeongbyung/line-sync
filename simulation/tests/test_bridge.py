@@ -37,16 +37,16 @@ class FakeWeb:
 
 
 def _row(i, wo, part="DM-A01"):
-    return {"id": i, "code": f"ST-{i}", "work_order": wo, "part_no": part, "pickup": "창고-B2",
+    return {"id": i, "code": f"ST-{i}", "vehicle_no": f"V{i:03d}", "car_type": part[3], "work_order": wo, "part_no": part, "pickup": "창고-B2",
             "priority_boost": 0, "slack_sec": i}
 
 
-def _run(web, minutes=12):
+def _run(web, minutes=12, cell=1):
     sc = FactoryScenario(n_amr=20, seed=0)
     orch, prod, _ = build_factory(sc)
     prod.warm_start()
     WebBridge._request = lambda self, m, p, b=None: web(m, p, b)
-    br = WebBridge(prod, "http://fake", "x", cell=1, poll_sec=0.01, log=lambda *_: None)
+    br = WebBridge(prod, "http://fake", "x", cell=cell, poll_sec=0.01, log=lambda *_: None)
     for _ in range(int(minutes * 60 / sc.dt)):
         br.tick()
         prod.tick(sc.dt)
@@ -65,8 +65,9 @@ def test_web_cell_follows_web_order_and_reports_events():
     assert events == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE"]
     wo1 = [e for p, e in web.posts if "/work-orders/WO-1/" in p]
     assert wo1 == ["AT_STATION", "FASTENED"]
-    # 다른 셀은 지금처럼 스스로 모듈을 요청한다
-    assert prod.external == {1: {"module"}}
+    # 도어는 뗀 차로 돌아간다. 웹 차량은 지정한 셀에서만 만들고, 다른 셀은 자체 차량(S…)을 만든다
+    assert {"V001", "V002"} <= set(prod.mounted)
+    assert {t.dropoff for t in prod.o.tasks if t.kind == "blank" and t.vehicle in ("V001", "V002")} == {"C1_IN"}
 
 
 def test_hold_blocks_fastened_and_assembly():
@@ -82,10 +83,21 @@ def test_hold_blocks_fastened_and_assembly():
     assert len(holds) == 1 and holds[0].pickup == c1.out_dock
 
 
-def test_web_cell_waits_when_web_has_nothing():
-    prod, br = _run(FakeWeb([]), minutes=6)
-    c = prod.cells[0]
-    assert c.want == "module" and br.stats.claimed == 0
+def test_web_orders_spread_over_free_cells():
+    """셀을 지정하지 않으면 웹 작업지시가 먼저 비는 셀로 나뉘고, 웹 순서대로 배정된다."""
+    web = FakeWeb([_row(i, f"WO-{i}", part="DM-A01" if i % 2 else "DM-B01") for i in range(1, 6)])
+    prod, br = _run(web, cell=None)
+    blanks = [t for t in prod.o.tasks if t.kind == "blank" and t.vehicle.startswith("V")]
+    assert [t.vehicle for t in blanks] == [f"V{i:03d}" for i in range(1, 6)]
+    assert len({t.dropoff for t in blanks}) >= 4
+    fastened = [p for p, e in web.posts if e == "FASTENED"]
+    assert br.stats.claimed == 5 and len(fastened) == len(set(fastened)) == 5
+
+
+def test_factory_keeps_running_without_web_orders():
+    prod, br = _run(FakeWeb([]), minutes=8)
+    assert br.stats.claimed == 0 and prod.cells[0].produced >= 2
+    assert all(v.startswith("S") for v in prod.mounted)
 
 
 def test_resumes_own_orphaned_tasks_first_and_leaves_others():
@@ -105,3 +117,5 @@ def test_publishes_layout_and_live_state_for_web_map():
     assert len(lay["nodes"]) > 100 and lay["links"] and len(lay["cells"]) == 5
     assert len(st["robots"]) == 20 and {"x", "y", "yaw", "phase", "task"} <= set(st["robots"][0])
     assert len(st["cells"]) == 5 and st["t"] > 0 and br.stats.states >= 1
+    assert lay["labels"]["A"] == "도어 탈거장"
+    assert {"units", "count", "boxes", "max_units", "coming"} <= set(st["cells"][0]["screws"])

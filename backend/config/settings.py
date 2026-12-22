@@ -97,7 +97,9 @@ ML_MODEL_PATH = BASE_DIR / "ml" / "artifacts" / "travel_model.joblib"
 # SSAFY GMS (OpenAI 호환) — 키는 .env에만 둔다
 GMS_KEY = os.getenv("GMS_KEY", "")
 GMS_BASE_URL = os.getenv("GMS_BASE_URL", "https://gms.ssafy.io/gmsapi/api.openai.com/v1")
-GMS_MODEL = os.getenv("GMS_MODEL", "gpt-5-nano")
+GMS_MODEL = os.getenv("GMS_MODEL", "gpt-6-luna")
+# 모델마다 받는 값이 다르다 (gpt-6-luna: none·low 등, 예전 gpt-5-nano의 minimal은 안 받음)
+GMS_REASONING_EFFORT = os.getenv("GMS_REASONING_EFFORT", "none")
 
 # YouTube Data API v3 (F1302) — 키는 .env에만 둔다
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")

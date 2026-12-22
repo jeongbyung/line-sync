@@ -1,11 +1,11 @@
 """자재 흐름 연출: 관제·생산 상태를 보고 부품·도어·상자를 실제 물체처럼 옮긴다.
 
 흐름
-  창고 → AMR → 셀 입구: 입구 로봇팔이 AMR 위 물체를 집어 컨베이어 머리에 놓음 → 컨베이어로 작업 위치
-  → 조립 로봇이 '지금 있는 물건'을 보고 다음 동작을 고름:
-      도어(빈 도어/반제품)가 오면 지그에 세움, 부품이 먼저 오면 대기 테이블에 둠,
-      1번 셀: 도어 모듈을 도어에 장착 → 체결 / 2~5번 셀: 부품 상자의 부품으로 체결
-      생산 모델이 가공 완료를 알리면: 완성 도어를 지그에서 들어 컨베이어에 눕힘 → 출구 끝 → AMR → 다음 셀/완성품 창고
+  빈 도어(도어 탈거장)·모듈(모듈 창고) → AMR → 셀 입구: 입구 로봇팔이 컨베이어 머리에 놓음 → 작업 위치
+  → 조립 로봇: 도어를 지그에 세움 → 차종에 맞는 모듈(A 파랑, B 초록) 장착 → 체결
+  → 완성 도어를 지그에서 들어 컨베이어에 눕힘 → 출구 끝 → AMR → 도어 장착장(뗀 차에 다시 닮)
+  나사 상자는 컨베이어를 타지 않는다: 입구 로봇팔이 AMR에서 셀 옆 선반으로 바로 옮기고, 나사는 자동 공급기가
+  조립 로봇에 보낸다. 상자가 비면 입구 로봇팔이 빈 상자를 AMR에 실어 보낸다.
 
 잡기
   모든 물체는 '표준 파지'로 잡는다: 그리퍼 축(tool z)이 물체의 앞면 법선(로컬 +Y)의 반대, tool x가 로컬 +X.
@@ -23,6 +23,7 @@ import numpy as np
 
 from ..interlock import HS
 from ..orchestrator import Phase
+from .factory_scene import tint_module
 
 AMR_TOP = 0.23
 TIP = 0.155                      # UR10e tool0 → 2F-85 손가락 끝
@@ -128,6 +129,7 @@ def tool_from_item(kind, p, q):
 class Item:
     kind: str
     prim: object
+    car: str = ""                      # 모듈·완성 도어의 차종 (A | B)
     state: str = "hidden"
     data: dict = field(default_factory=dict)
 
@@ -215,12 +217,13 @@ class CellState:
     reported: bool = False
     staging: Item | None = None        # 대기 테이블 위 부품(모듈/부품 상자)
     pending_unload: int = 0            # 생산 모델이 알린 가공 완료 수
+    car: str = "A"                     # 지그 위 도어에 달린 모듈의 차종
     hold: bool = False                 # HOLD(품번 불일치): 모듈은 불량 상자로, 빈 도어는 체결 없이 내보냄
     action: str = "idle"
 
 
 class FlowVisualizer:
-    def __init__(self, world, orch, prod, scene, layout, door_dir: str, pool=(24, 24, 24, 30), poses=None):
+    def __init__(self, world, orch, prod, scene, layout, door_dir: str, pool=(12, 12, 24, 20), poses=None):
         from isaacsim.core.prims import SingleXFormPrim
         from isaacsim.core.utils.stage import add_reference_to_stage
 
@@ -230,11 +233,13 @@ class FlowVisualizer:
         self.door_dir = door_dir
         self.poses = poses            # PoseBuffer: 물체 자세를 화면 그릴 때만 몰아서 쓴다
         self.items: list[Item] = []
-        self.free = {k: [] for k in ("module", "door", "bare", "klt")}
+        self.stage = world.stage
+        self.free = {k: [] for k in (("module", "A"), ("module", "B"), ("door", "A"), ("door", "B"), ("bare", ""), ("klt", ""))}
         self.n = {k: 0 for k in self.free}
-        for kind, cnt in zip(("module", "door", "bare", "klt"), pool):
-            for _ in range(cnt):
-                self.free[kind].append(self._new(kind))
+        for key in self.free:          # pool: 차종마다 모듈·완성 도어, 그리고 빈 도어·나사 상자
+            for _ in range(pool[("module", "door", "bare", "klt").index(key[0])]):
+                self.free[key].append(self._new(*key))
+        self.shelf = {k: [None] * len(g["shelf"]) for k, g in self.geo.items()}      # 나사 선반 칸 → 상자
         self.by_task: dict[str, Item] = {}
         self.queue_in = {k: [] for k in self.geo}
         self.queue_out = {k: [] for k in self.geo}
@@ -251,10 +256,10 @@ class FlowVisualizer:
         self._bootstrap()
 
     # ---------------------------------------------------------------- 물체 풀
-    def _new(self, kind):
-        i = self.n[kind]
-        self.n[kind] += 1
-        path = f"/World/Items/{kind}{i:03d}"
+    def _new(self, kind, car=""):
+        i = self.n[kind, car]
+        self.n[kind, car] += 1
+        path = f"/World/Items/{kind}{car}{i:03d}"
         if kind == "module":
             self._ref(self.door_dir + "door_module.usd", path)
         elif kind == "bare":
@@ -269,11 +274,14 @@ class FlowVisualizer:
             self._ref(self.door_dir + "door_inner.usd", path + "/inner")
             self._ref(self.door_dir + "door_module.usd", path + "/module")
             self._xf(path + "/module", translation=np.array([0.04, 0.095, 0.33]))
+        if car == "B":
+            tint_module(self.stage, path)
         xf = self._xf(path, position=np.array([0.0, 0.0, -20.0]))
-        return Item(kind, self.poses.wrap(xf) if self.poses is not None else xf)
+        return Item(kind, self.poses.wrap(xf) if self.poses is not None else xf, car)
 
-    def take(self, kind) -> Item:
-        it = self.free[kind].pop() if self.free[kind] else self._new(kind)
+    def take(self, kind, car=None) -> Item:
+        key = (kind, (car or "A") if kind in ("module", "door") else "")
+        it = self.free[key].pop() if self.free[key] else self._new(*key)
         it.state, it.data = "idle", {}
         self.items.append(it)
         return it
@@ -286,12 +294,17 @@ class FlowVisualizer:
         for q in list(self.queue_in.values()) + list(self.queue_out.values()):
             if it in q:
                 q.remove(it)
-        self.free[it.kind].append(it)
+        self.free[it.kind, it.car].append(it)
 
     def _bootstrap(self):
-        """웜 스타트: 이미 가공을 시작한 셀에는 지그 위 빈 도어와 컨베이어 위 모듈·나사 상자를 놓는다."""
+        """웜 스타트: 이미 가공을 시작한 셀에는 지그 위 빈 도어와 컨베이어 위 모듈을, 선반에는 나사 상자를 놓는다."""
         for c in self.prod.cells:
-            ready = all(getattr(c, a_, 0) >= 1 for a_ in ("door", "module", "screws"))
+            if hasattr(self.prod, "screw_state"):
+                for si in range(min(self.prod.screw_state(c)["boxes"], len(self.shelf[c.k]))):
+                    box = self.shelf[c.k][si] = self.take("klt")
+                    box.put(*self.shelf_pose(c.k, si))
+                    box.state = "shelved"
+            ready = all(getattr(c, a_, 0) >= 1 for a_ in ("door", "module"))
             if c.busy_until < 0 and not ready:
                 continue
             k, g, st = c.k, self.geo[c.k], self.cell[c.k]
@@ -300,10 +313,9 @@ class FlowVisualizer:
             door.put(np.array(p), qz(yaw))
             door.state = "on_jig"
             st.jig, st.needs_install, st.fastened = door, True, False
-            for i, kind in enumerate(("module", "klt")):
-                part = self.take(kind)
-                self._to_belt(part, k, g["work_y"] + i * SLOT, "in")
-            self.stats["spawned"] += 3
+            unit = getattr(c, "current", None) or next(iter(getattr(c, "plan", ())), None)
+            self._to_belt(self.take("module", unit.car_type if unit else None), k, g["work_y"], "in")
+            self.stats["spawned"] += 2
 
     # ---------------------------------------------------------------- 자세 도우미
     def amr_pose(self, agent, kind):
@@ -313,6 +325,10 @@ class FlowVisualizer:
     def belt_pose(self, k, kind, y):
         g = self.geo[k]
         return flat_pose(kind, g["conv_x"], y, g["belt_z"], math.pi / 2)
+
+    def shelf_pose(self, k, slot):
+        x, y, z = self.geo[k]["shelf"][slot]
+        return flat_pose("klt", x, y, z, 0.0)
 
     def _to_belt(self, it, k, y, which):
         it.put(*self.belt_pose(k, it.kind, y))
@@ -327,7 +343,7 @@ class FlowVisualizer:
 
     @staticmethod
     def _item_kind(t, geo):
-        # 병렬 셀: 빈 도어(blank) → 도어 내판, 모듈 → 파란 모듈, 나사 상자 → 부품 상자, 완성품 → 모듈 달린 도어
+        # 병렬 셀: 빈 도어(blank) → 도어 내판, 모듈 → 파란 모듈, 나사 상자(새것·빈 것) → KLT 상자, 완성품 → 모듈 달린 도어
         return {"blank": "bare", "module": "module", "screws": "klt", "finished": "door", "return": "klt", "hold": "bare",
                 "semi": "door", "supply": "module"}[t.kind]
 
@@ -389,9 +405,11 @@ class FlowVisualizer:
             node = self.L.nodes[a.robot.node]
             if a.phase == Phase.LOADING and it is None:
                 kind = self._item_kind(t, self.geo)
-                it = self._pickup_source(t, kind)
+                if t.kind == "return" and self._empty_to_amr(t, a, now):
+                    continue
+                it = self._pickup_source(t, kind, t.car_type)
                 if it is None:      # 창고: 도크 옆 이송대에서 AMR로 옆으로 밀어 올림 (롤러 이송)
-                    it = self.take(kind)
+                    it = self.take(kind, t.car_type)
                     it.put(*flat_pose(kind, node.x - 1.25, node.y + 0.2, AMR_TOP, 0.0))
                 self.lerp(it, *self.amr_pose(a, kind), now, max(a.until, now + 0.5), ("on_amr", a.id))
                 self.by_task[t.id] = it
@@ -411,14 +429,37 @@ class FlowVisualizer:
                 self.hs_seen.add((t.id, a.handshake.attempts))
                 g = self.geo[k]
                 arm = self.arms[k]["in"]
-                if self.pick_place(arm, it, *self.belt_pose(k, it.kind, g["head_y"]), now, ("belt_in", k),
-                                   slow=a.handshake.station.transfer_sec / 9.0):
+                if it.kind == "klt":        # 나사 상자: 컨베이어가 아니라 셀 옆 선반의 빈칸으로
+                    slot = self.shelf[k].index(None) if None in self.shelf[k] else len(self.shelf[k]) - 1
+                    if self.shelf[k][slot] is not None:
+                        self.release(self.shelf[k][slot])
+                    self.shelf[k][slot] = it
+                    place, then = self.shelf_pose(k, slot), ("shelved",)
+                    self.stats["shelved"] = self.stats.get("shelved", 0) + 1
+                else:
+                    place, then = self.belt_pose(k, it.kind, g["head_y"]), ("belt_in", k)
+                if self.pick_place(arm, it, *place, now, then, slow=a.handshake.station.transfer_sec / 9.0):
                     self.stats["arm_in"] += 1
                 else:                       # 못 닿으면 롤러 이송처럼 밀어 넣는다
-                    self.lerp(it, *self.belt_pose(k, it.kind, g["head_y"]), now, now + 6.0, ("belt_in", k))
+                    self.lerp(it, *place, now, now + 6.0, then)
                 del self.by_task[t.id]
 
-    def _pickup_source(self, t, kind):
+    def _empty_to_amr(self, t, a, now) -> bool:
+        """빈 나사 상자 회수: 입구 로봇팔이 선반에서 가장 먼저 들어온 상자를 AMR에 싣는다."""
+        k = next((kk for kk, g in self.geo.items() if g["in_dock"] == t.pickup), None)
+        boxes = [b for b in self.shelf[k] if b is not None and b.state == "shelved"] if k is not None else []
+        if not boxes:
+            return False
+        box = min(boxes, key=lambda b: b.data.get("at", -1.0))
+        self.shelf[k][self.shelf[k].index(box)] = None
+        self.by_task[t.id] = box
+        sec, arm, pose = max(a.until - now, 0.5), self.arms[k]["in"], self.amr_pose(a, "klt")
+        if not (arm.free(now) and self.pick_place(arm, box, *pose, now, ("on_amr", a.id), slow=sec / 6.8)):
+            self.lerp(box, *pose, now, now + sec, ("on_amr", a.id), arc=0.3)
+        self.stats["empties"] = self.stats.get("empties", 0) + 1
+        return True
+
+    def _pickup_source(self, t, kind, car=None):
         k = next((kk for kk, g in self.geo.items() if g["out_dock"] == t.pickup), None)
         if k is None:
             return None
@@ -431,7 +472,7 @@ class FlowVisualizer:
                 self.queue_out[k].remove(it)
                 return it
             self.stats["spawned"] += 1
-        it = self.take(kind)
+        it = self.take(kind, car)
         it.put(*(self.belt_pose(k, kind, g["out_y"]) if kind in ("door", "bare") else
                  flat_pose(kind, g["conv_x"] + 0.9, g["out_y"], 0.0, 0.0)))
         return it
@@ -445,7 +486,7 @@ class FlowVisualizer:
         return None
 
     def _cell_brain(self, k, now):
-        """병렬 셀: 빈 도어를 지그에 → 모듈 장착 → 나사 상자로 체결 → (체결 끝 = 생산 완료 보고) → 완성 도어 반출."""
+        """병렬 셀: 빈 도어를 지그에 → 모듈 장착 → 체결(나사는 자동 공급기) → (체결 끝 = 생산 완료 보고) → 완성 도어 반출."""
         arm, st, g = self.arms[k]["a"], self.cell[k], self.geo[k]
         # 체결이 끝나면 생산 모델에 완료를 알린다 (로봇 작업 완료 = 생산 완료)
         if st.fastened and not st.reported and now >= st.fasten_end:
@@ -477,27 +518,21 @@ class FlowVisualizer:
                 bare.state = "on_jig"
                 st.jig = bare
                 mp, myaw = g["module_mount"]
-                mod = self.take("module")
+                mod = self.take("module", st.car)
                 mod.put(np.array(mp), qz(myaw))
                 self._reject(k, mod, now)
             st.hold = True
             if self._drop_clear(k) and self.pick_place(arm, st.jig, *self.belt_pose(k, st.jig.kind, g["drop_y"]),
                                                        now, ("belt_out", k), slow=ARM_A_SLOW):
                 st.jig, st.hold, st.fastened, st.reported, st.action = None, False, False, False, "hold_out"
-                if st.staging is not None and st.staging.kind == "klt":
-                    self.release(st.staging)
-                    st.staging = None
                 self.prod.hold(k)
                 self.stats["held"] = self.stats.get("held", 0) + 1
             return
-        # 1) 완성 → 도어를 지그에서 들어 컨베이어에 눕힘, 다 쓴 나사 상자는 치움
+        # 1) 완성 → 도어를 지그에서 들어 컨베이어에 눕힘
         if st.jig is not None and st.fastened and st.reported and self._drop_clear(k):
             if self.pick_place(arm, st.jig, *self.belt_pose(k, "door", g["drop_y"]), now, ("belt_out", k),
                                slow=ARM_A_SLOW):
                 st.jig, st.fastened, st.reported, st.action = None, False, False, "unload"
-                if st.staging is not None and st.staging.kind == "klt":
-                    self.release(st.staging)
-                    st.staging = None
                 self.stats["unloaded"] += 1
                 return
         # 2) 지그가 비었고 빈 도어가 왔으면 → 지그에 세움
@@ -507,7 +542,7 @@ class FlowVisualizer:
                 st.jig, st.needs_install, st.fastened, st.action = head, head.kind == "bare", False, "to_jig"
                 self.stats["to_jig"] += 1
                 return
-        # 3) 모듈이 왔으면 → 도어가 기다리면 바로 장착, 아니면 대기 테이블 / 나사 상자는 대기 테이블
+        # 3) 모듈이 왔으면 → 도어가 기다리면 바로 장착, 아니면 대기 테이블
         if head is not None and head.kind == "module":
             if st.jig is not None and st.needs_install and st.jig.state == "on_jig":
                 if self._install(k, head, now):
@@ -515,8 +550,6 @@ class FlowVisualizer:
                     return
             elif st.staging is None and self._stage(k, head, now):
                 return
-        if head is not None and head.kind == "klt" and st.staging is None and self._stage(k, head, now):
-            return
         # 4) 대기 테이블의 모듈을 도어에 장착
         if st.jig is not None and st.needs_install and st.jig.state == "on_jig" \
                 and st.staging is not None and st.staging.kind == "module" and st.staging.state == "staged":
@@ -524,9 +557,9 @@ class FlowVisualizer:
             if self._install(k, staged, now):
                 st.staging = None
                 return
-        # 5) 체결: 모듈 달린 도어 + 대기 테이블의 나사 상자
+        # 5) 체결: 모듈 달린 도어 (생산 모델이 이 대수의 조립을 시작했을 때만 — 나사가 떨어지면 시작하지 않는다)
         if st.jig is not None and st.jig.state == "on_jig" and not st.needs_install and not st.fastened \
-                and st.staging is not None and st.staging.kind == "klt" and st.staging.state == "staged":
+                and self.prod.cells[k - 1].busy_until >= 0:
             keys = self._fastening_keys(arm, k)
             if keys:
                 keys.append((keys[-1][0] + 1.6, HOME, 0.0))
@@ -648,16 +681,19 @@ class FlowVisualizer:
             (self.queue_in if kind == "belt_in" else self.queue_out)[k].append(it)
         elif kind == "on_jig":
             it.state, it.data = "on_jig", {}
+        elif kind == "shelved":
+            it.state, it.data = "shelved", {"at": self.o.now}
         elif kind == "staged":
             it.state, it.data = "staged", {}
         elif kind == "installed":          # 모듈이 도어에 붙음 → 모듈 달린 도어로 교체
             k = then[1]
             st = self.cell[k]
+            st.car = it.car
             self.release(it)
             if st.jig is not None:
                 p, q = st.jig.pose()
                 self.release(st.jig)
-                door = self.take("door")
+                door = self.take("door", st.car)
                 door.put(p, q)
                 door.state = "on_jig"
                 st.jig, st.needs_install = door, False

@@ -1,0 +1,236 @@
+{
+  "model": "HistGradientBoosting",
+  "threshold": 0.7480911591402521,
+  "split": "workpiece_id group split",
+  "train": 3000,
+  "validation": 1000,
+  "test": 1000,
+  "test_normal": 485,
+  "test_faulty": 515,
+  "validation_ml": {
+    "recall": 0.6196078431372549,
+    "fpr": 0.04285714285714286,
+    "precision": 0.9376854599406528,
+    "f1": 0.7461629279811098,
+    "accuracy": 0.785,
+    "auc": 0.8517286914765907,
+    "tn": 469,
+    "fp": 21,
+    "fn": 194,
+    "tp": 316
+  },
+  "test_ml": {
+    "recall": 0.6699029126213593,
+    "fpr": 0.041237113402061855,
+    "precision": 0.9452054794520548,
+    "f1": 0.7840909090909091,
+    "accuracy": 0.81,
+    "auc": 0.8652587328595737,
+    "tn": 465,
+    "fp": 20,
+    "fn": 170,
+    "tp": 345
+  },
+  "test_legacy": {
+    "recall": 0.34757281553398056,
+    "fpr": 0.04536082474226804,
+    "precision": 0.8905472636815921,
+    "f1": 0.5,
+    "accuracy": 0.642,
+    "auc": 0.7773596236612952,
+    "tn": 463,
+    "fp": 22,
+    "fn": 336,
+    "tp": 179
+  },
+  "test_strict_baseline": {
+    "recall": 0.1533980582524272,
+    "fpr": 0.041237113402061855,
+    "precision": 0.797979797979798,
+    "f1": 0.25732899022801303,
+    "accuracy": 0.544,
+    "auc": 0.7754759283355019,
+    "tn": 465,
+    "fp": 20,
+    "fn": 436,
+    "tp": 79
+  },
+  "by_class": [
+    {
+      "defect_class": "001_control-group",
+      "count": 18,
+      "ml_rate": 0.0,
+      "baseline_rate": 0.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "101_deformed-thread",
+      "count": 14,
+      "ml_rate": 0.0,
+      "baseline_rate": 0.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "102_filed-screw-tip",
+      "count": 24,
+      "ml_rate": 0.625,
+      "baseline_rate": 0.16666666666666666,
+      "controller_rate": 0.125
+    },
+    {
+      "defect_class": "103_glued-screw-tip",
+      "count": 16,
+      "ml_rate": 0.375,
+      "baseline_rate": 0.125,
+      "controller_rate": 0.125
+    },
+    {
+      "defect_class": "104_coated-screw",
+      "count": 26,
+      "ml_rate": 0.3076923076923077,
+      "baseline_rate": 0.11538461538461539,
+      "controller_rate": 0.11538461538461539
+    },
+    {
+      "defect_class": "105_worn-out-screw",
+      "count": 22,
+      "ml_rate": 0.7272727272727273,
+      "baseline_rate": 0.3181818181818182,
+      "controller_rate": 0.2727272727272727
+    },
+    {
+      "defect_class": "201_damaged-contact-surface",
+      "count": 12,
+      "ml_rate": 0.8333333333333334,
+      "baseline_rate": 0.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "202_broken-contact-surface",
+      "count": 22,
+      "ml_rate": 1.0,
+      "baseline_rate": 0.6818181818181818,
+      "controller_rate": 0.18181818181818182
+    },
+    {
+      "defect_class": "203_metal-ring-upper-part",
+      "count": 26,
+      "ml_rate": 0.9615384615384616,
+      "baseline_rate": 0.6923076923076923,
+      "controller_rate": 0.7307692307692307
+    },
+    {
+      "defect_class": "204_rubber-ring-upper-part",
+      "count": 24,
+      "ml_rate": 1.0,
+      "baseline_rate": 1.0,
+      "controller_rate": 0.75
+    },
+    {
+      "defect_class": "205_different-material",
+      "count": 22,
+      "ml_rate": 1.0,
+      "baseline_rate": 1.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "301_plastic-pin-screw-hole",
+      "count": 24,
+      "ml_rate": 0.7083333333333334,
+      "baseline_rate": 0.20833333333333334,
+      "controller_rate": 0.20833333333333334
+    },
+    {
+      "defect_class": "302_enlarged-screw-hole",
+      "count": 22,
+      "ml_rate": 1.0,
+      "baseline_rate": 1.0,
+      "controller_rate": 1.0
+    },
+    {
+      "defect_class": "303_less-glass-fiber",
+      "count": 24,
+      "ml_rate": 0.9583333333333334,
+      "baseline_rate": 0.4583333333333333,
+      "controller_rate": 0.4583333333333333
+    },
+    {
+      "defect_class": "304_glued-screw-hole",
+      "count": 20,
+      "ml_rate": 0.5,
+      "baseline_rate": 0.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "305_gap-between-parts",
+      "count": 16,
+      "ml_rate": 0.9375,
+      "baseline_rate": 0.0625,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "401_surface-lubricant",
+      "count": 18,
+      "ml_rate": 1.0,
+      "baseline_rate": 1.0,
+      "controller_rate": 0.9444444444444444
+    },
+    {
+      "defect_class": "402_surface-moisture",
+      "count": 10,
+      "ml_rate": 0.0,
+      "baseline_rate": 0.1,
+      "controller_rate": 0.1
+    },
+    {
+      "defect_class": "403_plastic-chip",
+      "count": 20,
+      "ml_rate": 1.0,
+      "baseline_rate": 0.05,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "404_increased-temperature",
+      "count": 18,
+      "ml_rate": 0.7777777777777778,
+      "baseline_rate": 0.4444444444444444,
+      "controller_rate": 0.2222222222222222
+    },
+    {
+      "defect_class": "405_decreased-temperature",
+      "count": 18,
+      "ml_rate": 1.0,
+      "baseline_rate": 0.3333333333333333,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "501_increased-ang-velocity",
+      "count": 24,
+      "ml_rate": 0.0,
+      "baseline_rate": 0.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "502_decreased-ang-velocity",
+      "count": 33,
+      "ml_rate": 0.0,
+      "baseline_rate": 0.0,
+      "controller_rate": 0.0
+    },
+    {
+      "defect_class": "503_increased-torque",
+      "count": 14,
+      "ml_rate": 1.0,
+      "baseline_rate": 0.42857142857142855,
+      "controller_rate": 0.07142857142857142
+    },
+    {
+      "defect_class": "504_decreased-torque",
+      "count": 28,
+      "ml_rate": 0.9285714285714286,
+      "baseline_rate": 0.17857142857142858,
+      "controller_rate": 0.0
+    }
+  ],
+  "caveat": "Legacy reference was built before split; strict baseline uses only training reference and validation threshold. Single split, laboratory domain only."
+}

@@ -5,6 +5,7 @@ export const dt = (v) => (v ? new Date(v).toLocaleString('ko-KR', { month: 'nume
 export const min = (sec) => (sec == null ? '-' : `${(sec / 60).toFixed(1)}분`)
 export const EVENT_LABEL = {
   SUPPLY_REQUESTED: '공급 요청 생성',
+  LINESIDE_USED: '공정 앞 재고 사용',
   DISPATCHED: '배차 · 운반 시작',
   AMR_ARRIVED: 'AMR 도착',
   HANDOVER_DONE: '컨베이어 인계 완료',

@@ -13,13 +13,14 @@ import math
 import random
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import Profile
-from cell import screw
+from cell import screw, screw_ml
 from cell.adapters import MockRmfAdapter, apply_event
 from cell.models import (ActionNote, EquipmentEvent, FasteningResult, Lot, Part, ScrewRun, SupplyTask, WorkOrder)
 from cell.services import generate_supply_requests
@@ -56,6 +57,9 @@ def real_run(stage, seq):
         qs = ScrewRun.objects.filter(condition="faulty", defect_class__in=REVIEW_CLASSES, max_deviation__gt=thr)
     else:
         qs = ScrewRun.objects.filter(defect_class="001_control-group", condition="normal", max_deviation__lte=thr)
+    if screw_ml.load() is not None:
+        flagged = screw_ml.flagged_ids(qs)
+        qs = qs.filter(pk__in=flagged) if stage == "review" else qs.exclude(pk__in=flagged)
     qs = qs.order_by("id")
     n = qs.count()
     return qs[seq % n] if n else None
@@ -137,6 +141,10 @@ class Command(BaseCommand):
             ("V028", "A", 16, "req", None, None), ("V029", "B", 24, "req", None, None),
             ("V030", "A", 35, "req", None, None),
         ]
+        # 시뮬레이션 연동(rmf)에서는 웹 mock이 운반 중으로 둔 차량을 관제가 이어받지 않아 영영 멈춰 있다.
+        # 그래서 V023은 체결 완료로, V024는 배차 대기(로트 L017)로 두고 관제가 실제로 운반하게 한다.
+        if settings.RMF_MODE == "rmf":
+            plan = [(v, c, m, {"handed": "done", "transit": "waiting"}.get(s, s), l, d) for v, c, m, s, l, d in plan]
         mock = MockRmfAdapter()
         for seq, (veh, car, minutes, stage, lot_no, dev) in enumerate(plan, start=18):
             wo = WorkOrder.objects.create(code=f"WO-{seq:03d}", vehicle_no=veh, car_type=car, sequence=seq,
@@ -153,6 +161,8 @@ class Command(BaseCommand):
             )
             apply_event("SUPPLY_REQUESTED", task=task, source="web", occurred_at=t0 - timedelta(minutes=2),
                         payload={"part_no": part.part_no, "lot_no": lot.lot_no})
+            if stage == "waiting":
+                continue
             amr = "AMR-1" if seq % 2 == 0 else "AMR-2"
             if stage == "transit":
                 # 지금 운반 중: 4분 전 출발, 교차로 대기 등으로 RMF가 예상 운반 9분을 보고 → 필요 시각을 넘김(지연 위험 시연)
@@ -172,6 +182,9 @@ class Command(BaseCommand):
             judgement = FasteningResult.Judgement.REVIEW if stage == "review" else FasteningResult.Judgement.OK
             real = real_run(stage, seq)
             if real:
+                quality = screw_ml.assess_run(real)
+                if quality is not None:
+                    judgement = FasteningResult.Judgement.REVIEW if quality["flagged"] else FasteningResult.Judgement.OK
                 # PyScrew 실제 체결 기록을 시연 차량에 연결 (공급·체결을 같은 차량으로 잇는 연결 자체는 시연용)
                 n = len(real.curve)
                 FasteningResult.objects.create(
@@ -187,7 +200,7 @@ class Command(BaseCommand):
                     max_deviation=dev, judgement=judgement, fastened_at=wo.planned_at + timedelta(minutes=2),
                     curve=demo_curve(final_torque, 720 + seq, bump=dev if stage == "review" else 0, seed=seq),
                 )
-            if stage == "review":
+            if judgement == FasteningResult.Judgement.REVIEW:
                 wo.status = WorkOrder.Status.REVIEW
                 wo.save(update_fields=["status"])
 

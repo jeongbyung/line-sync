@@ -8,12 +8,12 @@
 
 from django.utils import timezone
 
-from . import screw
+from . import screw, screw_ml
 from .models import FasteningResult, Interest, SupplyTask, WorkOrder
 from .services import ACTIVE_STATUSES, ranked_pending, risk_level, slack_sec
 
 RISK_WEIGHT = {"danger": 3.0, "warn": 2.0, "ok": 0.0}
-SOURCE_LABEL = {"model": "MoRoOp 학습 모델", "rmf": "RMF 보고", "fallback": "대체값"}
+SOURCE_LABEL = {"model": "MoRoOp 학습 모델", "rmf": "관제 보고", "fallback": "대체값"}
 
 
 def supply_risk(now=None, limit=10):
@@ -60,7 +60,9 @@ def fastening_review(limit=10):
     rows = []
     danger = _danger_deviation()
     qs = FasteningResult.objects.filter(judgement=FasteningResult.Judgement.REVIEW).select_related("work_order", "lot")
-    for f in qs.order_by("-max_deviation")[:limit]:
+    candidates = [(f, screw_ml.assess_fastening(f) if f.screw_run_id else None) for f in qs.select_related("screw_run")]
+    candidates.sort(key=lambda pair: (pair[1] is not None, pair[1]["score"] if pair[1] else pair[0].max_deviation), reverse=True)
+    for f, quality in candidates[:limit]:
         near = _nearest_defect(f)
         rows.append({
             "similar_class": near["class"] if near else None,
@@ -71,8 +73,9 @@ def fastening_review(limit=10):
             "vehicle_no": f.work_order.vehicle_no,
             "title": f"{f.work_order.vehicle_no} 체결 재검토 (로트 {f.lot.lot_no})",
             "max_deviation": f.max_deviation,
-            "risk": "danger" if f.max_deviation >= danger else "warn",
-            "reasons": [f"최대 편차 {f.max_deviation:.2f}", f"최종 토크 {f.final_torque:.2f}Nm", f"각도 {f.final_angle:.0f}°"],
+            "quality_ai": quality,
+            "risk": "danger" if (quality["score"] >= .90 if quality else f.max_deviation >= danger) else "warn",
+            "reasons": ([f"ML 불량 위험 점수 {quality['score']:.3f}"] if quality else ["시연용 기존 판정"]) + [f"최대 편차 {f.max_deviation:.2f}", f"최종 토크 {f.final_torque:.2f}Nm", f"각도 {f.final_angle:.0f}°"],
         })
     return rows
 
@@ -138,7 +141,7 @@ def next_checks(now=None, limit=5, user=None):
         r["score"] = round(r["score"], 2)
         items.append(r)
     for r in fastening_review(limit=20):
-        r["score"] = RISK_WEIGHT[r["risk"]] + min(r["max_deviation"] / _danger_deviation(), 2) / 2
+        r["score"] = RISK_WEIGHT[r["risk"]] + (r["quality_ai"]["score"] if r.get("quality_ai") else min(r["max_deviation"] / _danger_deviation(), 2) / 2)
         if r.get("similar_class"):
             r["reasons"].append(f"유사 과거 불량: {screw.class_label(r['similar_class'])}")
             if r["similar_class"] in my_defects:

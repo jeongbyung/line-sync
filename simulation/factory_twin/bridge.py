@@ -1,8 +1,9 @@
 """CellSync 웹 연동 브리지.
 
 웹(Django)이 MES 역할을 한다: 작업지시와 공급 요청(SupplyTask)을 만들고 우선순위를 정한다.
-시뮬레이션은 관제 시스템 역할을 한다: 지정한 셀이 JIS 순서상 웹 부품(도어 모듈)이 필요해지면
-웹에서 배차 대기 1순위를 가져와 운반하고, 진행 이벤트를 웹에 돌려준다.
+시뮬레이션은 관제 시스템 역할을 한다: 어느 셀이든 다음에 만들 차량이 필요해지면 웹의 배차 대기 1순위를
+그 셀에 맡기고, 그 차의 도어와 모듈을 운반하면서 진행 이벤트를 웹에 돌려준다. 대기 작업이 없으면 셀은
+시뮬레이션 자체 차량(S001…)을 만든다. cell을 주면 웹 차량은 그 셀에서만 만든다.
 
     웹 → 시뮬:  GET  /api/supply-tasks/?status=PENDING&sort=slack   (가져가기 방식, 웹 코드 수정 없음)
     시뮬 → 웹:  POST /api/supply-tasks/<id>/events/   DISPATCHED · AMR_ARRIVED · HANDOVER_DONE
@@ -18,8 +19,7 @@ state_sec(기본 0.5초, 실제 시간)마다 AMR 위치·자세·단계·작업
 
 AT_STATION 응답에 hold_reason이 있으면(품번 불일치) 그 작업지시는 FASTENED를 보내지 않고, 시뮬레이션도
 그 대수를 체결하지 않는다(모듈은 불량 상자로, 빈 도어는 보류 구역으로).
-HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면
-해당 셀만 부품을 기다리고(starved) 나머지 공장은 그대로 돈다.
+HTTP는 백그라운드 스레드에서 처리해서 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있어도 공장은 그대로 돈다.
 """
 from __future__ import annotations
 
@@ -34,8 +34,10 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# 품번 앞자리 → 시뮬레이션 부품 종류. 도어 트림(TR)은 공정 앞 재고로 쓰므로 운반하지 않는다.
-PART_KIND = {"DM": "module"}
+from .production import AREA_LABEL, Unit
+
+# 관제가 운반하는 품번 (도어 모듈). 도어 트림(TR)은 공정 앞 재고로 쓰므로 운반하지 않는다.
+MODULE_PREFIX = "DM"
 
 
 def load_env(path: str | Path) -> dict:
@@ -63,7 +65,7 @@ class BridgeStats:
 
 
 class WebBridge:
-    def __init__(self, prod, base_url: str, token: str, cell: int = 1, poll_sec: float = 2.0,
+    def __init__(self, prod, base_url: str, token: str, cell: int | None = None, poll_sec: float = 2.0,
                  source: str = "isaac", timeout: float = 3.0, log=print, state_sec: float = 0.5):
         self.prod, self.o = prod, prod.o
         self.base = base_url.rstrip("/")
@@ -84,8 +86,7 @@ class WebBridge:
         self._state_cv = threading.Condition()
         self._last_state = 0.0
         self._heading: dict[str, tuple] = {}       # 자세를 모르는 로봇(2D)은 이동 방향으로
-        kinds = set(PART_KIND.values())
-        prod.set_external(cell, kinds)
+        prod.unit_source = self.next_unit
         prod.hold_check = self.is_held        # HOLD된 대수는 생산·연출에서 체결하지 않는다
         self.o.bus.subscribe(self._on_event)
         self._threads = [threading.Thread(target=self._poll_loop, daemon=True),
@@ -168,6 +169,7 @@ class WebBridge:
                         self.held.add(wo)
                         self.stats.held += 1
                         self.log(f"[bridge] {wo} HOLD: {hold}")
+                    self._after_post(body["event_type"], wo)
                     break
                 except urllib.error.HTTPError as e:      # 4xx는 다시 보내도 같다
                     self._error(f"{path} {body['event_type']} → {e.code} {e.read()[:200]!r}")
@@ -176,6 +178,9 @@ class WebBridge:
                 except (urllib.error.URLError, OSError) as e:
                     self._error(f"{path} {body['event_type']}: {e}")
                 time.sleep(0.5 * (attempt + 1))
+
+    def _after_post(self, event_type: str, wo: str | None) -> None:
+        """이벤트를 웹이 받은 뒤 할 일 (전송 스레드에서 부른다). 3라인 브리지가 판정을 읽어 올 때 쓴다."""
 
     def _error(self, msg: str) -> None:
         self.stats.failed += 1
@@ -203,7 +208,7 @@ class WebBridge:
         meta = raw.get("factory", {})
         cells = [{"k": c["id"], "in": c["in"], "out": c["out"]} for c in meta.get("cells", [])]
         return {"name": raw.get("name", ""), "nodes": nodes, "links": links, "cells": cells,
-                "warehouses": meta.get("warehouses", {}), "fg": meta.get("fg", []), "web_cell": self.cell}
+                "warehouses": meta.get("warehouses", {}), "fg": meta.get("fg", []), "labels": AREA_LABEL}
 
     def state_payload(self) -> dict:
         robots = []
@@ -223,6 +228,7 @@ class WebBridge:
                            "task": t.id if t else None, "kind": t.kind if t else None,
                            "loaded": bool(t and t.state.value in ("LOADED", "AT_STATION")),
                            "ext": t.external_id if t else None,
+                           "vehicle": t.vehicle if t else None, "car_type": t.car_type if t else None,
                            "goal": a.goal})
         cells = []
         for c in self.prod.cells:
@@ -232,9 +238,13 @@ class WebBridge:
                 st = "blocked"
             else:
                 st = "starved"
-            cells.append({"k": c.k, "state": st, "made": c.produced, "want": getattr(c, "want", None)})
+            u = c.current
+            cells.append({"k": c.k, "state": st, "made": c.produced, "held": c.held,
+                          "vehicle": u.vehicle if u else None, "car_type": u.car_type if u else None,
+                          "ext": u.external_id if u else None, "next": [p.vehicle for p in c.plan],
+                          "screws": self.prod.screw_state(c)})
         return {"t": round(self.o.now, 1), "robots": robots, "cells": cells, "deadlocks": self.o.deadlocks,
-                "source": self.source, "web_cell": self.cell}
+                "source": self.source}
 
     def _publish_state(self) -> None:
         now = time.monotonic()
@@ -278,35 +288,30 @@ class WebBridge:
     # ---------------- 시뮬레이션 쪽 (메인 루프에서 호출) ----------------
     def tick(self) -> None:
         self._publish_state()
-        kind = self.prod.wants(self.cell)
-        if kind is None:
-            return
+
+    def next_unit(self, k: int) -> Unit | None:
+        """셀 k가 다음에 만들 차량: 끊긴 작업 → 웹 배차 대기 1순위. 없으면 None (시뮬레이션 자체 차량)."""
+        if self.cell and k != self.cell:
+            return None
         with self._lock:
             rows = [(r, True) for r in self._resume] + [(r, False) for r in self._pending]
         for r, resumed in rows:
-            if r["code"] in self.claimed or PART_KIND.get(r["part_no"][:2]) != kind:
+            if r["code"] in self.claimed or not r["part_no"].startswith(MODULE_PREFIX):
                 continue
-            t = self.prod.inject(self.cell, kind, self._pickup(r["pickup"], kind), r["code"],
-                                 priority=1 if resumed or r.get("priority_boost", 0) > 0 else 0)
             self.claimed.add(r["code"])
             self.wo_of[r["code"]] = r["work_order"]
             self.stats.claimed += 1
             self.stats.resumed += resumed
-            self.log(f"[bridge] t={self.o.now:.0f}s {r['code']}({r['work_order']} {r['part_no']}, {r['pickup']}) "
-                     f"→ C{self.cell} 작업 {t.id}{' (이어받음)' if resumed else ''}")
-            return
+            vehicle, car = r.get("vehicle_no") or r["work_order"], r.get("car_type") or r["part_no"][3:4]
+            self.log(f"[bridge] t={self.o.now:.0f}s {r['code']}({r['work_order']} {vehicle} {r['part_no']}) → C{k}"
+                     f"{' (이어받음)' if resumed else ''}")
+            return Unit(vehicle, car, external_id=r["code"],
+                        priority=1 if resumed or r.get("priority_boost", 0) > 0 else 0)
+        return None
 
     def is_held(self, external_id: str) -> bool:
         """그 공급 작업의 작업지시가 AT_STATION 응답에서 HOLD(품번 불일치)됐는가."""
         return self.wo_of.get(external_id) in self.held
-
-    def _pickup(self, web_pickup: str, kind: str) -> str:
-        """웹 픽업 위치 '창고-B2' → 시뮬레이션 창고 B의 도크. 없는 창고면 부품 기본 창고."""
-        from .production import SOURCE_WH
-        wh = self.prod.wh
-        letter = web_pickup.split("-")[-1][:1].upper() if "-" in web_pickup else ""
-        docks = wh.get(letter) or wh[SOURCE_WH[kind]]
-        return self.prod.rng.choice(docks)
 
     def _on_event(self, e: dict) -> None:
         ext = e.get("external_id")

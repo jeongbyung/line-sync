@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
+import { partImage } from '../assets'
 import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { EVENT_LABEL, SOURCE_LABEL, hm, hms, min } from '../fmt'
@@ -31,16 +32,21 @@ async function advance() {
   try { await api.post(`/supply-tasks/${t.value.id}/events/`); await load() } catch (e) { error.value = errorText(e) }
 }
 
-onMounted(load)
+let timer
+onMounted(() => { load(); timer = setInterval(load, 5000) })
+onUnmounted(() => clearInterval(timer))
 </script>
 
 <template>
   <div class="page" v-if="t">
     <div class="page-head">
-      <div>
+      <div class="who">
+        <img v-if="partImage(t.part_no)" :src="partImage(t.part_no)" :alt="t.part_no" class="part-thumb" />
+        <div>
         <div class="sub"><RouterLink to="/supply">AMR 공급</RouterLink> / {{ t.code }}</div>
         <h1>{{ t.vehicle_no }} {{ t.part_name }} 공급 <RiskBadge :risk="t.risk" /> <DataBadge kind="demo" /></h1>
-        <div class="sub">작업지시 <RouterLink :to="`/work-orders/${t.work_order}`">{{ t.work_order }}</RouterLink> · {{ t.car_type }}차종</div>
+        <div class="sub">작업지시 <RouterLink :to="`/work-orders/${t.work_order}`">{{ t.work_order }}</RouterLink> · {{ t.car_type }}차종 · {{ t.part_no }}</div>
+        </div>
       </div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>

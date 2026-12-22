@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
+import { partImage } from '../assets'
 import DataBadge from '../components/DataBadge.vue'
 import CurveChart from '../components/CurveChart.vue'
 import RiskBadge from '../components/RiskBadge.vue'
@@ -37,7 +38,21 @@ async function addNote() {
   } catch (e) { error.value = errorText(e) }
 }
 
-onMounted(load)
+// 5초마다 상태·타임라인만 다시 읽는다. 체결 결과가 새로 생기거나 판정이 바뀐 때만 비교 자료까지 다시 읽어
+// 보고 있던 차트 선택과 입력 중인 메모가 지워지지 않게 한다.
+let timer
+async function refresh() {
+  const code = route.params.code
+  try {
+    const { data } = await api.get(`/work-orders/${code}/`)
+    if (code !== route.params.code || !wo.value) return
+    if (data.fastening?.judgement !== wo.value.fastening?.judgement) await load()
+    else wo.value = data
+  } catch { /* 다음 주기에 다시 시도 */ }
+}
+
+onMounted(() => { load(); timer = setInterval(refresh, 5000) })
+onUnmounted(() => clearInterval(timer))
 watch(() => route.params.code, load)
 </script>
 
@@ -62,7 +77,7 @@ watch(() => route.params.code, load)
             <tbody>
               <tr v-for="t in wo.supply_tasks" :key="t.id">
                 <td><RouterLink :to="`/supply/${t.id}`" class="mono">{{ t.code }}</RouterLink> <RiskBadge :risk="t.risk" /></td>
-                <td>{{ t.part_name }}</td>
+                <td class="text-nowrap"><img v-if="partImage(t.part_no)" :src="partImage(t.part_no)" alt="" class="part-mini" /> {{ t.part_name }}</td>
                 <td><RouterLink v-if="t.lot_no" :to="`/trace?q=${t.lot_no}`">{{ t.lot_no }}</RouterLink></td>
                 <td class="num">{{ min(t.slack_sec) }}</td>
                 <td>{{ t.status_label }}</td>
@@ -74,15 +89,18 @@ watch(() => route.params.code, load)
         <section class="panel" v-if="wo.fastening">
           <h2>체결 결과 <DataBadge v-if="cmp?.screw_run_id" kind="real" note="PyScrew 파형" /></h2>
           <table class="table table-hover align-middle mb-0"><tbody>
+            <tr v-if="wo.fastening.quality_ai"><th>ML 불량 위험 점수</th><td>{{ wo.fastening.quality_ai.score.toFixed(3) }} / 기준 {{ wo.fastening.quality_ai.threshold.toFixed(3) }} · {{ wo.fastening.quality_ai.flagged ? '재검토 필요' : '정상 범위' }}</td></tr>
+            <tr v-else><th>판정 출처</th><td>ML 미적용 시연 기록</td></tr>
             <tr><th>판정</th><td><span class="badge" :class="wo.fastening.judgement === 'OK' ? 'ok' : 'warn'">{{ wo.fastening.judgement_label }}</span></td></tr>
             <tr><th>최종 토크 / 각도</th><td>{{ wo.fastening.final_torque }} Nm / {{ wo.fastening.final_angle }}°</td></tr>
             <tr><th>기준 곡선 최대 편차</th><td>{{ wo.fastening.max_deviation }}</td></tr>
             <tr><th>로트</th><td>{{ wo.fastening.lot_no }}</td></tr>
           </tbody></table>
+          <p v-if="cmp?.screw_run_id" class="sub" style="margin-top:8px">파형은 PyScrew 실측 <RouterLink :to="`/screw-runs/${cmp.screw_run_id}`">체결 기록 #{{ cmp.screw_run_id }}</RouterLink>이고, 이 차량과의 연결은 시연용입니다.</p>
           <template v-if="cmp?.available">
             <h3 style="margin-top:16px">기준 곡선 비교</h3>
             <CurveChart :curve="cmp.curve" :reference="cmp.reference_curve" :compare="picked?.curve" :worst-pct="cmp.worst_position_pct" />
-            <p class="sub">최대 편차 {{ cmp.max_deviation }} Nm (회전 {{ cmp.worst_position_pct }}% 지점) · 재검토 기준 {{ cmp.review_threshold }} Nm</p>
+            <p class="sub">최대 편차 {{ cmp.max_deviation }} Nm (회전 {{ cmp.worst_position_pct }}% 지점) · 기존 비교 기준 {{ cmp.review_threshold }} Nm</p>
             <template v-if="wo.fastening.judgement !== 'OK'">
               <h3 style="margin-top:12px">DTW 유사 과거 불량 사례</h3>
               <table class="table table-hover align-middle mb-0">

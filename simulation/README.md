@@ -2,6 +2,10 @@
 
 담당: 김병관 · 웹과의 연동 규약: [../docs/시뮬레이션_연동.md](../docs/시뮬레이션_연동.md)
 
+지금 시연하는 공장은 **3라인 지그 AGV 공장**입니다 → [실행 방법과 구성](#3라인-지그-agv-공장-isaac_linepy). 아래 셀 5개 공장(`isaac_factory.py`)은 그 전 단계입니다. KPI는 [3차 실험](docs/KPI_3차실험.md)이 지금 공장, 1·2차가 이전 공장의 결과입니다.
+
+![3라인 공장](../docs/images/line_overview.jpg)
+
 ## feasibility/ — Isaac Sim 실행 가능성 테스트
 
 본 개발 전에 이 PC(Isaac Sim 6.1, ROS 2 Jazzy, RTX 5090)에서 필요한 기능이 동작하는지 확인한 스크립트입니다.
@@ -36,7 +40,7 @@ python3 -m pytest -q tests                                  # 테스트
 python3 run_fake.py --layout cell cell_loop --amr 2 3 --hours 2 --rate 150 --seeds 3 --buffer both
 ```
 
-## 공장 규모: 창고 3 · 조립 셀 5 · 완성품 창고 · 충전소 · AMR 20대
+## 공장 규모: 도어 탈거장 · 모듈 창고 · 소모품 창고 · 조립 셀 5 · 도어 장착장 · 충전소 · AMR 20대
 
 | 모듈 | 내용 |
 | --- | --- |
@@ -92,7 +96,7 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 ```bash
 ~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
 ~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
-~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1 --speed 2   # 웹(CellSync) 연동
+~/env_isaacsim/bin/python isaac_factory.py --web --speed 2   # 웹(CellSync) 연동
 ```
 
 주요 옵션: `--floor epoxy|tile`(기본 매끈한 에폭시 바닥), `--view inside|overview|cell`, `--no-roof`, `--no-pose-buffer`(비교용, 시각 모델 자세를 매 스텝 바로 씀).
@@ -112,10 +116,65 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 시각 모델 자세를 몰아 쓰게 바꾼 뒤(PoseBuffer): GUI 2배속 21fps → 약 34fps, 헤드리스 시뮬 150초 56.4초 → 31.0초 (생산 결과 동일).
 파이썬 메인 루프가 코어 하나를 다 쓰는 구조라, 다른 코어로 나누기보다 프레임당 일을 줄이는 쪽이 효과가 컸다.
 
+### 셀에서 만드는 것 (병렬 셀 5개, 도어 서브 조립)
+
+실제 의장 공정처럼 도장이 끝난 차체에서 도어를 떼어 따로 조립하고 **같은 차에 다시 단다**. 그래서 도어마다 차량 번호가 붙어 다닌다.
+
+| 단계 | 내용 |
+| --- | --- |
+| 도어 탈거장 → 셀 | 빈 도어 (차량 번호·차종이 정해져 있음) |
+| 모듈 창고 → 셀 | 그 차종의 도어 모듈 (A 파랑, B 초록). 도어 → 모듈 순서로 부른다(JIS) |
+| 셀 | 로봇팔이 도어를 지그에 세움 → 모듈 장착 → 체결. 셀 하나가 처음부터 끝까지 |
+| 셀 → 도어 장착장 | 완성 도어를 뗀 차로 돌려보냄 |
+| 소모품 창고 ↔ 셀 | 나사 상자. 컨베이어가 아니라 셀 옆 선반으로 가고, 자동 공급기가 로봇에 나사를 보낸다. 상자 하나로 20대(400개), 두 상자를 두고 하나가 비면 새 상자를 부른다(two-bin) |
+
+처음에는 도어 한 대마다 나사 상자를 하나씩 컨베이어로 보냈다. 위 방식으로 바꾸니 같은 조건(2D, AMR 20대, 1시간, 시드 3개)에서 완성 도어가 시간당 42.3 → 63.7개로 늘었다.
+차체는 화면에 없고, 체결 위치 2곳과 조립 시간은 시연용으로 줄인 값이다.
+
+## 3라인 지그 AGV 공장 (`isaac_line.py`)
+
+위의 셀 5개 공장과 별개인 새 공장이다. 컨베이어 대신 **지그를 얹은 AGV가 도어를 고정한 채 공정을 차례로 돈다.** 설계 기준은 팀의 공정설계서와 3라인 개념 영상이다.
+
+```bash
+~/env_isaacsim/bin/python isaac_line.py               # 창으로 보기 (2배속)
+~/env_isaacsim/bin/python isaac_line.py --web         # 웹 연동
+~/env_isaacsim/bin/python isaac_line.py --view ng     # overview | line | assembly | inspect | ng | pallet | supply
+python3 run_line.py --minutes 60                      # Isaac 없이 최대 속도로
+blender -b --python blender/line_assets.py            # 부품·설비 에셋 다시 만들기 (assets/line/)
+```
+
+라인 하나 = 지그 AGV 8대 · 공급 AMR 2대 · 지게차 1대 · 로봇팔 9대. 세 라인이 따로 돌고, AGV·AMR·지게차 통로는 서로 만나지 않는다.
+
+| 공정 | 하는 일 |
+| --- | --- |
+| ST00 패널 투입 | 유리가 끼워진 도어 패널을 지그에 고정 |
+| ST10 모듈 | 차종(A 파랑·B 초록)에 맞는 모듈 장착, 나사 4개 대각선 순서 |
+| ST20 스피커 | 스피커 장착, 커넥터 누르기, 나사 3개 |
+| ST30 검사 | 정상/불량 표시. 불량이면 AGV가 옆 포켓으로 빠지고 로봇이 도어를 **불량 적치대**(6짝)에 쌓는다 |
+| ST40 트림 | 트림 장착, 나사 2개 |
+| ST50 적재 | 지게차 구역 앞 **완성품 랙**에 8짝까지 채움. 다 차면 지게차가 창고로 옮기고 빈 랙을 가져다 놓는다 |
+
+- **시연 카메라**: 창에서 숫자 키 1~7로 장면(전체·라인·조립·검사·불량·완성품·부품 공급)을 바꾼다. 0을 누르거나 `--tour`로 켜면 차례로 돈다.
+- **껐다 켜기**: 웹 주문을 만들던 중에 꺼도, 다시 켜면 그 주문부터 랙에 실어 이어서 만든다.
+- **부품 공급**: 공정마다 랙이 2개라 하나를 채우러 간 동안 다른 하나로 조립한다. AMR이 빈 랙을 슈퍼마켓으로 가져가 채워 같은 자리에 돌려놓는다. 반대쪽 랙으로 버틸 시간이 짧은 것부터 간다.
+- **순서 공급(JIS)**: 모듈 랙을 채울 때 만들 차량과 순서가 정해지고(웹 주문 먼저), 패널과 트림도 그 순서를 따른다.
+- **검사는 카메라 영상을 분석하지 않는다.** 웹 차량은 웹의 체결 판정과 품번 확인 결과를, 자체 차량(S001…)은 9대마다 한 대꼴로 넣은 불량 데이터(`--ng-every`)를 표시한다. 스캔 광선은 연출이다.
+- **물리 엔진을 쓰지 않는다.** 로봇팔은 UR10e 기구학을 직접 풀어(해석해) 링크 자세를 놓는다. 그래서 팔 27대와 차량 33대를 창으로 띄워도 가볍다. 배선(하네스)은 모듈에 미리 붙어 있는 것으로 본다.
+- 불량 적치대가 가득 차면 90초 뒤 작업자가 비운 것으로 처리한다(화면에 사람은 없다). 불량 도어를 고쳐 다시 넣는 과정은 없다.
+- 공정 시간·나사 수·랙 용량은 설계 가정값이다(`factory_twin/line3.py`의 `Params`).
+
+| 파일 | 내용 |
+| --- | --- |
+| factory_twin/line3.py | 관제·생산 모델: 통로 주행과 간격, 공정, 랙 공급, 불량 분기, 지게차 |
+| factory_twin/line_bridge.py | 웹 연동 (주문 → 랙, 판정 → 불량 분기, 지도용 상태) |
+| factory_twin/isaac/ur10e.py, line_arms.py | 로봇팔 기구학, 배치와 동작 계획 |
+| factory_twin/isaac/line_scene.py, line_visual.py | Isaac 씬, 상태를 화면에 옮기는 연출 |
+| tests/test_line3.py | 충돌 없음·불량 분기·순서·웹 판정·로봇 도달 테스트 |
+
 ## CellSync 웹 연동 (factory_twin/bridge.py)
 
 웹(Django)이 MES, 시뮬레이션이 관제 시스템 역할을 나눈다. 웹은 작업지시와 공급 요청을 만들고 우선순위(수동 가산 → 납기 여유)를 정한다.
-시뮬레이션은 지정한 셀(기본 C1)이 JIS 순서상 도어 모듈이 필요해질 때만 웹의 배차 대기 1순위를 가져가 운반하고, 진행 상황을 웹에 돌려준다.
+시뮬레이션은 어느 셀이든 다음 차량이 필요해지면 웹의 배차 대기 1순위를 그 셀에 맡겨 도어와 모듈을 운반하고, 진행 상황을 웹에 돌려준다(`--web-cell N`이면 그 셀에서만). 대기 작업이 없으면 자체 차량(S001…)을 만든다.
 웹 코드는 바꾸지 않는다 (웹의 배차 버튼 대신 시뮬레이션이 가져가는 방식).
 
 | 방향 | 호출 | 시점 |
@@ -126,8 +185,8 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 | | POST /api/work-orders/&lt;code&gt;/events/ AT_STATION | 그 모듈로 조립 시작 |
 | | FASTENED | 조립 완료 (AT_STATION 응답이 HOLD(품번 불일치)면 보내지 않음) |
 
-- 품번 DM(도어 모듈) → 시뮬레이션 module. 웹 픽업 위치 '창고-B2'의 창고 글자로 시뮬레이션 창고를 고른다. 트림(TR)은 공정 앞 재고라 운반하지 않는다.
-- 빈 도어·나사 상자, 나머지 4개 셀은 지금처럼 시뮬레이션이 스스로 요청한다.
+- 품번 DM(도어 모듈)만 운반한다. 웹 픽업 위치 창고-A1·B2는 모듈 창고 안의 차종별 자리로 본다. 트림(TR)은 공정 앞 재고라 운반하지 않는다.
+- 그 차량의 빈 도어와 셀 나사 상자는 시뮬레이션이 스스로 요청한다.
 - HTTP는 백그라운드 스레드(조회 1, 전송 1, 실패 시 3회 재시도)라 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면 그 셀만 모듈을 기다린다.
 - 시작할 때 이전 실행이 운반 중에 꺼져 웹에 DISPATCHED·ARRIVED로 남은 작업 중 마지막 배차가 이 브리지(source)였던 것을 찾아 대기 작업보다 먼저 다시 운반한다. 웹 mock이 배차한 건 건드리지 않는다. 같은 source로 시뮬을 동시에 두 개 돌리지 않는다.
 - 웹 '공장 지도'용으로 시작할 때 레이아웃을 `/api/sim/layout/`에, 0.5초(실제 시간)마다 AMR·셀 상태를 `/api/sim/state/`에 보낸다. 최신 것만 보내고, 웹에 지도 기능이 없으면(404) 멈춘다.
@@ -140,10 +199,20 @@ python manage.py bridge_token            # sim-bridge 토큰 발급 → simulati
 python manage.py runserver
 # 시뮬레이션 (simulation/.env: CELLSYNC_URL=http://127.0.0.1:8000, CELLSYNC_TOKEN=...)
 python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
-~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1     # Isaac
+~/env_isaacsim/bin/python isaac_factory.py --web     # Isaac
 ```
 
 ## KPI 실험
+
+**3차 (지금 공장)** [docs/KPI_3차실험.md](docs/KPI_3차실험.md): 3라인 공장에서 라인당 공급 AMR·지그 AGV 대수, 랙 용량, 고장, 불량 비율을 1시간 × 시드 20개로 비교.
+실측 지연을 넣으면 AMR 2대로는 94대/h에 그치고, AMR을 3대로 늘리거나(121대/h) 랙 용량을 1.25배로 키우면(124대/h) 회복한다.
+
+```bash
+python3 -m experiments.kpi3       # 약 40초 (22 프로세스) → docs/kpi3/results.json
+python3 -m experiments.plots3     # docs/images/kpi3_supply.png
+```
+
+**1·2차 (이전 셀 5개 공장)**
 
 [docs/KPI_실험.md](docs/KPI_실험.md): 생산 방식·JIS 요청 시점, AMR 대수, 배차 규칙, 외란, 교통 제어를 1시간 × 시드 5개로 비교.
 JIS ETA 기준 요청(완성품 +21%, 순서 어긋남 5.8%)과, 실험 중 찾은 교착 해소 버그(단일 차로 마주 보기 → 여러 칸 후진) 수정 포함.

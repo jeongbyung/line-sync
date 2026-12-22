@@ -67,12 +67,18 @@ class SupplyTaskDetailSerializer(SupplyTaskSerializer):
 
 
 class FasteningSerializer(serializers.ModelSerializer):
+    quality_ai = serializers.SerializerMethodField()
+
+    def get_quality_ai(self, obj):
+        from .screw_ml import assess_fastening
+        return assess_fastening(obj) if obj.screw_run_id else None
+
     lot_no = serializers.CharField(source="lot.lot_no")
     judgement_label = serializers.CharField(source="get_judgement_display")
 
     class Meta:
         model = FasteningResult
-        fields = ["final_torque", "final_angle", "max_deviation", "judgement", "judgement_label", "lot_no", "fastened_at"]
+        fields = ["final_torque", "final_angle", "max_deviation", "judgement", "judgement_label", "lot_no", "fastened_at", "quality_ai"]
 
 
 class ActionNoteSerializer(serializers.ModelSerializer):
@@ -198,12 +204,18 @@ class KitSupplyJobSerializer(serializers.ModelSerializer):
 
 
 class ScrewRunSerializer(serializers.ModelSerializer):
+    quality_ai = serializers.SerializerMethodField()
+
+    def get_quality_ai(self, obj):
+        from .screw_ml import assess_run
+        return assess_run(obj)
+
     class_label = serializers.SerializerMethodField()
 
     class Meta:
         model = ScrewRun
         fields = ["id", "run_id", "defect_class", "class_label", "condition", "controller_result", "workpiece_id",
-                  "final_torque", "total_angle", "max_deviation"]
+                  "final_torque", "total_angle", "max_deviation", "quality_ai"]
 
     def get_class_label(self, obj):
         from .screw import class_label

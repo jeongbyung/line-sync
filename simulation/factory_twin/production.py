@@ -96,8 +96,6 @@ class Production:
             self._cell_by_in(t.dropoff).semi += 1
         elif t.kind == "finished":
             self.finished += 1
-        elif t.kind == "hold":
-            self.held_out += 1
 
     def _cell_by_in(self, n):
         return next(c for c in self.cells if c.in_dock == n)
@@ -152,10 +150,8 @@ class Production:
         return {
             "finished": self.finished,
             "finished_per_h": round(self.finished / T * 3600, 1),
-            "held": sum(c.held for c in self.cells),
             "cells": {f"C{c.k}": {"busy%": round(100 * c.t_busy / T), "starved%": round(100 * c.t_starved / T),
-                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced, "held": c.held}
-                      for c in self.cells},
+                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced} for c in self.cells},
         }
 
 
@@ -163,14 +159,25 @@ class Production:
 # 병렬 셀 + JIS(Just-In-Sequence) 순서 공급
 # ======================================================================================================
 @dataclass
+class Unit:
+    """조립할 도어 한 짝 = 차량 한 대. 도어는 도장된 차체에서 떼어 온 것이라 조립이 끝나면 같은 차로 돌아간다."""
+    vehicle: str
+    car_type: str                     # A | B (모듈이 다르다)
+    external_id: str | None = None    # 웹 공급 작업 번호 (ST-xx)
+    priority: int = 0
+    module_requested: bool = False
+
+
+@dataclass
 class ParallelCell:
     k: int
     in_dock: str
     out_dock: str
     door: int = 0                 # 들어와 있는 빈 도어 내판
     module: int = 0               # 도어 모듈
-    screws: int = 0               # 나사 부품 상자
-    seq_idx: int = 0              # JIS: 다음에 요청할 순서 (0 도어 → 1 모듈 → 2 나사)
+    screws: int = 0               # 선반에 남은 나사로 더 만들 수 있는 대수
+    screws_coming: int = 0        # 오고 있는 나사 상자 수
+    seq_idx: int = 0              # JIS: 다음에 요청할 순서 (0 도어 → 1 모듈)
     busy_until: float = -1.0
     out_waiting: int = 0
     t_busy: float = 0.0
@@ -178,22 +185,26 @@ class ParallelCell:
     t_blocked: float = 0.0
     produced: int = 0
     held: int = 0                 # 품번 불일치(HOLD)로 체결하지 않고 내보낸 대수
-    want: str | None = None       # 외부(웹)에서 받아야 할 다음 부품 종류
-    ext_ready: list = field(default_factory=list)   # 셀에 도착한 외부 작업 번호 (모듈 → 작업지시 추적)
-    ext_current: str | None = None                  # 지금 조립 중인 제품의 외부 작업 번호
+    plan: list = field(default_factory=list)        # 도어를 요청했고 아직 조립을 시작하지 않은 대수(Unit), 순서대로
+    current: Unit | None = None                     # 지금 조립 중인 대수
     arrived: list = field(default_factory=list)     # 셀 입구에 도착한 부품 종류 순서 (JIS 검증용)
 
 
-JIS_SEQUENCE = ("blank", "module", "screws")
-SOURCE_WH = {"blank": "A", "module": "B", "screws": "C"}      # 빈 도어는 창고 A, 모듈은 B, 나사 상자는 C
+JIS_SEQUENCE = ("blank", "module")
+SOURCE_WH = {"blank": "A", "module": "B", "screws": "C"}      # A 도어 탈거장, B 모듈 창고, C 소모품 창고
+AREA_LABEL = {"A": "도어 탈거장", "B": "모듈 창고", "C": "소모품 창고", "fg": "도어 장착장"}
+OPEN_BOX = (2, 17, 12, 7, 19)     # 웜 스타트: 셀마다 쓰던 나사 상자에 남은 대수
 
 
 @dataclass
 class ParallelParams:
     cycle_sec: float = 35.0
     out_cap: int = 2
-    ahead_items: int = 3          # 가공 중에 미리 받아 둘 다음 제품 부품 수 (한 대분)
-    jis: bool = True              # True: 셀마다 도어→모듈→나사 순서로 요청
+    ahead_items: int = 2          # 가공 중에 미리 받아 둘 다음 제품 부품 수 (한 대분)
+    box_units: int = 20           # 나사 상자 하나로 만드는 대수
+    screws_per_unit: int = 20     # 도어 한 짝에 쓰는 나사 수 (Audi Q2 도어 트림 사례 18~20개)
+    screw_boxes: int = 2          # 셀 선반에 두는 상자 수 (two-bin: 하나가 비면 새 상자를 부른다)
+    jis: bool = True              # True: 셀마다 도어→모듈 순서로 요청
     jis_gate: str = "delivered"   # 다음 요청 시점: delivered(앞 운반이 셀에 도착) | loaded(앞 운반이 AMR에 실림)
                                   # | eta(앞 운반의 남은 시간이 다음 부품의 예상 운반 시간 이하)
     due_supply: float = 300.0
@@ -201,13 +212,16 @@ class ParallelParams:
 
 
 class ParallelProduction:
-    """셀마다 빈 도어 + 도어 모듈 + 나사 상자로 도어 한 대를 처음부터 끝까지 조립한다.
+    """셀마다 빈 도어 + 도어 모듈 + 나사로 도어 한 짝을 처음부터 끝까지 조립한다 (병렬 셀).
 
-    - JIS: 셀마다 '도어 → 모듈 → 나사' 순서로 요청하고, 앞 운반이 셀에 도착해야 다음을 요청한다.
-      그래서 셀 입구에는 항상 이 순서로 들어온다 (요청을 한꺼번에 내면 창고 거리에 따라 뒤섞인다).
+    - 도어: 도장이 끝난 차체에서 떼어 낸 것(도어 탈거장)이라 차량 번호가 붙어 있고, 조립이 끝나면
+      도어 장착장으로 보내 같은 차에 다시 단다.
+    - JIS: 셀마다 '도어 → 모듈' 순서로 요청하고, 앞 운반이 셀에 도착해야 다음을 요청한다. 차종(A/B)이
+      섞여 있어서 순서가 바뀌면 다른 차종의 모듈을 달게 된다.
+    - 나사: 순서와 상관없는 공용 소모품. 셀 선반에 두 상자를 두고 하나가 비면 새 상자를 부른다.
     - 가공 중에도 다음 제품 한 대분(ahead_items)까지는 미리 받아 둔다.
+    - 만들 차량은 unit_source(웹 브리지)가 먼저 정하고, 줄 게 없으면 시뮬레이션이 스스로 만든다.
     - external_completion=True면 가공 완료를 시간이 아니라 complete(k) 호출(로봇이 실제로 체결을 끝냄)로 판단한다.
-    - 완성 도어는 완성품 창고로, 다 쓴 나사 상자는 창고 C로 회수.
     """
 
     def __init__(self, orch: Orchestrator, rng: random.Random, params: ParallelParams | None = None):
@@ -221,39 +235,61 @@ class ParallelProduction:
         self.by_task: dict[str, Task] = {}
         self.external_completion = False
         self.orphan_completions = 0
-        self.external: dict[int, set[str]] = {}     # 셀 번호 → 웹이 공급을 지시하는 부품 종류
+        self.unit_source = None     # k → Unit | None: 웹이 셀 k에서 만들 차량을 정해 준다
+        self.mix = random.Random(11)                # 시뮬레이션이 스스로 만드는 차량의 차종 순서
+        self.own = 0
+        self.mounted: list[str] = []                # 도어 장착장에 도착한 차량 번호
         self.hold_check = None      # 외부 작업 번호 → HOLD 여부 (웹 브리지가 넣어 줌)
         self.held_out = 0           # 보류 구역으로 나간 대수
         orch.bus.subscribe(self._on_event)
 
-    # ---------- 외부(웹/MES) 연동 ----------
-    def set_external(self, k: int, kinds) -> None:
-        """셀 k의 해당 부품은 직접 요청하지 않고 inject()로 받는다 (JIS 순서는 그대로 지킨다)."""
-        self.external[k] = set(kinds)
-
-    def wants(self, k: int) -> str | None:
-        return self.cells[k - 1].want
-
-    def inject(self, k: int, kind: str, pickup: str, external_id: str, priority: int = 0) -> Task:
-        c = self.cells[k - 1]
-        if c.want != kind:
-            raise ValueError(f"C{k}는 지금 {c.want}를 기다린다 ({kind} 아님)")
-        t = self._new(kind, pickup, c.in_dock, self.p.due_supply, priority)
-        t.external_id = external_id
-        c.want = None
-        c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
-        return t
+    # ---------- 만들 차량 ----------
+    def _next_unit(self, k: int) -> Unit:
+        unit = self.unit_source(k) if self.unit_source else None
+        if unit is None:
+            self.own += 1
+            unit = Unit(f"S{self.own:03d}", self.mix.choice("AB"))       # S: 웹에 없는 시뮬레이션 차량
+        return unit
 
     def warm_start(self, sets: int = 1) -> None:
-        for c in self.cells:
+        for i, c in enumerate(self.cells):
+            for _ in range(sets):
+                self.own += 1
+                c.plan.append(Unit(f"S{self.own:03d}", self.mix.choice("AB"), module_requested=True))
             c.door += sets
             c.module += sets
-            c.screws += sets
+            c.screws = OPEN_BOX[i % len(OPEN_BOX)] + self.p.box_units * (self.p.screw_boxes - 1)
 
-    def _new(self, kind, pickup, dropoff, due_in, priority=0) -> Task:
+    def module_docks(self, car_type: str) -> list[str]:
+        """모듈 창고에서 차종별로 쌓아 둔 도크 (A는 앞쪽 둘, B는 뒤쪽 둘)."""
+        docks = self.wh["B"]
+        return docks[:-1] if car_type == "A" else docks[1:]
+
+    def _request(self, c, kind: str) -> Task:
+        """순서 공급 부품을 요청한다. 도어를 요청할 때 만들 차량이 정해지고, 모듈은 그 차량 것을 부른다."""
+        if kind == "blank":
+            unit = self._next_unit(c.k)
+            c.plan.append(unit)
+            t = self._new(kind, self.rng.choice(self.wh["A"]), c.in_dock, self.p.due_supply, unit.priority, unit)
+        else:
+            unit = next(u for u in c.plan if not u.module_requested)
+            unit.module_requested = True
+            t = self._new(kind, self.rng.choice(self.module_docks(unit.car_type)), c.in_dock, self.p.due_supply,
+                          unit.priority, unit)
+            t.external_id = unit.external_id
+        return t
+
+    def screw_state(self, c) -> dict:
+        """웹 표시용 나사 잔량: 앞으로 몇 대 더 만들 수 있는지."""
+        return {"units": c.screws, "count": c.screws * self.p.screws_per_unit,
+                "boxes": -(-c.screws // self.p.box_units), "max_units": self.p.box_units * self.p.screw_boxes,
+                "box_units": self.p.box_units, "coming": c.screws_coming}
+
+    def _new(self, kind, pickup, dropoff, due_in, priority=0, unit: Unit | None = None) -> Task:
         self.k += 1
         t = Task(f"{kind[:2].upper()}{self.k:05d}", pickup, dropoff, created=self.o.now,
-                 due=self.o.now + due_in, kind=kind, priority=priority)
+                 due=self.o.now + due_in, kind=kind, priority=priority,
+                 vehicle=unit.vehicle if unit else None, car_type=unit.car_type if unit else None)
         self.by_task[t.id] = t
         self.o.submit(t)
         return t
@@ -283,12 +319,14 @@ class ParallelProduction:
             c.door += 1
         elif t.kind == "module":
             c.module += 1
-            if t.external_id:
-                c.ext_ready.append(t.external_id)
         elif t.kind == "screws":
-            c.screws += 1
+            c.screws += self.p.box_units
+            c.screws_coming -= 1
         elif t.kind == "finished":
             self.finished += 1
+            self.mounted.append(t.vehicle)
+        elif t.kind == "hold":
+            self.held_out += 1
 
     def _lead_sec(self, kind: str, dock: str) -> float:
         """다음 부품을 지금 요청하면 도착까지 걸릴 최소 시간 (창고 도크 → 셀, 적재 포함)."""
@@ -304,7 +342,7 @@ class ParallelProduction:
         return self.o._eta(node, t.dropoff)
 
     def jis_errors(self) -> tuple[int, int]:
-        """(순서가 어긋난 도착 수, 전체 도착 수). 기대 순서는 셀마다 도어 → 모듈 → 나사 반복."""
+        """(순서가 어긋난 도착 수, 전체 도착 수). 기대 순서는 셀마다 도어 → 모듈 반복."""
         bad = total = 0
         for c in self.cells:
             for i, k in enumerate(c.arrived):
@@ -314,11 +352,11 @@ class ParallelProduction:
 
     def is_held(self, k: int) -> bool:
         """셀 k에서 지금 조립하려는 대수가 웹에서 HOLD(품번 불일치)됐는가."""
-        c = self.cells[k - 1]
-        return bool(c.ext_current and self.hold_check and self.hold_check(c.ext_current))
+        u = self.cells[k - 1].current
+        return bool(u and u.external_id and self.hold_check and self.hold_check(u.external_id))
 
     def hold(self, k: int) -> bool:
-        """HOLD된 대수: 체결하지 않고 빈 도어를 출구로 내보내 보류 구역(완성품 창고 옆)으로 보낸다."""
+        """HOLD된 대수: 체결하지 않고 빈 도어를 출구로 내보내 보류 구역(도어 장착장 옆)으로 보낸다."""
         c = self.cells[k - 1]
         if c.busy_until < 0:
             self.orphan_completions += 1
@@ -327,20 +365,27 @@ class ParallelProduction:
         return True
 
     def _finish(self, c, held: bool = False) -> None:
-        now = self.o.now
-        c.busy_until = -1
+        now, unit = self.o.now, c.current
+        c.busy_until, c.current = -1, None
         c.out_waiting += 1
         if held:
             c.held += 1
-            self.o.bus.emit(now, "CELL_HOLD", cell=c.k, external_id=c.ext_current)
-            c.ext_current = None
-            self._new("hold", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
+            self.o.bus.emit(now, "CELL_HOLD", cell=c.k, external_id=unit.external_id, vehicle=unit.vehicle)
+            self._new("hold", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, 1, unit)
             return
         c.produced += 1
-        self.o.bus.emit(now, "CELL_DONE", cell=c.k, external_id=c.ext_current)
-        c.ext_current = None
-        self._new("finished", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, priority=1)
-        self._new("return", c.out_dock, self.rng.choice(self.wh["C"]), 600)
+        self.o.bus.emit(now, "CELL_DONE", cell=c.k, external_id=unit.external_id, vehicle=unit.vehicle)
+        self._new("finished", c.out_dock, self.rng.choice(self.fg_docks), self.p.due_finished, 1, unit)
+        c.screws -= 1                                      # 체결한 대수만 나사를 쓴다 (HOLD는 안 씀)
+        if c.screws % self.p.box_units == 0:               # 상자 하나를 비웠다 → 빈 상자 회수 (새 상자는 tick에서 부른다)
+            self._new("return", c.in_dock, self.rng.choice(self.wh["C"]), 1800)
+
+    def _replenish_screws(self, c) -> None:
+        boxes = -(-c.screws // self.p.box_units)
+        while boxes + c.screws_coming < self.p.screw_boxes:
+            c.screws_coming += 1
+            # 남은 나사로 버티는 동안 오면 된다. 하나도 없으면 바로 급하다
+            self._new("screws", self.rng.choice(self.wh["C"]), c.in_dock, 60 + c.screws * 60)
 
     def complete(self, k: int) -> bool:
         """(연출 연동) 로봇이 실제로 작업을 끝냈다 → 생산 완료 처리."""
@@ -354,10 +399,10 @@ class ParallelProduction:
     def tick(self, dt: float) -> None:
         now = self.o.now
         for c in self.cells:
+            self._replenish_screws(c)
             # JIS 공급 요청
-            have = c.door + c.module + c.screws
+            have = c.door + c.module
             inbound = self._inbound(c)
-            limit = self.p.ahead_items + (0 if c.busy_until >= 0 else 0)
             if self.p.jis:
                 if self.p.jis_gate == "loaded":     # 앞 운반이 아직 안 실렸으면 대기
                     blocking = [t for t in inbound if t.state in (TaskState.PENDING, TaskState.ASSIGNED)]
@@ -367,18 +412,13 @@ class ParallelProduction:
                     blocking = [t for t in inbound if self._remaining_sec(t) > lead]
                 else:
                     blocking = inbound
-                if not blocking and have + len(inbound) < limit:
-                    kind = JIS_SEQUENCE[c.seq_idx]
-                    if kind in self.external.get(c.k, ()):
-                        c.want = kind               # 웹이 보내 줄 때까지 순서를 멈춘다
-                    else:
-                        self._new(kind, self.rng.choice(self.wh[SOURCE_WH[kind]]), c.in_dock, self.p.due_supply)
-                        c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
-            else:                                   # 비교용: 세 가지를 한꺼번에 요청
-                for kind in JIS_SEQUENCE:
-                    cnt = getattr(c, {"blank": "door"}.get(kind, kind)) + sum(t.kind == kind for t in inbound)
-                    if cnt < 1:
-                        self._new(kind, self.rng.choice(self.wh[SOURCE_WH[kind]]), c.in_dock, self.p.due_supply)
+                if not blocking and have + len(inbound) < self.p.ahead_items:
+                    self._request(c, JIS_SEQUENCE[c.seq_idx])
+                    c.seq_idx = (c.seq_idx + 1) % len(JIS_SEQUENCE)
+            else:                                   # 비교용: 도어와 모듈을 한꺼번에 요청
+                for kind, n in (("blank", c.door), ("module", c.module)):
+                    if n + sum(t.kind == kind for t in inbound) < 1:
+                        self._request(c, kind)
             # 가공
             if c.busy_until >= 0:
                 if now >= c.busy_until:
@@ -391,10 +431,9 @@ class ParallelProduction:
             elif c.door >= 1 and c.module >= 1 and c.screws >= 1:
                 c.door -= 1
                 c.module -= 1
-                c.screws -= 1
                 c.busy_until = float("inf") if self.external_completion else now + self.p.cycle_sec
-                c.ext_current = c.ext_ready.pop(0) if c.ext_ready else None
-                self.o.bus.emit(now, "CELL_START", cell=c.k, external_id=c.ext_current)
+                c.current = c.plan.pop(0)
+                self.o.bus.emit(now, "CELL_START", cell=c.k, external_id=c.current.external_id, vehicle=c.current.vehicle)
             else:
                 c.t_starved += dt
 
@@ -403,6 +442,8 @@ class ParallelProduction:
         return {
             "finished": self.finished,
             "finished_per_h": round(self.finished / T * 3600, 1),
+            "held": sum(c.held for c in self.cells),
             "cells": {f"C{c.k}": {"busy%": round(100 * c.t_busy / T), "starved%": round(100 * c.t_starved / T),
-                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced} for c in self.cells},
+                                  "blocked%": round(100 * c.t_blocked / T), "made": c.produced, "held": c.held,
+                                  "screws": c.screws} for c in self.cells},
         }

@@ -1,0 +1,293 @@
+"""3라인 지그 AGV 공장: 충돌·순서·불량 분기·완성품 적재가 규칙대로 도는지."""
+import math
+
+import pytest
+
+from factory_twin.line3 import NG_CAP, PALLET_CAP, ST, Factory, Params
+from factory_twin.production import Unit
+
+SIZE = {"agv": (1.76, 0.92), "amr": (1.40, 1.24), "fork": (2.6, 1.2)}
+
+
+def corners(v):
+    L, W = SIZE[v.kind]
+    c, s = math.cos(v.yaw), math.sin(v.yaw)
+    return [(v.x + c * a - s * b, v.y + s * a + c * b)
+            for a, b in ((L / 2, W / 2), (-L / 2, W / 2), (-L / 2, -W / 2), (L / 2, -W / 2))]
+
+
+def overlap(a, b):
+    """회전한 사각형 둘이 겹치는지 (분리축)."""
+    if math.dist((a.x, a.y), (b.x, b.y)) > 2.6:
+        return False
+    pa, pb = corners(a), corners(b)
+    for yaw in (a.yaw, a.yaw + math.pi / 2, b.yaw, b.yaw + math.pi / 2):
+        ax = (math.cos(yaw), math.sin(yaw))
+        qa, qb = [p[0] * ax[0] + p[1] * ax[1] for p in pa], [p[0] * ax[0] + p[1] * ax[1] for p in pb]
+        if max(qa) < min(qb) or max(qb) < min(qa):
+            return False
+    return True
+
+
+@pytest.fixture(scope="module")
+def hour():
+    f = Factory()
+    f.ev, f.crash = [], []
+    f.bus.subscribe(f.ev.append)
+    i = 0
+    while f.now < 3600:
+        f.tick(0.1)
+        i += 1
+        if i % 3 == 0:
+            for ln in f.lines:
+                vs = ln.agvs + ln.amrs + [ln.fork]
+                f.crash += [(round(f.now, 1), a.id, b.id) for n, a in enumerate(vs) for b in vs[n + 1:] if overlap(a, b)]
+    return f
+
+
+def test_no_vehicle_overlap(hour):
+    assert hour.crash == []
+
+
+def test_every_line_keeps_producing(hour):
+    for ln in hour.lines:
+        t = [e["t"] for e in hour.ev if e["type"] == "UNIT_FINISHED" and e["line"] == ln.k]
+        assert ln.finished == len(t) > 60
+        assert max(b - a for a, b in zip([0] + t, t + [3600])) < 200         # 오래 멈추지 않는다
+
+
+def test_ng_goes_to_ng_rack_only(hour):
+    bad = {e["vehicle"] for e in hour.ev if e["type"] == "INSPECT_NG"}
+    good = {e["vehicle"] for e in hour.ev if e["type"] == "UNIT_FINISHED"}
+    assert bad and bad <= set(hour.fault) and not bad & good
+    stacked = {e["vehicle"] for e in hour.ev if e["type"] == "NG_STACKED"}
+    assert stacked == bad or len(bad - stacked) <= len(hour.lines)          # 마지막에 포켓에 있던 것
+    assert all(len(ln.ng) <= NG_CAP for ln in hour.lines)
+
+
+def test_pallet_leaves_only_when_full(hour):
+    for ln in hour.lines:
+        assert all(len(d) in (0, PALLET_CAP) for d in ln.stored)
+        assert ln.shipped % PALLET_CAP == 0
+    assert any(e["type"] == "PALLET_STORED" for e in hour.ev)
+
+
+def run(f, sec):
+    end = f.now + sec
+    while f.now < end:
+        f.tick(0.1)
+
+
+def web_factory(check, verdict, n=3):
+    """웹 주문 n대를 가진 공장. check·verdict는 웹의 답."""
+    f = Factory(1, Params(ng_every=0))
+    orders = [Unit(f"V{i:03d}", "AB"[i % 2], external_id=f"ST-{i}") for i in range(1, n + 1)]
+    f.unit_source = lambda line: orders.pop(0) if orders else None
+    f.web_part_check, f.web_verdict = check, verdict
+    f.ev = []
+    f.bus.subscribe(f.ev.append)
+    return f
+
+
+def types(f, vehicle):
+    return [e["type"] for e in f.ev if e.get("vehicle") == vehicle or e.get("task") == vehicle]
+
+
+def test_web_order_event_order_and_pass():
+    f = web_factory(lambda u: "ok", lambda u: "ok")
+    run(f, 1500)
+    seq = types(f, "V001")
+    assert seq == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE", "CELL_START", "CELL_DONE", "INSPECT_OK", "UNIT_FINISHED"]
+
+
+def test_web_verdict_ng_is_diverted():
+    f = web_factory(lambda u: "ok", lambda u: "ng" if u.vehicle == "V002" else "ok")
+    run(f, 1500)
+    assert types(f, "V002")[-2:] == ["INSPECT_NG", "NG_STACKED"]
+    assert types(f, "V003")[-1] == "UNIT_FINISHED"
+
+
+def test_part_mismatch_is_not_fastened():
+    f = web_factory(lambda u: "hold" if u.vehicle == "V001" else "ok", lambda u: "ok")
+    run(f, 1500)
+    seq = types(f, "V001")
+    assert "CELL_DONE" not in seq and seq[-1] == "NG_STACKED"
+    door = next(d for d in f.lines[0].ng if d["unit"].vehicle == "V001")
+    assert door["reason"] == "품번 불일치" and door["parts"] == {"panel"}
+    assert types(f, "V002")[-1] == "UNIT_FINISHED"            # 뒤 차량은 제 순서의 모듈을 받는다
+
+
+def test_silent_web_does_not_stop_the_line():
+    f = web_factory(lambda u: None, lambda u: None)
+    run(f, 1800)
+    assert "VERDICT_TIMEOUT" in types(f, "V001")
+    assert f.finished > 20 and len(ST) == 6
+
+
+def test_ng_ratio_follows_setting():
+    for n in (1, 2, 4, 9):
+        f = Factory(1, Params(ng_every=n))
+        base = len(f.fault)
+        inj = f._inj
+        for _ in range(36):
+            f.own_unit()
+        assert len(f.fault) - base in (36 // n - 1, 36 // n, 36 // n + 1), (n, inj)
+
+
+def test_idle_amrs_do_not_block_the_loop():
+    """쉬는 AMR이 줄지어 있어도 뒤에서 일하러 가는 AMR에게 길을 비켜 준다 (4대면 라인이 멈추던 문제)."""
+    f = Factory(1, Params(n_amr=4, ng_every=0))
+    run(f, 1800)
+    assert f.finished > 55
+
+
+def test_runs_with_variation_and_breakdowns():
+    f = Factory(1, Params(op_spread=0.1, load_delay=lambda r: r.uniform(0, 60), amr_mtbf=1800.0, n_agv=10, n_amr=3))
+    down = []
+    f.bus.subscribe(lambda e: down.append(e) if e["type"] == "AMR_DOWN" else None)
+    vs = f.lines[0].agvs + f.lines[0].amrs
+    for i in range(36000):
+        f.tick(0.1)
+        if i % 10 == 0:
+            assert not any(overlap(a, b) for n, a in enumerate(vs) for b in vs[n + 1:]), f.now
+    assert down and f.finished > 40
+
+
+# ---------------------------------------------------------------- 웹 브리지 (HTTP는 가짜)
+class FakeWeb:
+    """V1 정상, V2 체결 재검토, V3 품번 불일치."""
+
+    def __init__(self):
+        self.posts, self.sim = [], {}
+        self.rows = [{"id": i, "code": f"ST-{i}", "vehicle_no": f"V{i}", "car_type": "A", "work_order": f"WO-{i}",
+                      "part_no": "DM-A01", "priority_boost": 0, "slack_sec": i} for i in (1, 2, 3)]
+
+    def __call__(self, method, path, body=None):
+        if path.startswith("/api/sim/"):
+            self.sim[path.split("/")[3]] = body
+            return 201, {}
+        if method == "GET" and path == "/api/work-orders/":
+            return 200, []
+        if method == "GET" and "/work-orders/" in path:
+            return 200, {"fastening": {"judgement": "REVIEW" if "WO-2" in path else "OK", "judgement_label": ""}}
+        if method == "GET":
+            return 200, self.rows if "PENDING" in path else []
+        self.posts.append((path.split("/")[3], body["event_type"]))
+        hold = body["event_type"] == "AT_STATION" and "WO-3" in path
+        return 201, {"payload": {"hold_reason": "품번 불일치"} if hold else {}}
+
+
+def test_line_bridge_routes_by_web_verdict(monkeypatch):
+    import time
+
+    from factory_twin.line_bridge import LineBridge
+    web = FakeWeb()
+    monkeypatch.setattr(LineBridge, "_request", lambda self, m, p, b=None: web(m, p, b))
+    f = Factory(1, Params(ng_every=0))
+    f.ev = []
+    f.bus.subscribe(f.ev.append)
+    br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
+    time.sleep(0.1)
+    while f.now < 1200:
+        br.tick()
+        f.tick(0.1)
+        if f.now % 4 < 0.1:
+            time.sleep(0.004)
+    br.close()
+    assert types(f, "V1")[-1] == "UNIT_FINISHED"
+    assert types(f, "V2")[-1] == "NG_STACKED" and types(f, "V3")[-1] == "NG_STACKED"
+    reason = {d["unit"].vehicle: d["reason"] for d in f.lines[0].ng}
+    assert reason == {"V2": "체결 재검토 (웹 판정)", "V3": "품번 불일치"}
+    assert [e for w, e in web.posts if w in ("1", "WO-1")] == ["DISPATCHED", "AMR_ARRIVED", "HANDOVER_DONE", "AT_STATION", "FASTENED"]
+    assert ("WO-3", "FASTENED") not in web.posts
+    assert web.sim["layout"]["kind"] == "line3" and len(web.sim["layout"]["nodes"]) == 6
+    st = web.sim["state"]
+    assert len(st["robots"]) == 11 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
+
+
+def test_unfinished_web_orders_are_resumed(monkeypatch):
+    """모듈을 내려놓은 뒤 꺼진 주문은 다시 조립하고, 이미 보고한 운반은 다시 보고하지 않는다."""
+    import time
+
+    from factory_twin.line_bridge import LineBridge
+    row = {"id": 5, "code": "ST-5", "vehicle_no": "V5", "car_type": "A", "work_order": "WO-5", "part_no": "DM-A01",
+           "priority_boost": 0, "slack_sec": 0}
+    done = {**row, "id": 6, "code": "ST-6", "vehicle_no": "V6", "work_order": "WO-6"}
+    mock = {**row, "id": 7, "code": "ST-7", "vehicle_no": "V7", "work_order": "WO-7"}
+    posts = []
+
+    def web(self, method, path, body=None):
+        if path.startswith("/api/sim/"):
+            return 201, {}
+        if path == "/api/work-orders/":
+            return 200, [{"code": "WO-5", "status": "REQUESTED"}, {"code": "WO-6", "status": "FASTENED"},
+                         {"code": "WO-7", "status": "HANDED_OVER"}]
+        if method == "GET" and path.endswith("/events/"):
+            return 200, [{"event_type": "DISPATCHED", "source": "mock" if "/7/" in path else "isaac", "occurred_at": "1"}]
+        if method == "GET" and "/work-orders/" in path:
+            return 200, {"fastening": {"judgement": "OK"}}
+        if method == "GET":
+            return 200, [row, done, mock] if "HANDED_OVER" in path else []
+        posts.append((path.split("/")[3], body["event_type"]))
+        return 201, {"payload": {}}
+
+    monkeypatch.setattr(LineBridge, "_request", web)
+    f = Factory(1, Params(ng_every=0))
+    f.ev = []
+    f.bus.subscribe(f.ev.append)
+    br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
+    assert br.resume_ready.wait(2)
+    while f.now < 400:
+        f.tick(0.1)
+        if f.now % 4 < 0.1:
+            time.sleep(0.004)
+    br.close()
+    assert types(f, "V5")[-1] == "UNIT_FINISHED" and not types(f, "V6") and not types(f, "V7")
+    assert posts == [("WO-5", "AT_STATION"), ("WO-5", "FASTENED")]
+
+
+def test_first_web_order_is_judged_early():
+    """시작할 때 대기 중이던 웹 주문은 시뮬 3분 안에 검사 결과까지 나온다 (시연 대기 시간)."""
+    f = web_factory(lambda u: "ok", lambda u: "ok", n=1)
+    while f.now < 400 and "INSPECT_OK" not in types(f, "V001"):
+        f.tick(0.1)
+    assert f.now < 180
+
+
+def test_late_mismatch_is_still_caught(monkeypatch):
+    """품번 확인 답이 조립 뒤에 와도 완성품으로 나가지 않는다."""
+    from factory_twin.line_bridge import LineBridge
+    monkeypatch.setattr(LineBridge, "_request", lambda self, m, p, b=None: (200, []))
+    f = Factory(1, Params(ng_every=0))
+    br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
+    u = Unit("V9", "A", external_id="ST-9")
+    br.wo_of["ST-9"] = "WO-9"
+    assert br._verdict(u) is None
+    monkeypatch.setattr("factory_twin.line_bridge.WAIT_SEC", -1.0)
+    assert br._verdict(u) == "none" and br._part_check(u) == "ok"      # 웹이 끝내 답하지 않으면 라인을 세우지 않는다
+    br.held.add("WO-9")
+    assert br._verdict(u) == "ng" and f.ng_reason(u) == "품번 불일치"
+    br.close()
+
+
+# ---------------------------------------------------------------- 로봇팔: 모든 작업 위치에 닿는지
+def test_arms_reach_every_job():
+    from factory_twin.isaac.line_arms import ARMS, FASTEN, Arm, plan
+    from factory_twin.line3 import RACK_CAP, Op
+    part = {"ST00": "panel", "ST10": "module", "ST20": "speaker", "ST40": "trim"}
+    for st, role in ARMS:
+        if role == "driver":
+            ops = [Op("screw", 0, 1, data={"i": i, "n": len(FASTEN[st])}) for i in range(len(FASTEN[st]))]
+        elif st in part:
+            ops = [Op("pick", 0, 1, data={"part": part[st], "rack": r, "taken": t}) for r in (0, 1) for t in range(RACK_CAP[part[st]])]
+            ops += [Op("connector", 0, 1)] if st == "ST20" else []
+        elif st == "ST50":
+            ops = [Op("unload", 0, 1, data={"pallet": i}) for i in (0, 1)]
+        else:
+            ops = [Op("ng_unload", 0, 1)]
+        arm = Arm(st, role)
+        for op in ops * 2:
+            assert plan(arm, op), (st, role, op)
+            step = max(abs(b[1][:5] - a[1][:5]).max() for a, b in zip(arm.keys, arm.keys[1:]))
+            assert step < 2.9, (st, role, op.name, step)          # 키 하나 사이에 반 바퀴 넘게 돌지 않는다
+            arm.at(1.0)

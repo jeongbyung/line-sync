@@ -36,7 +36,7 @@ ap.add_argument("--cold", action="store_true", help="빈 공장에서 시작 (�
 ap.add_argument("--line", choices=["parallel", "serial"], default="parallel",
                 help="parallel: 병렬 셀 + JIS 순서 공급 / serial: 직렬 라인 (연출은 parallel만 지원)")
 ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env의 CELLSYNC_URL·TOKEN)")
-ap.add_argument("--web-cell", type=int, default=1, help="웹이 공급을 지시하는 셀 번호")
+ap.add_argument("--web-cell", type=int, default=0, help="웹 차량을 만들 셀 번호 (0: 먼저 비는 셀)")
 ap.add_argument("--amr-iters", type=int, default=8)
 ap.add_argument("--arm-iters", type=int, default=4)
 args = ap.parse_args()
@@ -209,8 +209,8 @@ if args.web:
     if args.line != "parallel":
         raise SystemExit("--web은 --line parallel에서만 쓴다")
     from factory_twin.bridge import WebBridge
-    bridge = WebBridge.from_env(prod, Path(__file__).resolve().parent / ".env", cell=args.web_cell, source="isaac")
-    print(f"[web] {bridge.base} 연동: C{args.web_cell}의 도어 모듈은 웹 공급 요청으로 운반", flush=True)
+    bridge = WebBridge.from_env(prod, Path(__file__).resolve().parent / ".env", cell=args.web_cell or None, source="isaac")
+    print(f"[web] {bridge.base} 연동: 웹 차량은 {f'C{args.web_cell}' if args.web_cell else '먼저 비는 셀'}에서 조립", flush=True)
 
 dt = 1 / args.physics_hz
 k_step = 0
@@ -308,7 +308,7 @@ while app.is_running():
             print(f"[flow] t={orch.now:6.0f}s {flow.stats} busy_cells={[c.k for c in prod.cells if c.busy_until >= 0]}", flush=True)
         print(f"[status] t={orch.now:6.0f}s wall={time.time() - t0:6.1f}s finished={prod.finished} moves={done} "
               f"deadlocks={orch.deadlocks} scanner_stops={sum(r.safety_stops for r in robots)} "
-              f"forklift_yield={getattr(fork, 'yielding', None)} prof={ {k: round(v, 1) for k, v in prof.items()} }",
+              f"forklift_yield={getattr(fork, 'yielding', None)} forklift_backoffs={getattr(fork, 'backoffs', None)} prof={ {k: round(v, 1) for k, v in prof.items()} }",
               flush=True)
         next_status += 30.0
 

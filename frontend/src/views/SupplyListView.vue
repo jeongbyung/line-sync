@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
+import { partImage } from '../assets'
+import EmptyState from '../components/EmptyState.vue'
 import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { SOURCE_LABEL, hm, min } from '../fmt'
@@ -73,7 +75,7 @@ onUnmounted(() => clearInterval(timer))
             <td><RiskBadge :risk="r.risk" /></td>
             <td class="mono">{{ r.code }}<span v-if="r.priority_boost" class="badge info" style="margin-left:4px">우선</span></td>
             <td>{{ r.vehicle_no }} <span class="sub">{{ r.car_type }}차종</span></td>
-            <td>{{ r.part_name }}<div class="sub">{{ r.part_no }} · {{ r.lot_no || '-' }}</div></td>
+            <td><div class="item"><img v-if="partImage(r.part_no)" :src="partImage(r.part_no)" alt="" class="part-mini" /><span>{{ r.part_name }}<div class="sub">{{ r.part_no }} · {{ r.lot_no || '-' }}</div></span></div></td>
             <td>{{ hm(r.required_at) }}</td>
             <td class="num">{{ min(r.predicted_travel_sec) }}<div class="sub">{{ SOURCE_LABEL[r.prediction_source] }}</div></td>
             <td class="num" :style="{ color: r.slack_sec < 0 ? 'var(--danger)' : '' }">{{ min(r.slack_sec) }}</td>
@@ -82,7 +84,7 @@ onUnmounted(() => clearInterval(timer))
           </tr>
         </tbody>
       </table>
-      <p v-else class="empty">공급 요청이 없습니다.</p>
+      <EmptyState v-else kind="supply" text="공급 요청이 없습니다." />
     </div>
   </div>
 </template>

@@ -19,7 +19,7 @@ from rest_framework.response import Response
 
 from accounts.roles import Role, deny_unless, require_role, role_of
 
-from . import ai, recommend, screw, videos
+from . import ai, fastening, recommend, screw, screw_ml, videos
 from .adapters import EVENT_TRANSITIONS, WORK_ORDER_EVENTS, MockRmfAdapter, apply_event, get_adapter
 from .models import (ActionNote, FasteningResult, Follow, Handover, HandoverComment, Interest, KitSupplyJob, Lot,
                      ScrewRun, SupplyTask, WorkOrder)
@@ -48,6 +48,10 @@ def paginate(request, qs, serializer_cls):
 
 
 # =============================================================== 대시보드
+def _dispatched_by(task):
+    return task.events.filter(event_type="DISPATCHED").order_by("-occurred_at", "-id").values_list("source", flat=True).first()
+
+
 @api_view(["GET"])
 def dashboard(request):
     now = timezone.now()
@@ -57,6 +61,9 @@ def dashboard(request):
     active = {}
     for t in (SupplyTask.objects.filter(status__in=ACTIVE_STATUSES).exclude(amr_id="")
               .select_related("work_order").order_by("dispatched_at")):
+        # rmf 모드에서 웹 mock이 배차해 둔 건(시드 데이터 등)은 관제가 운반하지 않으므로 뺀다
+        if settings.RMF_MODE == "rmf" and _dispatched_by(t) == "mock":
+            continue
         active.setdefault(t.amr_id, t)
     ids = sorted(active) if settings.RMF_MODE == "rmf" else settings.AMR_IDS
     amrs = []
@@ -185,8 +192,14 @@ def work_order_events(request, code):
     event_type = request.data.get("event_type")
     if event_type not in ("AT_STATION", *WORK_ORDER_EVENTS):
         return Response({"detail": "event_type은 AT_STATION 또는 FASTENED입니다."}, status=status.HTTP_400_BAD_REQUEST)
+    if event_type == "FASTENED" and wo.status == WorkOrder.Status.HOLD:
+        # 품번 불일치로 대기 중인 차량은 체결하면 안 된다. 잘못 온 체결 완료 이벤트는 기록하지 않고 거부한다.
+        return Response({"detail": f"대기(품번 불일치) 중인 작업지시는 체결 완료로 바꿀 수 없습니다. 사유: {wo.hold_reason}"},
+                        status=status.HTTP_409_CONFLICT)
     event = apply_event(event_type, work_order=wo, source=request.data.get("source", "isaac"),
                         payload=request.data.get("payload") or {})
+    if event_type == "FASTENED":
+        fastening.record_result(wo, event.occurred_at)
     return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
 
 
@@ -217,6 +230,7 @@ def work_order_similar_fastenings(request, code):
         return Response({"detail": "기준 곡선이 없습니다. ml/prepare_pyscrew.py를 실행하세요."},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
     result["screw_run_id"] = fast.screw_run_id
+    result["quality_ai"] = screw_ml.assess_fastening(fast) if fast.screw_run_id else None
     result["past_actions"] = recommend.past_action_cases(wo)
     return Response(result)
 
@@ -264,14 +278,16 @@ def defect_classes(request):
         runs=Count("id"), faulty=Count("id", filter=Q(condition="faulty")),
         controller_nok=Count("id", filter=Q(condition="faulty", controller_result="NOK"))).order_by("defect_class")
     thr = (screw.library() or {}).get("review_threshold")
+    meta = screw_ml.metrics()
+    heldout = {r["defect_class"]: r for r in (meta or {}).get("by_class", [])}
     out = []
     for r in rows:
-        flagged = ScrewRun.objects.filter(defect_class=r["defect_class"], condition="faulty",
-                                          max_deviation__gt=thr).count() if thr else None
+        test = heldout.get(r["defect_class"], {})
         out.append({**r, "class_label": screw.class_label(r["defect_class"]),
-                    "review_rate": round(flagged / r["faulty"], 3) if thr and r["faulty"] else None,
-                    "controller_nok_rate": round(r["controller_nok"] / r["faulty"], 3) if r["faulty"] else None})
-    return Response({"review_threshold": thr, "classes": out})
+                    "review_rate": test.get("ml_rate"), "legacy_rate": test.get("baseline_rate"),
+                    "test_faulty": test.get("count"), "controller_nok_rate": test.get("controller_rate")})
+    return Response({"review_threshold": thr, "classes": out, "ml_metrics": meta,
+                     "model_available": screw_ml.load() is not None})
 
 
 @api_view(["GET"])
@@ -283,8 +299,9 @@ def screw_runs(request):
     if request.query_params.get("condition"):
         qs = qs.filter(condition=request.query_params["condition"])
     thr = (screw.library() or {}).get("review_threshold")
-    if request.query_params.get("flagged") == "true" and thr:
-        qs = qs.filter(max_deviation__gt=thr)
+    if request.query_params.get("flagged") == "true":
+        ids = screw_ml.flagged_ids(qs)
+        qs = qs.filter(pk__in=ids) if ids is not None else qs.filter(max_deviation__gt=thr) if thr else qs.none()
     return paginate(request, qs, ScrewRunSerializer)
 
 

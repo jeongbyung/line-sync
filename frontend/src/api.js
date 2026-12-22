@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-const api = axios.create({ baseURL: '/api' })
+// API 주소는 Vite 환경 변수로 바꿀 수 있다 (frontend/.env 의 VITE_API_BASE_URL). 비밀 키는 넣지 않는다.
+const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api' })
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('cellsync_token')
