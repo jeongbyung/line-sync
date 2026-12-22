@@ -133,7 +133,7 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 
 ## 3라인 지그 AGV 공장 (`isaac_line.py`)
 
-위의 셀 5개 공장과 별개인 새 공장이다. 컨베이어 대신 **지그를 얹은 AGV가 도어를 고정한 채 공정을 차례로 돈다.** 설계 기준은 팀의 공정설계서와 3라인 개념 영상이다.
+위의 셀 5개 공장과 별개인 새 공장이다. 컨베이어 대신 **지그를 얹은 AGV가 도어를 고정한 채 공정을 차례로 돈다.** 공정과 3라인 배치는 김정훈의 공정설계서와 개념 영상을 기준으로 했다.
 
 ```bash
 ~/env_isaacsim/bin/python isaac_line.py               # 창으로 보기 (2배속)
