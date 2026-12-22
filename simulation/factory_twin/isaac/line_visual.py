@@ -13,7 +13,7 @@ import numpy as np
 
 from ..line3 import EMPTY_SLOT, FG_SLOTS, FORK_R, NG_CAP, NG_POCKET, PALLET_CAP, PITCH, RACK_CAP, ST_X
 from .flow_visual import mat2q, smooth
-from .line_arms import (ARMS, DOOR_Z, NG_ITEM, NG_RACK, PALLET_ITEM, Arm, held, pallet_pose, part_on_door, plan, pose,
+from .line_arms import (ARMS, DOOR_ON_AGV, NG_ITEM, NG_RACK, PALLET_ITEM, Arm, held, pallet_pose, part_on_door, plan, pose,
                         rack_item_local, rack_pose)
 from .line_scene import LINE_DIR
 from .ur10e import LINKS
@@ -131,7 +131,7 @@ class LineVisual:
     def _agv(self, ln, a, W):
         def build():
             M = pose(a.x, a.y, 0.0, a.yaw)
-            door = M @ pose(0, 0, DOOR_Z)
+            door = M @ DOOR_ON_AGV
             return [("body", "agv_jig", M)] + [(p, kind, part_on_door(door, p)) for p, kind in
                                                (self._parts(a.parts, a.unit) if a.parts else ())]
         self._group((ln.k, a.id), (a.x, a.y, a.yaw, tuple(sorted(a.parts)), a.unit.vehicle if a.unit else ""), build)
@@ -243,7 +243,7 @@ class LineVisual:
         out = []
         if op is not None:                               # 스캔 광선이 도어 앞을 왕복한다 (연출)
             k = min(1.0, max(0.0, (self.f.now - op.t0) / op.dur))
-            out.append(("scan", "scan", W @ pose(x + 0.58 * math.cos(2 * math.pi * k), 0.32, 1.12)))
+            out.append(("scan", "scan", W @ pose(x, 0.0, 0.0) @ DOOR_ON_AGV @ pose(0.58 * math.cos(2 * math.pi * k), 0.32, 0.50)))
         last = ln.last
         show = last is not None and self.f.now - last["t"] < 9.0
         if show:

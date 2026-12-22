@@ -15,6 +15,8 @@ from .ur10e import fk, ik
 
 TIP = {"vacuum": 0.16, "vacuum_s": 0.16, "nutrunner": 0.30}
 DOOR_Z = 0.62                                   # 지그 받침 높이 (도어 원점)
+TILT = math.radians(15.0)                       # 도어 윗부분을 로봇 반대쪽으로 눕힌 각도: 부품이 도어에 기대고, 미는 힘이 지그로 내려간다
+DOOR_Y = 0.15                                   # 눕힌 도어의 무게중심이 차체 가운데 오도록 받침을 로봇 쪽으로 옮긴 거리
 MODULE_AT = (0.04, 0.095, 0.33)                 # 도어 원점에서 본 모듈 중심
 SPEAKER_AT = (-0.16, 0.107, 0.33)
 GRASP = {"panel": (0.0, 0.087, 0.55), "module": (0.0, 0.030, 0.03), "speaker": (0.0, 0.018, 0.0),
@@ -34,11 +36,11 @@ FASTEN = {"ST10": [(0.04 - 0.29, 0.122, 0.47), (0.04 + 0.29, 0.122, 0.19), (0.04
 ARMS = {
     ("ST00", "handler"): dict(dx=0.0, y=1.00, h=0.55, tool="vacuum", home=math.pi, cfg=(1, 1)),
     ("ST10", "handler"): dict(dx=-0.33, y=0.96, h=0.55, tool="vacuum", home=math.pi, cfg=(1, 1)),
-    ("ST10", "driver"): dict(dx=0.65, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
+    ("ST10", "driver"): dict(dx=0.55, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
     ("ST20", "handler"): dict(dx=-0.33, y=0.96, h=0.55, tool="vacuum_s", home=math.pi, cfg=(1, 1)),
-    ("ST20", "driver"): dict(dx=0.65, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
+    ("ST20", "driver"): dict(dx=0.55, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
     ("ST40", "handler"): dict(dx=-0.33, y=0.96, h=0.55, tool="vacuum", home=math.pi, cfg=(1, 1)),
-    ("ST40", "driver"): dict(dx=0.65, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
+    ("ST40", "driver"): dict(dx=0.55, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
     ("ST50", "handler"): dict(dx=0.66, y=0.96, h=0.55, tool="vacuum", home=math.pi / 2, cfg=(1, 1)),
     ("NG", "handler"): dict(dx=0.95, y=NG_POCKET[1], h=0.55, tool="vacuum", home=math.pi / 2, cfg=(1, 1)),
 }
@@ -75,8 +77,18 @@ def back(F, d) -> np.ndarray:
     return T
 
 
+def tilted(angle) -> np.ndarray:
+    """X축으로 angle만큼 눕히는 자세 (윗부분이 -Y로 간다)."""
+    c, s = math.cos(angle), math.sin(angle)
+    return np.array([[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1.0]])
+
+
+DOOR_ON_AGV = pose(0.0, DOOR_Y, DOOR_Z) @ tilted(TILT)      # 지그 AGV 기준 도어 자세
+
+
 def door_on(x, y, yaw=0.0) -> np.ndarray:
-    return pose(x, y, DOOR_Z, yaw)
+    """(x, y)에 선 지그 AGV 위의 도어."""
+    return pose(x, y, 0.0, yaw) @ DOOR_ON_AGV
 
 
 def part_on_door(door, kind) -> np.ndarray:
@@ -166,12 +178,16 @@ class Arm:
         self.keys = [(0.0, self.q.copy(), True), *keys, self._home_key(1.0, keys[-1][1])]
         return True
 
-    def screw(self, P, normal_yaw, last) -> bool:
-        """점 P(3)를 앞면 바깥 방향이 normal_yaw인 면에서 조인다."""
-        F = np.eye(4)
-        c, s = math.cos(normal_yaw), math.sin(normal_yaw)
-        F[:3, 2], F[:3, 1], F[:3, 0] = (-c, -s, 0), (0, 0, 1), (s, -c, 0)
-        F[:3, 3] = np.array(P) + np.array([c, s, 0]) * TIP[self.tool]
+    def _facing(self, D, p) -> np.ndarray:
+        """도어 D 위의 점 p를 면에 수직으로 마주 보는 플랜지 자세 (도어가 누워 있으면 공구도 같이 기운다)."""
+        G = np.eye(4)
+        G[:3, :3] = FACE
+        G[:3, 3] = np.array(p) + np.array([0, TIP[self.tool], 0])
+        return D @ G
+
+    def screw(self, D, p, last) -> bool:
+        """도어 D 위의 점 p를 조인다."""
+        F = self._facing(D, p)
         keys = self.solve([(0.30, back(F, 0.09), False), (0.42, F, True)])
         if keys is None:
             return False
@@ -183,12 +199,9 @@ class Arm:
         self.keys += [(0.90, off, False), self._home_key(1.0, off)] if last else [(1.0, off, False)]
         return True
 
-    def press(self, P, normal_yaw) -> bool:
+    def press(self, D, p) -> bool:
         """커넥터처럼 한 점을 눌렀다 떼고 돌아온다."""
-        F = np.eye(4)
-        c, s = math.cos(normal_yaw), math.sin(normal_yaw)
-        F[:3, 2], F[:3, 1], F[:3, 0] = (-c, -s, 0), (0, 0, 1), (s, -c, 0)
-        F[:3, 3] = np.array(P) + np.array([c, s, 0]) * TIP[self.tool]
+        F = self._facing(D, p)
         keys = self.solve([(0.32, back(F, 0.10), False), (0.45, F, True), (0.65, F, True), (0.75, back(F, 0.12), False)])
         if keys is None:
             return False
@@ -232,10 +245,9 @@ def plan(arm: Arm, op, agv_pose=None) -> bool:
         M1 = part_on_door(door_on(ST_X[st], 0.0), part)
         return arm.pick_place(M0, M1, part, SWEEP.get((st, slot), SWEEP.get(st)))
     if op.name == "screw":
-        x, y, z = FASTEN[st][d["i"]]
-        return arm.screw((ST_X[st] + x, y, DOOR_Z + z), math.pi / 2, d["i"] == d["n"] - 1)
+        return arm.screw(door_on(ST_X[st], 0.0), FASTEN[st][d["i"]], d["i"] == d["n"] - 1)
     if op.name == "connector":
-        return arm.press((ST_X[st] + SPEAKER_AT[0], 0.13, DOOR_Z + SPEAKER_AT[2] - 0.093), math.pi / 2)
+        return arm.press(door_on(ST_X[st], 0.0), (SPEAKER_AT[0], 0.13, SPEAKER_AT[2] - 0.093))
     if op.name == "unload":
         y0, z, _ = PALLET_ITEM
         return arm.pick_place(door_on(ST_X[st], 0.0), pallet_pose(d["pallet"]) @ pose(0.0, y0, z), "door",

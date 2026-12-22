@@ -304,3 +304,21 @@ def test_arms_reach_every_job():
             step = max(abs(b[1][:5] - a[1][:5]).max() for a, b in zip(arm.keys, arm.keys[1:]))
             assert step < 2.9, (st, role, op.name, step)          # 키 하나 사이에 반 바퀴 넘게 돌지 않는다
             arm.at(1.0)
+
+
+def test_door_leans_back_and_tools_follow():
+    """도어는 로봇 반대쪽으로 15도 눕고, 나사 공구는 그 면에 수직으로 들어간다."""
+    import numpy as np
+
+    from factory_twin.isaac.line_arms import FASTEN, TILT, TIP, Arm, door_on, plan
+    from factory_twin.line3 import ST_X, Op
+    D = door_on(ST_X["ST10"], 0.0)
+    assert D[1, 2] == pytest.approx(-math.sin(TILT)) and D[2, 1] == pytest.approx(math.sin(TILT)) and math.degrees(TILT) == pytest.approx(15)
+    arm = Arm("ST10", "driver")
+    for i, p in enumerate(FASTEN["ST10"]):
+        assert plan(arm, Op("screw", 0, 1, data={"i": i, "n": 4}))
+        arm.at(0.8)
+        F = arm.links()[-1]
+        assert np.allclose(F[:3, 2], -D[:3, 1], atol=1e-6)                                   # 면에 수직
+        assert np.allclose(F[:3, 3] + F[:3, 2] * TIP["nutrunner"], (D @ [*p, 1])[:3], atol=1e-6)      # 공구 끝이 나사 위
+        arm.at(1.0)
