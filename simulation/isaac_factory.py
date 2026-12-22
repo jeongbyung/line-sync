@@ -308,7 +308,7 @@ while app.is_running():
             print(f"[flow] t={orch.now:6.0f}s {flow.stats} busy_cells={[c.k for c in prod.cells if c.busy_until >= 0]}", flush=True)
         print(f"[status] t={orch.now:6.0f}s wall={time.time() - t0:6.1f}s finished={prod.finished} moves={done} "
               f"deadlocks={orch.deadlocks} scanner_stops={sum(r.safety_stops for r in robots)} "
-              f"forklift_yield={getattr(fork, 'yielding', None)} prof={ {k: round(v, 1) for k, v in prof.items()} }",
+              f"forklift_yield={getattr(fork, 'yielding', None)} forklift_backoffs={getattr(fork, 'backoffs', None)} prof={ {k: round(v, 1) for k, v in prof.items()} }",
               flush=True)
         next_status += 30.0
 
