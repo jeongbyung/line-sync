@@ -197,7 +197,7 @@ def work_order_notes(request, code):
 
 @api_view(["GET"])
 def work_order_similar_fastenings(request, code):
-    """현재 작업지시의 체결 파형 vs 기준 곡선 + DTW 유사 과거 불량 3건 (현재 화면 연관 추천)."""
+    """현재 작업지시의 체결 파형 vs 기준 곡선 + DTW 유사 과거 불량 3건 + 비슷한 차량의 당시 조치 (F08)."""
     wo = get_object_or_404(WorkOrder, code=code)
     fast = getattr(wo, "fastening", None)
     if fast is None:
@@ -207,6 +207,7 @@ def work_order_similar_fastenings(request, code):
         return Response({"detail": "기준 곡선이 없습니다. ml/prepare_pyscrew.py를 실행하세요."},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
     result["screw_run_id"] = fast.screw_run_id
+    result["past_actions"] = recommend.past_action_cases(wo)
     return Response(result)
 
 

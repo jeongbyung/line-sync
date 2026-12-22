@@ -57,7 +57,7 @@
 | GET | `/work-orders/<code>/` | 상세: 공급·체결·이벤트·조치 메모 |
 | POST | `/work-orders/<code>/events/` | `AT_STATION`, `FASTENED` 이벤트 (Isaac Sim 연동) |
 | GET / POST | `/work-orders/<code>/notes/` | 조치 메모 |
-| GET | `/work-orders/<code>/similar-fastenings/` | 기준 곡선 비교 + DTW 유사 과거 불량 3건. 자료가 없으면 503 |
+| GET | `/work-orders/<code>/similar-fastenings/` | 기준 곡선 비교 + DTW 유사 과거 불량 3건 + `past_actions`(비슷한 차량의 당시 재검토 사유·조치, 최대 3대). 자료가 없으면 503 |
 | GET | `/trace/?q=<차량번호 또는 로트번호>` | 차량 → 로트, 로트 → 차량 추적. 빈 검색어 400, 없으면 404 |
 
 ## 실데이터

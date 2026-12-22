@@ -94,6 +94,18 @@ watch(() => route.params.code, load)
                 </tbody>
               </table>
               <p class="sub">과거 사례: {{ cmp.source }}<span v-if="cmp.screw_run_id"> · 이 체결 원본: <RouterLink :to="`/screw-runs/${cmp.screw_run_id}`">체결 기록 #{{ cmp.screw_run_id }}</RouterLink></span></p>
+              <h3 style="margin-top:16px">비슷한 차량의 당시 조치</h3>
+              <ul v-if="cmp.past_actions.length" class="notes cases">
+                <li v-for="c in cmp.past_actions" :key="c.work_order">
+                  <div>
+                    <RouterLink :to="`/work-orders/${c.work_order}`"><b>{{ c.vehicle_no }}</b> <span class="mono">{{ c.work_order }}</span></RouterLink>
+                    <span class="badge neutral">{{ c.judgement_label }}</span>
+                    <span class="sub"> {{ c.defect_label ? `${c.defect_label} · ` : '' }}DTW 거리 {{ c.dtw }}</span>
+                  </div>
+                  <div v-for="(n, i) in c.notes" :key="i" class="case-note"><b>{{ n.category_label }}</b> {{ n.content }} <span class="sub">{{ n.author }} · {{ dt(n.created_at) }}</span></div>
+                </li>
+              </ul>
+              <p v-else class="sub">비슷한 차량에 남은 조치 기록이 아직 없습니다. 아래에 조치를 남기면 다음 재검토 때 여기에 추천됩니다.</p>
               <VideoList v-if="cmp.similar.length" class="mt-3" :defect-class="cmp.similar[0].class" title="유사 불량 관련 작업 표준·교육 영상" />
             </template>
           </template>
@@ -132,5 +144,6 @@ watch(() => route.params.code, load)
 
 <style scoped>
 .notes { list-style: none; padding: 0; margin: 12px 0 0; }
+.case-note { margin-top: 4px; }
 .notes li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 </style>

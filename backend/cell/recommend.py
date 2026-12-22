@@ -91,6 +91,37 @@ def _nearest_defect(fast):
     return similar[0] if similar else None
 
 
+def past_action_cases(work_order, limit=3):
+    """유사 사례 조치 추천 (F08): 우리 셀에서 재검토·재체결했던 다른 차량 중 파형이 비슷한 순으로, 당시 남긴 기록과 함께.
+
+    PyScrew 공개 데이터에는 조치 기록이 없어서, 조치는 이 서비스에 쌓인 ActionNote에서 찾는다.
+    체결 뒤에 남긴 조치·재검토 사유만 쓴다 (체결 전 '우선순위 조정' 같은 공급 조치는 체결과 관계없다).
+    """
+    fast = getattr(work_order, "fastening", None)
+    series = screw.torque_series(fast.curve) if fast and fast.curve else None
+    if series is None:
+        return []
+    others = (FasteningResult.objects.exclude(judgement=FasteningResult.Judgement.OK).exclude(work_order=work_order)
+              .select_related("work_order", "screw_run").prefetch_related("work_order__notes__author"))
+    rows = []
+    for f in others:
+        notes = [n for n in f.work_order.notes.all()
+                 if n.category in ("action", "review") and n.created_at >= f.fastened_at]
+        curve = screw.torque_series(f.curve) if notes and f.curve else None
+        if curve is None:
+            continue
+        rows.append({
+            "work_order": f.work_order.code, "vehicle_no": f.work_order.vehicle_no,
+            "judgement": f.judgement, "judgement_label": f.get_judgement_display(),
+            "defect_label": screw.class_label(f.screw_run.defect_class) if f.screw_run else None,
+            "dtw": round(screw.dtw(series, curve), 2),
+            "notes": [{"category_label": n.get_category_display(), "content": n.content,
+                       "author": n.author.first_name or n.author.username, "created_at": n.created_at}
+                      for n in sorted(notes, key=lambda n: n.created_at)],
+        })
+    return sorted(rows, key=lambda r: r["dtw"])[:limit]
+
+
 def next_checks(now=None, limit=5, user=None):
     now = now or timezone.now()
     my_parts, my_defects = _interests(user)
