@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import CurveChart from '../components/CurveChart.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import VideoList from '../components/VideoList.vue'
@@ -45,7 +46,7 @@ watch(() => route.params.code, load)
     <div class="page-head">
       <div>
         <div class="sub">작업지시</div>
-        <h1>{{ wo.code }} · {{ wo.vehicle_no }} <span class="badge" :class="wo.status === 'HOLD' || wo.status === 'REVIEW' ? 'danger' : 'info'">{{ wo.status_label }}</span></h1>
+        <h1>{{ wo.code }} · {{ wo.vehicle_no }} <span class="badge" :class="wo.status === 'HOLD' || wo.status === 'REVIEW' ? 'danger' : 'info'">{{ wo.status_label }}</span> <DataBadge kind="demo" /></h1>
         <div class="sub">{{ wo.car_type }}차종 · 투입 순서 {{ wo.sequence }} · 셀 도착 예정 {{ dt(wo.planned_at) }}</div>
       </div>
     </div>
@@ -71,7 +72,7 @@ watch(() => route.params.code, load)
         </section>
 
         <section class="panel" v-if="wo.fastening">
-          <h2>체결 결과</h2>
+          <h2>체결 결과 <DataBadge v-if="cmp?.screw_run_id" kind="real" note="PyScrew 파형" /></h2>
           <table class="table table-hover align-middle mb-0"><tbody>
             <tr><th>판정</th><td><span class="badge" :class="wo.fastening.judgement === 'OK' ? 'ok' : 'warn'">{{ wo.fastening.judgement_label }}</span></td></tr>
             <tr><th>최종 토크 / 각도</th><td>{{ wo.fastening.final_torque }} Nm / {{ wo.fastening.final_angle }}°</td></tr>

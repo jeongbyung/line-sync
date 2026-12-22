@@ -3,6 +3,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import CurveChart from '../components/CurveChart.vue'
 import VideoList from '../components/VideoList.vue'
 
@@ -32,7 +33,7 @@ watch(() => route.params.id, load)
     <div class="page-head">
       <div>
         <div class="sub"><RouterLink to="/screw-runs">체결 이력</RouterLink> / #{{ run.id }}</div>
-        <h1>{{ run.class_label }} <span class="badge" :class="run.condition === 'faulty' ? 'warn' : 'neutral'">{{ run.condition === 'faulty' ? '불량 조건' : '정상 조건' }}</span></h1>
+        <h1>{{ run.class_label }} <span class="badge" :class="run.condition === 'faulty' ? 'warn' : 'neutral'">{{ run.condition === 'faulty' ? '불량 조건' : '정상 조건' }}</span> <DataBadge kind="real" note="PyScrew" /></h1>
         <div class="sub mono">{{ run.run_id }}</div>
       </div>
       <button class="btn btn-outline-secondary" @click="addInterest">관심 불량 유형으로 등록</button>

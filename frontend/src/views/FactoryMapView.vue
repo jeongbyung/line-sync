@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 
 // 관제(시뮬레이션)가 보내는 레이아웃과 실시간 상태를 2D로 그린다. 좌표는 미터, 위쪽이 +y.
 const layout = ref(null)
@@ -103,7 +104,7 @@ onUnmounted(() => clearInterval(timer))
   <div class="page wide">
     <div class="page-head">
       <div>
-        <h1>공장 지도</h1>
+        <h1>공장 지도 <DataBadge kind="sim" /></h1>
         <div class="sub">
           관제(시뮬레이션)가 0.5초마다 보내는 AMR 위치와 셀 상태 ·
           <span v-if="state.online" class="badge ok">연결됨</span>

@@ -3,6 +3,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import Pager from '../components/Pager.vue'
 
 const route = useRoute()
@@ -32,7 +33,7 @@ const pct = (v) => (v == null ? '-' : `${Math.round(v * 100)}%`)
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>체결 이력 <span class="badge info">실데이터</span></h1>
+        <h1>체결 이력 <DataBadge kind="real" note="PyScrew" /></h1>
         <div class="sub">PyScrew s04 — 조립 조건 25종 × 정상/불량, 체결 5,000건 (West & Deuse, Zenodo, CC BY 4.0)</div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import { dt } from '../fmt'
 
 const route = useRoute()
@@ -28,7 +29,7 @@ watch(() => route.query.q, (v) => { if (v && v !== q.value) { q.value = v; searc
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>차량 · 로트 추적</h1>
+        <h1>차량 · 로트 추적 <DataBadge kind="demo" /></h1>
         <div class="sub">차량 번호(V024) 또는 로트 번호(L017)로 공급 → 인계 → 체결 이력을 찾습니다.</div>
       </div>
     </div>

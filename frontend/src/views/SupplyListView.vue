@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { SOURCE_LABEL, hm, min } from '../fmt'
 import { useAuthStore } from '../stores/auth'
@@ -46,7 +47,7 @@ onUnmounted(() => clearInterval(timer))
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>AMR 공급 요청</h1>
+        <h1>AMR 공급 요청 <DataBadge kind="demo" /></h1>
         <div class="sub">납기 여유 = 부품 필요 시각 − 예상 도착 시각 (배차 대기: 요청→도착 리드타임 예측, 운반 중: 남은 운반 시간) · 위험 {{ counts.danger }}건 · 주의 {{ counts.warn }}건</div>
       </div>
       <div class="btn-row">
