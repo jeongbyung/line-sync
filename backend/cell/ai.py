@@ -89,7 +89,7 @@ def incident_context(now):
 
 
 def _incident_text(r):
-    stop = f"통로 정지 {r['stop_sec']}초" if r["stop_sec"] is not None else "아직 정지 중"
+    stop = f"정지 {r['stop_sec']}초" if r["stop_sec"] is not None else "아직 정지 중"
     return f"라인 {r['line']} {r['amr']} {r['title']} ({r['status']}), {stop}" + (f", {r['resolution']}" if r["resolution"] else "")
 
 

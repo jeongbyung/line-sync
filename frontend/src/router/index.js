@@ -11,6 +11,7 @@ const routes = [
   { path: '/work-orders', component: () => import('../views/WorkOrderListView.vue') },
   { path: '/work-orders/:code', component: () => import('../views/WorkOrderView.vue') },
   { path: '/trace', component: () => import('../views/TraceView.vue') },
+  { path: '/incidents', component: () => import('../views/IncidentsView.vue') },
   { path: '/kit-jobs', component: () => import('../views/KitJobsView.vue') },
   { path: '/screw-runs', component: () => import('../views/ScrewRunsView.vue') },
   { path: '/screw-runs/:id', component: () => import('../views/ScrewRunDetailView.vue') },

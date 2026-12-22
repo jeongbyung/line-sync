@@ -291,7 +291,7 @@ class Fault:
     since: float = 0.0              # 지금 상태가 된 시각
     tries: int = 0
     first_action: float | None = None        # 첫 조치까지 걸린 시간
-    stop_sec: float | None = None   # 통로를 막고 서 있던 시간
+    stop_sec: float | None = None   # 고장 난 자리에 서 있던 시간 (수동 운전을 시작하면 끝)
     max_blocked: int = 0            # 뒤에 가장 많이 막혔을 때의 AMR 수
     resolution: str = ""
     bay: str = ""

@@ -11,7 +11,7 @@ const TYPE = {
   fork: { label: '지게차', color: '#c77700', w: 2.2, h: 1.2 },
 }
 const PHASE = {
-  PROCESS: '조립 중', RETURN: '복귀', NG: '불량 분기', IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기',
+  PROCESS: '조립 중', RETURN: '복귀', NG: '불량 분기', IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', SWAP: '랙 교환', SERVICE: '정비',
   TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기', TO_PALLET: '완성품 랙으로', TO_FG: '창고로 운반', TO_EMPTY: '빈 랙 가지러',
   RETURN_EMPTY: '빈 랙 반납', TO_HOME: '복귀',
 }
@@ -51,6 +51,10 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
           <polygon :points="loop(l.agv_loop)" class="lane agv" />
           <text :x="-6.9" :y="Y(l.stations[0].y - 2.1)" class="line-name">L{{ l.k }}</text>
 
+          <g v-for="(v, i) in l.service || []" :key="'v' + i">
+            <rect :x="v.x - 1.1" :y="Y(v.y + 0.9)" width="2.2" height="1.8" rx="0.2" class="service" />
+            <text :x="v.x" :y="Y(v.y - 1.75)" class="tiny">정비</text>
+          </g>
           <g v-for="m in l.market" :key="m.kind">
             <rect :x="m.x - 2" :y="Y(m.y + 0.5)" width="4" height="1" rx="0.15" class="market" />
             <text :x="m.x" :y="Y(m.y) + 0.28" class="tiny">{{ m.name }}</text>
@@ -87,13 +91,14 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
         </g>
 
         <g v-for="r in robots" :key="r.id" class="veh" :style="robotStyle(r)" @click="selected = r.id">
+          <circle v-if="r.broken" r="1.9" class="fault-ring" />
           <circle v-if="r.ext" r="1.25" class="ext-ring" />
           <circle v-if="selected === r.id" r="1.5" class="sel-ring" />
           <rect :x="-TYPE[r.type].w / 2" :y="-TYPE[r.type].h / 2" :width="TYPE[r.type].w" :height="TYPE[r.type].h" rx="0.2"
-                :fill="r.phase === 'NG' ? '#c93a2f' : TYPE[r.type].color" :opacity="r.type === 'agv' && !r.loaded ? 0.45 : 1" class="body" />
+                :fill="r.broken || r.phase === 'NG' ? '#c93a2f' : TYPE[r.type].color" :opacity="r.type === 'agv' && !r.loaded ? 0.45 : 1" class="body" />
           <path :d="`M${TYPE[r.type].w / 2} 0 l-0.5 -0.3 l0 0.6 Z`" class="nose" />
           <rect v-if="r.loaded" x="-0.5" y="-0.3" width="0.75" height="0.6" rx="0.08" class="load" />
-          <title>{{ r.id }} {{ PHASE[r.phase] || r.phase }}{{ r.vehicle ? ` · ${r.vehicle}` : '' }}</title>
+          <title>{{ r.id }} {{ r.broken ? '고장 · ' : '' }}{{ PHASE[r.phase] || r.phase }}{{ r.vehicle ? ` · ${r.vehicle}` : '' }}</title>
         </g>
       </svg>
       <div class="legend">
@@ -146,7 +151,7 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
 
       <div v-if="sel" class="detail">
         <b>{{ sel.id }}</b> <span class="sub">{{ TYPE[sel.type].label }} · 라인 {{ sel.line }}</span>
-        <div class="sub">{{ PHASE[sel.phase] || sel.phase }}{{ sel.vehicle ? ` · ${sel.vehicle} ${sel.car_type}차종` : '' }}{{ sel.at ? ` · ${sel.at}` : '' }}</div>
+        <div class="sub">{{ sel.broken ? `${sel.fault.title} · ` : '' }}{{ PHASE[sel.phase] || sel.phase }}{{ sel.vehicle ? ` · ${sel.vehicle} ${sel.car_type}차종` : '' }}{{ sel.at ? ` · ${sel.at}` : '' }}</div>
       </div>
       <p v-else class="sub">지도에서 차량을 누르면 상태가 나옵니다.</p>
     </section>
@@ -179,6 +184,10 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
 .rack { fill: #fff; stroke: #8a94a3; stroke-width: 0.07; }
 .rack.gone { fill: none; stroke-dasharray: 0.2 0.15; opacity: 0.6; }
 .rack-fill { fill: #7fbfae; }
+.service { fill: #fff4d6; stroke: #c77700; stroke-width: 0.08; stroke-dasharray: 0.3 0.2; }
+.fault-ring { fill: #c93a2f22; stroke: #c93a2f; stroke-width: 0.16; animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .fault-ring { animation: none; } }
 .ng-zone { fill: #fdecea; stroke: #e2a19b; stroke-width: 0.08; }
 .ng-text { font-size: 0.8px; fill: #a22c22; text-anchor: middle; font-weight: 600; }
 .result.good { fill: #1d7a4b; }

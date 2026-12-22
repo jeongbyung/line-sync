@@ -135,7 +135,7 @@ class AmrIncident(models.Model):
     state = models.CharField("시뮬레이션 단계", max_length=10, default="down")
     max_blocked = models.PositiveSmallIntegerField("가장 많이 막힌 AMR 수", default=0)
     response_sec = models.FloatField("첫 조치까지(초)", null=True, blank=True)
-    stop_sec = models.FloatField("통로를 막은 시간(초)", null=True, blank=True)
+    stop_sec = models.FloatField("멈춰 있던 시간(초)", null=True, blank=True)
     total_sec = models.FloatField("복귀까지(초)", null=True, blank=True)
     resolution = models.CharField("복구 방법", max_length=50, blank=True)
     occurred_at = models.DateTimeField(auto_now_add=True)

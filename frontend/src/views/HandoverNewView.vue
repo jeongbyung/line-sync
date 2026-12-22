@@ -53,7 +53,7 @@ async function save() {
           <button class="btn btn-primary" @click="save">인계서 저장</button>
         </div>
         <p v-if="error" class="error">{{ error }}</p>
-        <p class="sub" style="margin-top:14px">AI는 DB에 있는 공급 위험·재검토·대기 건만 정리합니다. 입력에 없는 작업지시·로트를 쓴 항목은 서버에서 지웁니다.</p>
+        <p class="sub" style="margin-top:14px">AI는 DB에 있는 공급 위험·재검토·대기·AMR 고장만 정리합니다. 입력에 없는 작업지시·로트를 쓴 항목은 서버에서 지웁니다.</p>
       </section>
 
       <section class="panel">

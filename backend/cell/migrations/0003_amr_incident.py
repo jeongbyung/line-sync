@@ -29,7 +29,7 @@ class Migration(migrations.Migration):
                 ('state', models.CharField(default='down', max_length=10, verbose_name='시뮬레이션 단계')),
                 ('max_blocked', models.PositiveSmallIntegerField(default=0, verbose_name='가장 많이 막힌 AMR 수')),
                 ('response_sec', models.FloatField(blank=True, null=True, verbose_name='첫 조치까지(초)')),
-                ('stop_sec', models.FloatField(blank=True, null=True, verbose_name='통로를 막은 시간(초)')),
+                ('stop_sec', models.FloatField(blank=True, null=True, verbose_name='멈춰 있던 시간(초)')),
                 ('total_sec', models.FloatField(blank=True, null=True, verbose_name='복귀까지(초)')),
                 ('resolution', models.CharField(blank=True, max_length=50, verbose_name='복구 방법')),
                 ('occurred_at', models.DateTimeField(auto_now_add=True)),

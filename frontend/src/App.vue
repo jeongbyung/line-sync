@@ -16,6 +16,7 @@ const NAV = [
     { to: '/work-orders', label: '투입 계획', icon: NAV_ICON.plan },
     { to: '/supply', label: 'AMR 공급', icon: NAV_ICON.supply },
     { to: '/map', label: '공장 지도', icon: NAV_ICON.map },
+    { to: '/incidents', label: 'AMR 고장 대응', icon: NAV_ICON.incident },
     { to: '/kit-jobs', label: '공급 이력', icon: NAV_ICON.kitJobs },
     { to: '/screw-runs', label: '체결 이력', icon: NAV_ICON.quality },
     { to: '/trace', label: '차량·로트 추적', icon: NAV_ICON.trace },
@@ -25,7 +26,7 @@ const NAV = [
   ] },
 ]
 const SECTION = [
-  ['/supply', 'AMR 공급'], ['/kit-jobs', '공급 이력'], ['/screw-runs', '체결 이력'], ['/trace', '차량·로트 추적'],
+  ['/supply', 'AMR 공급'], ['/incidents', 'AMR 고장 대응'], ['/kit-jobs', '공급 이력'], ['/screw-runs', '체결 이력'], ['/trace', '차량·로트 추적'],
   ['/handovers', '교대 인계'], ['/map', '공장 지도'], ['/work-orders', '투입 계획'], ['/users', '프로필'],
 ]
 const crumb = computed(() => SECTION.find(([p]) => route.path.startsWith(p))?.[1] || '교대 현황')
