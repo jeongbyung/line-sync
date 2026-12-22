@@ -55,7 +55,7 @@
 | --- | --- | --- |
 | GET | `/sim/layout/` | 공장 레이아웃(노드·통로·셀·창고). 시뮬레이션이 아직 안 보냈으면 404 |
 | POST | `/sim/layout/` | 레이아웃 등록. `sim-bridge` 계정만 (그 외 403) |
-| GET | `/sim/state/` | AMR 위치·자세·단계·작업, 셀 상태, `online`(3초 안에 받았는지), `age_sec` |
+| GET | `/sim/state/` | AMR 위치·자세·단계·작업·차량, 셀 상태(만드는 차량, 조립·보류 대수, 나사 잔량 `screws`), `online`(3초 안에 받았는지), `age_sec` |
 | POST | `/sim/state/` | 실시간 상태 (0.5초마다). `sim-bridge` 계정만, 204 |
 
 ## 작업지시 · 추적
