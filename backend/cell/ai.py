@@ -11,7 +11,7 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
-from . import prompts
+from . import prompts, screw_ml
 from .models import ActionNote, FasteningResult, SupplyTask, WorkOrder
 from .services import ACTIVE_STATUSES, risk_level, slack_sec
 
@@ -50,6 +50,7 @@ def build_context(now=None):
             "final_torque": f.final_torque,
             "final_angle": f.final_angle,
             "max_deviation": f.max_deviation,
+            "quality_ai": screw_ml.assess_fastening(f) if f.screw_run_id else None,
         })
 
     holds = [
@@ -126,7 +127,7 @@ def fallback_report(context):
             for s in context["supply_risks"] if s["risk"] != "ok"
         ],
         "fastening_reviews": [
-            {"ref": [r["work_order"], r["lot"]], "issue": f"기준 곡선 최대 편차 {r['max_deviation']}",
+            {"ref": [r["work_order"], r["lot"]], "issue": (f"ML 불량 위험 점수 {r['quality_ai']['score']:.3f}" if r.get("quality_ai") else f"기준 곡선 최대 편차 {r['max_deviation']}"),
              "action": "파형 확인 후 재체결 여부 판정"}
             for r in context["fastening_reviews"]
         ],
@@ -135,18 +136,18 @@ def fallback_report(context):
     }
 
 
-def call_gms(context, memo=""):
-    """GMS(OpenAI 호환) 호출. 반환: dict 리포트. 실패 시 예외."""
+def call_gms(context, memo="", system=None):
+    """GMS(OpenAI 호환) 호출. 반환: dict 리포트. 실패 시 예외. system을 주면 그 프롬프트로 호출한다(프롬프트 비교 실험용)."""
     if not settings.GMS_KEY:
         raise RuntimeError("GMS_KEY가 .env에 없습니다")
     body = {
         "model": settings.GMS_MODEL,
         "messages": [
-            {"role": "system", "content": prompts.SYSTEM_PROMPT},
+            {"role": "system", "content": system or prompts.SYSTEM_PROMPT},
             {"role": "user", "content": prompts.user_prompt(json.dumps(context, ensure_ascii=False), memo)},
         ],
         "response_format": {"type": "json_object"},
-        "reasoning_effort": "minimal",
+        "reasoning_effort": settings.GMS_REASONING_EFFORT,
     }
     resp = requests.post(
         f"{settings.GMS_BASE_URL}/chat/completions",

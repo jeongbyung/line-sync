@@ -45,9 +45,10 @@ watch(() => route.params.id, load)
         <h2>기준 곡선 비교</h2>
         <CurveChart :curve="run.compare.curve" :reference="run.compare.reference_curve" :compare="picked?.curve" :worst-pct="run.compare.worst_position_pct" />
         <table class="table align-middle mt-2 mb-0"><tbody>
+          <tr v-if="run.quality_ai"><th>ML 재검토 판정</th><td><span class="badge" :class="run.quality_ai.flagged ? 'warn' : 'ok'">{{ run.quality_ai.flagged ? '재검토 필요' : '정상 범위' }}</span> 위험 점수 {{ run.quality_ai.score.toFixed(3) }} / 기준 {{ run.quality_ai.threshold.toFixed(3) }}</td></tr>
           <tr><th>체결기 판정</th><td><span class="badge" :class="run.controller_result === 'NOK' ? 'danger' : 'neutral'">{{ run.controller_result }}</span></td></tr>
           <tr><th>최종 체결 토크 / 총 회전각</th><td>{{ run.final_torque }} Nm / {{ run.total_angle }}°</td></tr>
-          <tr><th>기준 곡선 최대 편차</th><td :style="{ color: run.max_deviation > run.compare.review_threshold ? 'var(--danger)' : '' }">{{ run.max_deviation }} Nm (기준 {{ run.compare.review_threshold }})</td></tr>
+          <tr><th>기준 곡선 최대 편차</th><td :style="{ color: run.max_deviation > run.compare.review_threshold ? 'var(--danger)' : '' }">{{ run.max_deviation }} Nm (기존 비교 기준 {{ run.compare.review_threshold }})</td></tr>
         </tbody></table>
       </section>
       <section class="panel">

@@ -1,0 +1,232 @@
+{
+ "summary": [
+  {
+   "version": "v0 기준",
+   "calls": 10,
+   "json_ok_pct": 100,
+   "ref_ok_pct": 0,
+   "bad_items": 80,
+   "coverage_pct": 0,
+   "order_ok_pct": 100,
+   "verb_end_pct": 0,
+   "median_sec": 6.445
+  },
+  {
+   "version": "v1 현재",
+   "calls": 10,
+   "json_ok_pct": 100,
+   "ref_ok_pct": 87,
+   "bad_items": 10,
+   "coverage_pct": 96,
+   "order_ok_pct": 100,
+   "verb_end_pct": 98,
+   "median_sec": 4.245
+  }
+ ],
+ "runs": {
+  "v0 기준": [
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 7.7
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.45
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.61
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.34
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.66
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.44
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.28
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.06
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.41
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 0,
+    "bad": 8,
+    "coverage": 0.0,
+    "order_ok": true,
+    "verb_end": 0.0,
+    "sec": 6.47
+   }
+  ],
+  "v1 현재": [
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 4.95
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 0.875,
+    "sec": 4.52
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 0.875,
+    "sec": 4.52
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 4.76
+   },
+   {
+    "json_ok": true,
+    "items": 7,
+    "ref_ok": 6,
+    "bad": 1,
+    "coverage": 0.875,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 3.26
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 3.72
+   },
+   {
+    "json_ok": true,
+    "items": 7,
+    "ref_ok": 6,
+    "bad": 1,
+    "coverage": 0.875,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 3.33
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 3.97
+   },
+   {
+    "json_ok": true,
+    "items": 8,
+    "ref_ok": 7,
+    "bad": 1,
+    "coverage": 1.0,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 3.88
+   },
+   {
+    "json_ok": true,
+    "items": 7,
+    "ref_ok": 6,
+    "bad": 1,
+    "coverage": 0.875,
+    "order_ok": true,
+    "verb_end": 1.0,
+    "sec": 4.72
+   }
+  ]
+ }
+}

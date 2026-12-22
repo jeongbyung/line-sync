@@ -3,6 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
+import UserAvatar from '../components/UserAvatar.vue'
 import { dt } from '../fmt'
 
 const route = useRoute()
@@ -46,9 +47,12 @@ watch(() => route.params.username, load)
 <template>
   <div class="page" v-if="p">
     <div class="page-head">
-      <div>
-        <h1>{{ p.display_name }} <span class="sub">@{{ p.username }}</span></h1>
-        <div class="sub">팔로워 {{ p.followers }} · 팔로잉 {{ p.following }} · 인계글 {{ p.handover_count }}</div>
+      <div class="who">
+        <UserAvatar :username="p.username" :name="p.display_name" :size="56" />
+        <div>
+          <h1>{{ p.display_name }} <span class="sub">@{{ p.username }}</span></h1>
+          <div class="sub">팔로워 {{ p.followers }} · 팔로잉 {{ p.following }} · 인계글 {{ p.handover_count }}</div>
+        </div>
       </div>
       <button v-if="!p.is_me" class="btn" :class="p.is_following ? 'btn-outline-secondary' : 'btn-primary'" @click="toggleFollow">
         {{ p.is_following ? '팔로우 취소' : '팔로우' }}
