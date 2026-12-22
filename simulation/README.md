@@ -30,7 +30,7 @@
 | traffic.py | 노드 예약 + 구역 예약(교착 예방), wait-for 그래프 사이클 감지(교착 감지) |
 | orchestrator.py | 배정 → 경로 → 예약 → 이동 → 인터록 → 복귀, 교착 해소(우회·회피), 스테이션 접근 제어 |
 | dispatcher.py | 작업 선택(EDD/FIFO) × AMR 선택(최근접/임의) |
-| interlock.py | AMR↔스테이션 핸드셰이크 (SEMI E84 단순화, TA1~TA3 타임아웃, 집기 실패 재시도, 알람·복구) |
+| interlock.py | AMR↔스테이션 핸드셰이크 (SEMI E84의 신호 순서를 본뜬 모델. TA1~TA3은 자체 타임아웃이라 표준의 정의와 다름, 집기 실패 재시도, 알람·복구) |
 | fleet.py | 로봇 인터페이스(goto/arrived) + 가짜 AMR |
 | scenario.py / run_fake.py | 작업 생성, KPI 실험 |
 
@@ -182,7 +182,7 @@ blender -b --python blender/line_assets.py            # 부품·설비 에셋 �
 | --- | --- | --- |
 | 웹 → 시뮬 | GET /api/supply-tasks/?status=PENDING&sort=slack (2초마다) | 셀이 다음 모듈을 기다릴 때 1순위를 가져감 |
 | 시뮬 → 웹 | POST /api/supply-tasks/&lt;id&gt;/events/ DISPATCHED (expected_travel_sec = 관제 ETA) | AMR 배정 |
-| | AMR_ARRIVED · HANDOVER_DONE | 셀 입구 도착 · E84 인계 완료 |
+| | AMR_ARRIVED · HANDOVER_DONE | 셀 입구 도착 · 인계 완료 |
 | | POST /api/work-orders/&lt;code&gt;/events/ AT_STATION | 그 모듈로 조립 시작 |
 | | FASTENED | 조립 완료 (AT_STATION 응답이 HOLD(품번 불일치)면 보내지 않음) |
 
