@@ -39,7 +39,7 @@ class WorkOrder(models.Model):
         REQUESTED = "REQUESTED", "공급 요청"
         IN_TRANSIT = "IN_TRANSIT", "운반 중"
         AMR_ARRIVED = "AMR_ARRIVED", "AMR 도착"
-        HANDED_OVER = "HANDED_OVER", "컨베이어 인계 완료"
+        HANDED_OVER = "HANDED_OVER", "부품 인계 완료"
         AT_STATION = "AT_STATION", "체결 위치 도착"
         FASTENED = "FASTENED", "체결 완료"
         HOLD = "HOLD", "대기(품번 불일치)"
@@ -49,7 +49,7 @@ class WorkOrder(models.Model):
     vehicle_no = models.CharField("차량 번호", max_length=10, unique=True)
     car_type = models.CharField("차종", max_length=1, choices=Part.CAR_TYPES)
     sequence = models.PositiveIntegerField("투입 순서", unique=True)
-    planned_at = models.DateTimeField("셀 도착 예정 시각")
+    planned_at = models.DateTimeField("라인 도착 예정 시각")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.REQUESTED)
     hold_reason = models.CharField("대기 사유", max_length=100, blank=True)
 
@@ -74,7 +74,7 @@ class SupplyTask(models.Model):
     part = models.ForeignKey(Part, on_delete=models.PROTECT)
     lot = models.ForeignKey(Lot, on_delete=models.SET_NULL, null=True, blank=True)
     pickup = models.CharField("픽업 위치", max_length=30)
-    dropoff = models.CharField("하역 위치", max_length=30, default="컨베이어-IN")
+    dropoff = models.CharField("하역 위치", max_length=30, default="공정 앞 랙")
     required_at = models.DateTimeField("부품 필요 시각")
     predicted_travel_sec = models.FloatField("예상 운반 시간(초)", default=0)
     prediction_source = models.CharField("예측 출처", max_length=20, default="fallback")

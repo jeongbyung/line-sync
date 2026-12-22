@@ -1,23 +1,31 @@
 <script setup>
-import FactoryTour from '../components/FactoryTour.vue'
 function pan(e) {
   if (e.pointerType !== 'mouse') return
   const box = e.currentTarget.getBoundingClientRect()
   e.currentTarget.style.setProperty('--pan', ((e.clientX-box.left)/box.width-.5)*-3+'%')
 }
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import { LINE_DIAGRAM, amrIcon, partImage } from '../assets'
+import LineStatus from '../components/LineStatus.vue'
 import EmptyState from '../components/EmptyState.vue'
 import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { hms, min } from '../fmt'
 import { useAuthStore } from '../stores/auth'
+import { useSimState } from '../useSimState'
 
 const auth = useAuthStore()
 
 const router = useRouter()
+// 3라인 시뮬레이션이 켜져 있으면 AMR 상태도 시뮬레이션이 보내는 값을 쓴다
+const { state: sim, isLine3 } = useSimState()
+const RACK = { panel: '도어 패널', module: '도어 모듈', speaker: '스피커', screw: '나사', trim: '도어 트림' }
+const AMR_PHASE = { IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기' }
+const simAmrs = computed(() => sim.value.robots.filter((r) => r.type === 'amr').map((r) => ({
+  id: r.id, line: r.line, busy: r.phase !== 'IDLE', label: AMR_PHASE[r.phase] || r.phase, kind: RACK[r.kind], exts: r.exts || [],
+})))
 const d = ref(null)
 const error = ref('')
 let timer
@@ -49,9 +57,9 @@ onUnmounted(() => clearInterval(timer))
       <div class="cell-name">LINE 1–3　/　도어 모듈 조립</div>
       <h1>교대 현황</h1>
       <div v-if="d" class="hero-meta">{{ hms(d.now) }} 기준 · 5초마다 갱신</div>
-      <div class="hero-actions"><FactoryTour/><RouterLink class="btn btn-light" to="/map">공장 지도 ↗</RouterLink>
+      <div class="hero-actions"><RouterLink class="btn btn-primary" to="/map">공장 영상 보기　→</RouterLink><RouterLink class="btn btn-light" to="/map?view=map">2D 지도 ↗</RouterLink>
       </div>
-      <div class="mode" v-if="d">{{ d.rmf_mode === 'mock' ? 'MOCK · 시연용 가상 데이터' : 'RMF 모드 · 시연용 가상 데이터' }}</div>
+      <div class="mode" v-if="d">{{ d.rmf_mode === 'mock' ? 'MOCK · 시연용 가상 데이터' : '시뮬레이션 연동 · 시연용 가상 데이터' }}</div>
     </header>
     <p v-if="error" class="error">{{ error }}</p>
 
@@ -62,6 +70,8 @@ onUnmounted(() => clearInterval(timer))
         <div class="panel kpi warn"><span class="ico">?</span><span class="label">체결 재검토 대기</span><span class="value">{{ d.review_pending }}</span><span class="sub">AI가 검토를 추천한 차량</span></div>
         <div class="panel kpi danger"><span class="ico">!</span><span class="label">품번 불일치 대기</span><span class="value">{{ d.holds }}</span><span class="sub">체결 전 보류</span></div>
       </div>
+
+      <LineStatus :state="sim" :active="isLine3" />
 
       <div class="dash-main"><section class="panel">
         <div class="card-head">
@@ -83,8 +93,18 @@ onUnmounted(() => clearInterval(timer))
         </table>
         <EmptyState v-else kind="events" text="지금 개입할 작업이 없습니다." />
       </section><section class="panel">
-          <div class="card-head"><div><h2>AMR 상태　<RouterLink class="sub" to="/supply">공급 관리 ↗</RouterLink></h2><div class="sub">{{ d.rmf_mode === 'rmf' ? '운반 중인 AMR만 표시' : '전체 ' + d.amrs.length + '대 · 운반 중 ' + d.amrs.filter(a => a.busy).length + '대' }}</div></div></div>
-          <div class="amr-grid">
+          <div class="card-head"><div><h2>AMR 상태　<RouterLink class="sub" to="/supply">공급 관리 ↗</RouterLink></h2><div class="sub">{{ isLine3 ? `공급 AMR ${simAmrs.length}대 · 작업 중 ${simAmrs.filter((a) => a.busy).length}대` : d.rmf_mode === 'rmf' ? '운반 중인 AMR만 표시' : '전체 ' + d.amrs.length + '대 · 운반 중 ' + d.amrs.filter(a => a.busy).length + '대' }}</div></div></div>
+          <div v-if="isLine3" class="amr-grid">
+            <div v-for="a in simAmrs" :key="a.id" class="amr-card" :class="{ busy: a.busy }">
+              <img :src="amrIcon(a.busy ? '운반 중' : '대기')" alt="" />
+              <div>
+                <b>{{ a.id }}</b>
+                <span class="badge" :class="a.busy ? 'info' : 'neutral'">{{ a.label }}</span>
+                <div class="sub">라인 {{ a.line }}{{ a.kind ? ` · ${a.kind} 랙` : '' }}{{ a.exts.length ? ` · 웹 주문 ${a.exts.length}건` : '' }}</div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="amr-grid">
             <div v-for="a in d.amrs" :key="a.amr_id" class="amr-card" :class="{ busy: a.busy }">
               <img :src="amrIcon(a.status_label)" :alt="a.status_label" />
               <div>
@@ -95,7 +115,7 @@ onUnmounted(() => clearInterval(timer))
               </div>
             </div>
           </div>
-          <p v-if="!d.amrs.length" class="empty">운반 중인 AMR이 없습니다.</p>
+          <p v-if="!isLine3 && !d.amrs.length" class="empty">운반 중인 AMR이 없습니다.</p>
           <h2 class="mt-4">참고 데이터 <DataBadge kind="real" /></h2>
           <RouterLink to="/kit-jobs" class="data-link"><span>MoRoOp 공급 이력</span><b>{{ d.data_counts.kit_jobs.toLocaleString() }}건</b></RouterLink>
           <RouterLink to="/screw-runs" class="data-link"><span>PyScrew 체결 기록</span><b>{{ d.data_counts.screw_runs.toLocaleString() }}건</b></RouterLink>
@@ -122,7 +142,7 @@ onUnmounted(() => clearInterval(timer))
 .map-wrap { background: var(--navy); border-radius: 9px; overflow: hidden; }
 .map-wrap img { width: 100%; display: block; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
-.amr-grid { display: grid; gap: 10px; }
+.amr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
 .amr-card { display: flex; gap: 12px; align-items: center; border: 1px solid #dae5eb; border-radius: 9px; padding: 10px 12px; background: #f8fbfc; }
 .amr-card.busy { border-color: #9fd9cc; background: #eef8f5; }
 .amr-card img { width: 46px; height: 46px; flex: none; }
@@ -130,5 +150,6 @@ onUnmounted(() => clearInterval(timer))
 .data-link { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
 .data-link:last-child { border-bottom: none; }
 .data-link b { color: var(--primary); }
+.hero-photo { background-image: url('/isaac-recorded.jpg'); }
 </style>
 

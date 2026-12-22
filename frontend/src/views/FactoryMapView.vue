@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import DataBadge from '../components/DataBadge.vue'
 import LineMap from '../components/LineMap.vue'
@@ -11,7 +12,7 @@ const layout = ref(null)
 const state = ref({ online: false, robots: [], cells: [] })
 const error = ref('')
 const selected = ref(null)
-const view = ref('stream')
+const view = ref(useRoute().query.view === 'map' ? 'map' : 'stream')
 const log = ref([])
 let timer
 
@@ -32,7 +33,8 @@ const CELL_STATE = { busy: ['조립 중', 'ok'], starved: ['부품 대기', 'war
 const KIND_LABEL = { blank: '빈 도어', module: '도어 모듈', screws: '나사 상자', finished: '완성 도어', return: '빈 상자 회수', kit: '키트', hold: '보류 도어' }
 const SCREW_LOW = 5            // 이 대수 이하로 남으면 '부족'
 
-const isLine3 = computed(() => (layout.value?.kind || state.value.kind) === 'line3')
+// 시뮬레이션이 꺼져 아직 어느 공장인지 모를 때도 지금 공장(3라인) 화면으로 본다
+const isLine3 = computed(() => (layout.value?.kind || state.value.kind) === 'line3' || (!layout.value && !state.value.online))
 const group = (r) => (r.broken ? 'broken' : PHASE[r.phase] || 'idle')
 
 // 이벤트 로그: 0.5초마다 받은 상태를 직전 상태와 비교해 바뀐 것만 남긴다 (이 화면을 연 뒤부터)
@@ -175,7 +177,7 @@ onUnmounted(() => clearInterval(timer))
     <p v-if="error" class="error">{{ error }}</p>
 
     <div v-if="view === 'map' && !layout" class="panel empty offline-map">
-      <h2>실시간 위치 수신 대기 중</h2>시뮬레이션 PC에서 <code>run_line.py --web</code> 또는 <code>isaac_line.py --web</code>을 실행하면 지도가 나타납니다.
+      <h2>실시간 위치 수신 대기 중</h2>시뮬레이션 PC에서 <code>isaac_line.py --web</code>을 실행하면 지도가 나타납니다. Isaac Sim이 없는 PC에서는 <code>run_line.py --web --rate 2</code>로 같은 공장을 돌릴 수 있습니다.
     </div>
 
     <LineMap v-else-if="view === 'map' && isLine3" :layout="layout" :state="state" />
