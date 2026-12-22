@@ -6,7 +6,7 @@
   ~/env_isaacsim/bin/python isaac_line.py --tour             # 카메라가 장면을 차례로 돈다 (영상 촬영용)
   ~/env_isaacsim/bin/python isaac_line.py --headless --duration 300 --snap-every 60 --view overview
 
-창에서 숫자 키로 장면 전환: 1 전체 · 2 라인 · 3 조립 · 4 검사 · 5 불량 · 6 완성품/지게차 · 7 부품 공급 · 0 자동 순회 켜고 끄기
+창에서 숫자 키로 장면 전환: 1 전체 · 2 라인 · 3 조립 · 4 검사 · 5 불량 · 6 완성품/지게차 · 7 부품 공급 · 8 고장 난 AMR · 0 자동 순회 켜고 끄기
 """
 import argparse
 import json
@@ -29,6 +29,8 @@ ap.add_argument("--skip", type=float, default=0.0, help="그리기 전에 미리
 ap.add_argument("--clean", action="store_true", help="Isaac 편집 패널을 숨기고 공장 화면만 크게 (F7로 되돌림)")
 ap.add_argument("--tour", action="store_true", help="시작부터 장면을 차례로 돈다 (숫자 0으로 켜고 끄기)")
 ap.add_argument("--tour-sec", type=float, default=10.0, help="장면마다 머무는 실제 초")
+ap.add_argument("--fault-at", default="", help="시연용 AMR 고장: '시뮬초:라인:종류'를 쉼표로 (종류 path | drive). 예) 60:2:path")
+ap.add_argument("--react", type=float, default=None, help="관제 대신 이 시간(시뮬 초) 뒤에 자동으로 조치 (웹 없이 볼 때)")
 ap.add_argument("--web", action="store_true", help="LineSync 웹과 연동 (simulation/.env)")
 args = ap.parse_args()
 
@@ -60,10 +62,11 @@ UsdGeom.SetStageMetersPerUnit(stage, 1.0)
 bus = EventBus()
 log = EventLog(run_id=f"line-{int(time.time())}")
 bus.subscribe(log)
-SHOW = {"INSPECT_NG", "NG_STACKED", "NG_RACK_CLEARED", "PALLET_FULL", "PALLET_STORED", "SHIPPED", "VERDICT_TIMEOUT"}
-bus.subscribe(lambda e: print(f"[ev] {e['t']:7.1f} L{e.get('line')} {e['type']:<15} {e.get('vehicle', '')} {e.get('reason', '')}",
+SHOW = {"AMR_DOWN", "AMR_FAULT_STATE", "AMR_RECOVERED", "INSPECT_NG", "NG_STACKED", "NG_RACK_CLEARED", "PALLET_FULL", "PALLET_STORED", "SHIPPED", "VERDICT_TIMEOUT"}
+bus.subscribe(lambda e: print(f"[ev] {e['t']:7.1f} L{e.get('line')} {e['type']:<15} {e.get('vehicle') or e.get('robot', '')} "
+                              f"{e.get('reason') or e.get('state', '')}",
                               flush=True) if e["type"] in SHOW else None)
-fac = Factory(args.lines, Params(ng_every=args.ng_every), args.seed, bus)
+fac = Factory(args.lines, Params(ng_every=args.ng_every, react=args.react), args.seed, bus)
 scene = build_line_scene(stage, args.lines, get_assets_root_path(), roof=args.roof)
 poses = PoseBuffer(stage)
 vis = LineVisual(fac, scene, stage, poses)
@@ -82,6 +85,12 @@ HOME_LINE = min(2, args.lines)               # 웹 주문이 없을 때 가까�
 def view_of(name, line=HOME_LINE):
     """장면의 (카메라 위치, 바라보는 점). 전체 화면 말고는 라인을 골라 볼 수 있다."""
     ly = PITCH * (line - 1)
+    if name == "fault":                              # 고장 난 AMR 곁 (없으면 부품 공급 장면)
+        bad = [(ln, a) for ln in fac.lines for a in ln.amrs if a.fault is not None]
+        if not bad:
+            return view_of("supply", line)
+        _, a = max(bad, key=lambda la: la[1].fault.t0)
+        return (a.x - 6.5, a.y - 1.2, 4.2), (a.x, a.y, 0.9)
     return {
         "overview": ((8.0, -30.0, 34.0), (21.0, mid - 1.0, 0.0)),
         "line": ((-7.0, ly - 9.0, 8.5), (13.0, ly + 1.0, 0.5)),
@@ -110,7 +119,8 @@ if args.snap_every > 0 or snap_at:
 class Camera:
     """숫자 키로 장면을 바꾸고 부드럽게 옮겨 간다. 옮기는 동안만 카메라를 잡으므로 마우스 조작과 싸우지 않는다."""
 
-    KEYS = ("overview", "line", "assembly", "inspect", "ng", "pallet", "supply")
+    KEYS = ("overview", "line", "assembly", "inspect", "ng", "pallet", "supply")       # 자동 순회가 도는 장면
+    MORE = ("fault",)
     MOVE = 1.6      # 장면 사이를 옮겨 가는 시간(초)
 
     def __init__(self, tour, hold):
@@ -122,7 +132,7 @@ class Camera:
         self.line = HOME_LINE                           # 웹 주문이 있으면 그 라인으로 바뀐다
         self.tour, self.hold, self.next = tour, hold, time.perf_counter() + hold
         K = carb.input.KeyboardInput
-        self.map = {k: n for i, n in enumerate(self.KEYS, 1) for k in (getattr(K, f"KEY_{i}"), getattr(K, f"NUMPAD_{i}"))}
+        self.map = {k: n for i, n in enumerate(self.KEYS + self.MORE, 1) for k in (getattr(K, f"KEY_{i}"), getattr(K, f"NUMPAD_{i}"))}
         self.zero, self.press = (K.KEY_0, K.NUMPAD_0), carb.input.KeyboardEventType.KEY_PRESS
         self.sub = carb.input.acquire_input_interface().subscribe_to_keyboard_events(
             omni.appwindow.get_default_app_window().get_keyboard(), self.on_key)
@@ -171,9 +181,14 @@ if args.clean and not args.headless:
 camera = None if args.headless else Camera(args.tour, args.tour_sec)
 
 
+faults = sorted((float(t), int(ln), code) for t, ln, code in (x.split(":") for x in args.fault_at.split(",") if x))
+
+
 def step(dt):
     if bridge is not None:
         bridge.tick()
+    if faults and fac.now >= faults[0][0]:
+        fac.fault_now(*faults.pop(0)[1:])
     fac.tick(dt)
 
 

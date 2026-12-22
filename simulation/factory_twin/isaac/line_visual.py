@@ -40,7 +40,7 @@ class LineVisual:
         # 미리 만들어 두는 수 (모자라면 그때 만든다)
         for kind, k in {"agv_jig": 8, "rack_low": 6, "rack_high": 9, "door_panel": 38, "module_a": 17, "module_b": 17,
                         "speaker": 42, "trim_a": 12, "trim_b": 12, "door_done_a": 26, "door_done_b": 26, "pallet_rack": 9,
-                        "screw_bin": 12, "result_ok": 1, "result_ng": 1, "amr": fac.p.n_amr, "fork": 1, "scan": 1, "lamp_g": 1,
+                        "screw_bin": 12, "result_ok": 1, "result_ng": 1, "amr": fac.p.n_amr, "beacon_fault": 1, "beacon_service": 1, "fork": 1, "scan": 1, "lamp_g": 1,
                         "lamp_r": 1}.items():
             self.free[kind] = [self._new(kind) for _ in range(k * n)]
         self.arms = {}
@@ -111,7 +111,9 @@ class LineVisual:
             self._ng(ln, W, dt)
             self._inspection(ln, W)
             for a in ln.amrs:
-                self._group((ln.k, a.id), (a.x, a.y, a.yaw), lambda a=a: [("body", "amr", pose(a.x, a.y, 0.0, a.yaw))])
+                sign = None if a.fault is None else "beacon_fault" if a.fault.state in ("down", "retry", "called") else "beacon_service"
+                self._group((ln.k, a.id), (a.x, a.y, a.yaw, sign), lambda a=a, sign=sign: [("body", "amr", pose(a.x, a.y, 0.0, a.yaw))]
+                            + ([("sign", sign, pose(a.x, a.y, 1.75))] if sign else []))
 
     def _slide(self, key, target, dt, v=0.45) -> float:
         """뒤 부품이 앞으로 밀려 나오는(또는 뒤로 밀려나는) 움직임."""

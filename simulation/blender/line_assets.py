@@ -303,7 +303,7 @@ FONT = next((f for f in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
 # 바닥 글자 (공정 이름, 라인 번호 등)와 검사 결과판
 LABELS = {"st00": "ST00 패널 투입", "st10": "ST10 모듈", "st20": "ST20 스피커", "st30": "ST30 검사", "st40": "ST40 트림",
           "st50": "ST50 적재", "ng": "NG 재작업", "market": "자재 슈퍼마켓", "forklift": "지게차 전용", "fg": "완성품 창고",
-          "line1": "LINE 1", "line2": "LINE 2", "line3": "LINE 3"}
+          "service": "정비 구역", "line1": "LINE 1", "line2": "LINE 2", "line3": "LINE 3"}
 
 
 def text_mesh(name, text, size, material, depth=0.002, parent=None):
@@ -344,6 +344,24 @@ def make_result(name, text, color):
         t = text_mesh(f"{name}_t{sy}", text, 0.56, WHITE, depth=0.004, parent=r)
         t.rotation_euler = (math.pi / 2, 0, rz)
         t.location = (0, sy * 0.030, -0.01)
+    return r
+
+
+def make_beacon(name, text, color):
+    """AMR 위에 띄우는 상태 표시등. 네 방향에서 글자가 보인다."""
+    r = root(name)
+    m = mat(f"{name}_panel", color, rough=0.4)
+    m.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (*color, 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.35
+    white = mat("beacon_text", (1.0, 1.0, 1.0), rough=0.4)
+    white.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    white.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 4.0
+    box(f"{name}_body", (0.86, 0.86, 0.42), (0, 0, 0), m, r, bevel=0.03)
+    for i in range(4):
+        a = i * math.pi / 2
+        t = text_mesh(f"{name}_t{i}", text, 0.38, white, depth=0.004, parent=r)
+        t.rotation_euler = (math.pi / 2, 0, a)
+        t.location = (math.sin(a) * 0.435, -math.cos(a) * 0.435, -0.01)
     return r
 
 
@@ -399,6 +417,8 @@ def build_all():
         "tool_vacuum": make_vacuum(), "tool_nutrunner": make_nutrunner(), "screw_bin": make_bin(),
         "tool_vacuum_s": make_vacuum_small(), "result_ok": make_result("result_ok", "OK", (0.02, 0.55, 0.20)),
         "result_ng": make_result("result_ng", "NG", (0.80, 0.04, 0.03)),
+        "beacon_fault": make_beacon("beacon_fault", "고장", (0.80, 0.03, 0.02)),
+        "beacon_service": make_beacon("beacon_service", "정비", (0.85, 0.32, 0.01)),
         **{f"label_{k}": make_label(k) for k in LABELS},
     }
     bpy.context.view_layer.update()
@@ -410,7 +430,7 @@ def build_all():
     spots = {"trim_a": (-1.6, 0, 0.0), "trim_b": (-3.0, 0, 0.0), "module_b": (-1.6, 0, 1.1), "rack_low": (1.9, 0, 0),
              "rack_high": (3.4, 0, 0), "pallet_rack": (5.1, 0, 0), "ng_rack": (6.8, 0, 0), "vision_gate": (0, -3.2, 0),
              "tool_vacuum": (-2.6, 0, 1.0), "tool_nutrunner": (-3.1, 0, 1.0), "screw_bin": (-3.6, 0, 1.0)}
-    spots.update({k: (-6 + 1.5 * i, -7 - (i % 3), 0.0) for i, k in enumerate(k for k in made if k.startswith(("label", "result")))},
+    spots.update({k: (-6 + 1.5 * i, -7 - (i % 3), 0.0) for i, k in enumerate(k for k in made if k.startswith(("label", "result", "beacon")))},
                  tool_vacuum_s=(-2.1, 0, 1.0))
     for k, p in spots.items():
         made[k].location = p

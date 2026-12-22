@@ -10,13 +10,15 @@ import os
 
 import numpy as np
 
-from ..line3 import (BAY_DX, BAY_Y, EMPTY_SLOT, FENCE_X, FG_SLOTS, MARKET_X, NG_POCKET, PALLET_Y, PITCH, RACK_KINDS, ST, ST_X, X_WEST,
+from ..line3 import (BAY_DX, BAY_Y, EMPTY_SLOT, FENCE_X, FG_SLOTS, MARKET_X, NG_POCKET, PALLET_Y, PITCH, RACK_KINDS, SERVICE,
+                     SERVICE_IN, SERVICE_Y, ST, ST_X, X_WEST,
                      Y_MKT, Y_PROC, Y_RET, Y_SUP)
 from .factory_scene import P, YELLOW, Builder, yaw_quat
 from .line_arms import ARMS, NG_RACK_X
 
 LINE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "line")) + "/"
 GREEN_LANE, BLUE_LANE, GREY_LANE = (0.05, 0.26, 0.21), (0.07, 0.17, 0.34), (0.15, 0.17, 0.21)
+SERVICE_COL = (0.34, 0.22, 0.03)
 BAY_IN, BAY_OUT = (0.36, 0.17, 0.04), (0.05, 0.30, 0.10)
 PAD, NG_RED, TAN = (0.12, 0.135, 0.15), (0.42, 0.05, 0.05), (0.34, 0.27, 0.15)
 
@@ -226,6 +228,14 @@ def _line(b, k, oy, out):
                 if (lv * 5 + c) % 8 == 6:
                     continue
                 b.ref(P + goods[kind], f"{R}/mk_{kind}/g{lv}_{c}", (x - 1.6 + 0.8 * c, my, z + 0.03), instance=True)
+
+    # ---------- 정비 구역: 고장 난 공급 AMR을 통로 밖으로 뺀다 ----------
+    for k_, (x, yaw) in SERVICE.items():
+        sx = x + SERVICE_IN * math.cos(yaw)
+        b.box(f"{R}/svc{k_}", (sx + 0.15 * math.cos(yaw), oy + SERVICE_Y, 0.004), (2.0, 1.9, 0.003), SERVICE_COL)
+        for i, y in enumerate((-0.92, 0.92)):
+            b.box(f"{R}/svc{k_}_e{i}", (sx + 0.15 * math.cos(yaw), oy + SERVICE_Y + y, 0.007), (2.0, 0.07, 0.003), YELLOW)
+        b.asset("label_service", f"{R}/svc{k_}_label", (sx + 0.2 * math.cos(yaw), oy + SERVICE_Y - 1.35, 0.008))
 
     # ---------- 지게차 구역 ----------
     b.asset("label_forklift", f"{R}/fork_label", (39.6, oy - 4.4, 0.008))
