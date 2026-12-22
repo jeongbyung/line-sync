@@ -191,7 +191,7 @@ def test_unfinished_web_orders_are_resumed(monkeypatch):
         if path.startswith("/api/sim/"):
             return 201, {}
         if path == "/api/work-orders/":
-            return 200, [{"code": "WO-5", "status": "AT_STATION"}, {"code": "WO-6", "status": "FASTENED"},
+            return 200, [{"code": "WO-5", "status": "REQUESTED"}, {"code": "WO-6", "status": "FASTENED"},
                          {"code": "WO-7", "status": "HANDED_OVER"}]
         if method == "GET" and path.endswith("/events/"):
             return 200, [{"event_type": "DISPATCHED", "source": "mock" if "/7/" in path else "isaac", "occurred_at": "1"}]

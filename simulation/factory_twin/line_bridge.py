@@ -40,7 +40,8 @@ class LineBridge(WebBridge):
         """운반 중에 끊긴 작업 + 모듈은 내려놨지만 조립이 끝나지 않은 주문. 뒤쪽은 다시 랙에 실어 조립부터 잇는다."""
         out = super()._find_orphans()
         _, orders = self._request("GET", "/api/work-orders/")
-        open_ = {w["code"] for w in orders if w.get("status") in ("HANDED_OVER", "AT_STATION")}
+        # 트림처럼 아직 안 온 다른 부품이 있으면 모듈을 받고도 상태가 '공급 요청'일 수 있어, 끝난 주문만 뺀다
+        open_ = {w["code"] for w in orders if w.get("status") not in ("FASTENED", "REVIEW", "HOLD")}
         _, rows = self._request("GET", "/api/supply-tasks/?status=HANDED_OVER")
         for r in rows:
             if r["work_order"] not in open_ or not r["part_no"].startswith(MODULE_PREFIX):
