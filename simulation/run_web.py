@@ -1,7 +1,7 @@
-"""웹(CellSync) 연동 확인용 2D 실행기 (Isaac 없이).
+"""웹(LineSync) 연동 확인용 2D 실행기 (Isaac 없이).
 
 웹 작업지시를 먼저 비는 셀에 맡기고(--cell로 한 셀만 지정 가능), 가짜 AMR로 돌리면서
-이벤트를 웹에 보낸다. 토큰은 simulation/.env (CELLSYNC_URL, CELLSYNC_TOKEN)에서 읽는다.
+이벤트를 웹에 보낸다. 토큰은 simulation/.env (LINESYNC_URL, LINESYNC_TOKEN)에서 읽는다.
 
     python run_web.py --minutes 10 --rate 20     # 시뮬 10분을 20배속으로
 """

@@ -1,4 +1,4 @@
-"""CellSync 백엔드 설정."""
+"""LineSync 백엔드 설정."""
 
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-cellsync-secret-key-change-me")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-linesync-secret-key-change-me")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
 # 시뮬레이션 PC가 접속할 때 쓰는 이 PC의 IP는 .env의 DJANGO_ALLOWED_HOSTS에 적는다 (쉼표로 여러 개)
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"] + [
@@ -89,7 +89,7 @@ REST_FRAMEWORK = {
 
 CORS_ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
-# ---- CellSync 전용 설정 ----
+# ---- LineSync 전용 설정 ----
 # RMF 연동 방식: "mock"(기본, 웹 개발·발표 대비) 또는 "rmf"(시뮬레이션 PC에서 브리지 연결)
 RMF_MODE = os.getenv("RMF_MODE", "mock")
 AMR_IDS = ["AMR-1", "AMR-2"]

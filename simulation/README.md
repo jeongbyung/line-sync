@@ -96,7 +96,7 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 ```bash
 ~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
 ~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
-~/env_isaacsim/bin/python isaac_factory.py --web --speed 2   # 웹(CellSync) 연동
+~/env_isaacsim/bin/python isaac_factory.py --web --speed 2   # 웹(LineSync) 연동
 ```
 
 주요 옵션: `--floor epoxy|tile`(기본 매끈한 에폭시 바닥), `--view inside|overview|cell`, `--no-roof`, `--no-pose-buffer`(비교용, 시각 모델 자세를 매 스텝 바로 씀).
@@ -171,7 +171,7 @@ blender -b --python blender/line_assets.py            # 부품·설비 에셋 �
 | factory_twin/isaac/line_scene.py, line_visual.py | Isaac 씬, 상태를 화면에 옮기는 연출 |
 | tests/test_line3.py | 충돌 없음·불량 분기·순서·웹 판정·로봇 도달 테스트 |
 
-## CellSync 웹 연동 (factory_twin/bridge.py)
+## LineSync 웹 연동 (factory_twin/bridge.py)
 
 웹(Django)이 MES, 시뮬레이션이 관제 시스템 역할을 나눈다. 웹은 작업지시와 공급 요청을 만들고 우선순위(수동 가산 → 납기 여유)를 정한다.
 시뮬레이션은 어느 셀이든 다음 차량이 필요해지면 웹의 배차 대기 1순위를 그 셀에 맡겨 도어와 모듈을 운반하고, 진행 상황을 웹에 돌려준다(`--web-cell N`이면 그 셀에서만). 대기 작업이 없으면 자체 차량(S001…)을 만든다.
@@ -195,9 +195,9 @@ blender -b --python blender/line_assets.py            # 부품·설비 에셋 �
 
 ```bash
 # 웹 (backend/.env에 RMF_MODE=rmf)
-python manage.py bridge_token            # sim-bridge 토큰 발급 → simulation/.env 의 CELLSYNC_TOKEN
+python manage.py bridge_token            # sim-bridge 토큰 발급 → simulation/.env 의 LINESYNC_TOKEN
 python manage.py runserver
-# 시뮬레이션 (simulation/.env: CELLSYNC_URL=http://127.0.0.1:8000, CELLSYNC_TOKEN=...)
+# 시뮬레이션 (simulation/.env: LINESYNC_URL=http://127.0.0.1:8000, LINESYNC_TOKEN=...)
 python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
 ~/env_isaacsim/bin/python isaac_factory.py --web     # Isaac
 ```

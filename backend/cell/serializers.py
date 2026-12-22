@@ -124,7 +124,7 @@ class WorkOrderCreateSerializer(serializers.ModelSerializer):
 
     def validate_planned_at(self, value):
         if value < timezone.now() - timedelta(minutes=1):
-            raise serializers.ValidationError("셀 도착 예정 시각은 지금 이후여야 합니다.")
+            raise serializers.ValidationError("라인 도착 예정 시각은 지금 이후여야 합니다.")
         return value
 
     def create(self, data):

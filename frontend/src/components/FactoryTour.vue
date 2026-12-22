@@ -3,7 +3,7 @@ import {ref,onBeforeUnmount,nextTick,onMounted} from 'vue'
 import {createFactory} from './factory3d'
 const props=defineProps({auto:Boolean})
 const modal=ref(),canvas=ref(),map=ref(),state=ref({zone:0}),error=ref(''),paused=ref(false),help=ref(false)
-const zones=[['도어 조립 셀','투입 계획','/work-orders'],['AMR 물류 통로','AMR 공급','/supply'],['체결 검사 구역','체결 이력','/screw-runs']]
+const zones=[['도어 조립 라인','투입 계획','/work-orders'],['AMR 물류 통로','AMR 공급','/supply'],['체결 검사 구역','체결 이력','/screw-runs']]
 let engine
 function stop(){engine?.destroy();engine=null}
 async function start(){
@@ -19,7 +19,7 @@ onMounted(()=>{if(props.auto)start()})
 <Teleport to="body">
 <dialog class="tour" ref="modal" aria-label="3D 공장 탐색" @close="stop">
  <canvas ref="canvas" class="world" tabindex="0" aria-label="3D 조립 공장"></canvas>
- <header><div><strong>CellSync</strong><span>3D 공정 시연</span></div>
+ <header><div><strong>LineSync</strong><span>3D 공정 시연</span></div>
  <button @click="paused=!paused;engine?.pause(paused)">{{paused?'설비 재생':'설비 정지'}}</button>
  <button @click="help=!help">조작법</button><button @click="modal.close()">닫기 ×</button></header>
  <aside><canvas width="160" height="190" ref="map"></canvas><small>높이 {{state.y}} m</small></aside>
@@ -28,7 +28,7 @@ onMounted(()=>{if(props.auto)start()})
  <template v-if="!error"><p>W A S D　이동　·　Shift　빠르게</p><p>드래그 / 방향키　시선 회전</p><p>Q / E　하강 / 상승　·　휠　줌</p><p>R　시작 위치　·　Esc　닫기</p><p>터치 화면에서는 화살표를 누르며 화면을 드래그해 보세요.</p></template>
  <button @click="error?modal.close():help=false">확인</button></div>
  <div class="pad"><button v-for="(label,key) in {KeyQ:'하강',KeyW:'↑',KeyE:'상승',KeyA:'←',KeyS:'↓',KeyD:'→'}" :key="key" @pointerdown.prevent="hold($event,key)" @lostpointercapture="engine?.hold(key,false)">{{label}}</button></div>
- <footer><nav><button v-for="(name,i) in ['입구','운반 통로','조립 셀','전체 조망']" :key="name" @click="engine?.teleport(i)">{{name}}</button></nav>
+ <footer><nav><button v-for="(name,i) in ['입구','운반 통로','조립 라인','전체 조망']" :key="name" @click="engine?.teleport(i)">{{name}}</button></nav>
  <small>WASD 이동　·　드래그 회전　·　Q / E 높이　·　휠 확대</small></footer>
 </dialog>
 </Teleport>

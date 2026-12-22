@@ -1,7 +1,7 @@
 """Isaac Sim 3라인 지그 AGV 도어 조립 공장.
 
   ~/env_isaacsim/bin/python isaac_line.py                    # 창으로 보기 (2배속)
-  ~/env_isaacsim/bin/python isaac_line.py --web              # CellSync 웹과 연동
+  ~/env_isaacsim/bin/python isaac_line.py --web              # LineSync 웹과 연동
   ~/env_isaacsim/bin/python isaac_line.py --view ng          # 불량 포켓 앞에서 시작
   ~/env_isaacsim/bin/python isaac_line.py --tour             # 카메라가 장면을 차례로 돈다 (영상 촬영용)
   ~/env_isaacsim/bin/python isaac_line.py --headless --duration 300 --snap-every 60 --view overview
@@ -29,7 +29,7 @@ ap.add_argument("--skip", type=float, default=0.0, help="그리기 전에 미리
 ap.add_argument("--clean", action="store_true", help="Isaac 편집 패널을 숨기고 공장 화면만 크게 (F7로 되돌림)")
 ap.add_argument("--tour", action="store_true", help="시작부터 장면을 차례로 돈다 (숫자 0으로 켜고 끄기)")
 ap.add_argument("--tour-sec", type=float, default=10.0, help="장면마다 머무는 실제 초")
-ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env)")
+ap.add_argument("--web", action="store_true", help="LineSync 웹과 연동 (simulation/.env)")
 args = ap.parse_args()
 
 from isaacsim import SimulationApp

@@ -1,7 +1,7 @@
 """웹 브리지: HTTP를 가짜로 바꿔서 흐름만 확인한다."""
 import time
 
-from factory_twin.bridge import WebBridge
+from factory_twin.bridge import WebBridge, web_env
 from factory_twin.factory_sim import FactoryScenario, build_factory
 
 
@@ -119,3 +119,30 @@ def test_publishes_layout_and_live_state_for_web_map():
     assert len(st["cells"]) == 5 and st["t"] > 0 and br.stats.states >= 1
     assert lay["labels"]["A"] == "도어 탈거장"
     assert {"units", "count", "boxes", "max_units", "coming"} <= set(st["cells"][0]["screws"])
+
+
+def test_env_reads_old_and_new_names(tmp_path, monkeypatch):
+    for k in ("CELLSYNC_URL", "CELLSYNC_TOKEN", "LINESYNC_URL", "LINESYNC_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    p = tmp_path / ".env"
+    p.write_text("CELLSYNC_URL=http://old\nCELLSYNC_TOKEN=a\n")        # 이름을 바꾸기 전에 만든 .env
+    assert web_env(p) == {"LINESYNC_URL": "http://old", "LINESYNC_TOKEN": "a"}
+    p.write_text("CELLSYNC_TOKEN=a\nLINESYNC_TOKEN=b\n")
+    assert web_env(p)["LINESYNC_TOKEN"] == "b"
+    monkeypatch.setenv("CELLSYNC_TOKEN", "c")                            # 환경 변수가 파일보다 먼저
+    assert web_env(p)["LINESYNC_TOKEN"] == "c"
+
+
+def test_layout_is_sent_again_for_a_restarted_web(monkeypatch):
+    web = FakeWeb([])
+    monkeypatch.setattr(WebBridge, "LAYOUT_SEC", 0.0)
+    sent = []
+    real = web.__call__
+    monkeypatch.setattr(WebBridge, "_request", lambda self, m, p, b=None: (sent.append(p), real(m, p, b))[1])
+    orch, prod, _ = build_factory(FactoryScenario(n_amr=4, seed=0))
+    br = WebBridge(prod, "http://fake", "x", poll_sec=0.01, state_sec=0.0, log=lambda *_: None)
+    for _ in range(20):
+        br.tick()
+        time.sleep(0.01)
+    br.close()
+    assert sent.count("/api/sim/layout/") >= 2

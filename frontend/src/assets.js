@@ -1,5 +1,5 @@
-// public/cellsync/ 아래 이미지 경로 모음. 화면마다 파일 이름을 직접 쓰지 않도록 여기서만 정한다.
-const BASE = `${import.meta.env.BASE_URL}cellsync`
+// public/linesync/ 아래 이미지 경로 모음. 화면마다 파일 이름을 직접 쓰지 않도록 여기서만 정한다.
+const BASE = `${import.meta.env.BASE_URL}linesync`
 
 // 대시보드가 주는 AMR 상태 이름 → 아이콘 파일
 const AMR_ICON = { '대기': 'idle', '운반 중': 'moving', 'AMR 도착': 'waiting' }
@@ -28,7 +28,7 @@ export const EMPTY = {
   review: `${BASE}/empty/empty-review.svg`,
 }
 export const BRAND_MARK = `${BASE}/brand/mark-dark.svg`
-export const CELL_DIAGRAM = `${BASE}/diagrams/single-cell-dark.svg`
+export const LINE_DIAGRAM = `${BASE}/diagrams/three-line-dark.svg`
 export const NAV_ICON = {
   plan: `${BASE}/icons/plan.svg`, map: `${BASE}/icons/map.svg`,
   overview: `${BASE}/icons/warehouse.svg`, supply: `${BASE}/amr/moving.svg`, kitJobs: `${BASE}/icons/conveyor.svg`,

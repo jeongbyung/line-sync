@@ -102,7 +102,7 @@ def add_past_cases(now, lots, author):
 
 
 class Command(BaseCommand):
-    help = "CellSync 시연 데이터(V024 · 로트 L017 시나리오)를 새로 만든다."
+    help = "LineSync 시연 데이터(V024 · 로트 L017 시나리오)를 새로 만든다."
 
     @transaction.atomic
     def handle(self, *args, **opts):

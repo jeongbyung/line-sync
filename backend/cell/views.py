@@ -1,4 +1,4 @@
-"""CellSync REST API (F1304 RESTful 원칙).
+"""LineSync REST API (F1304 RESTful 원칙).
 
 - URL은 자원(명사)과 관계를 나타낸다: /supply-tasks/{id}/events/, /handovers/{id}/likes/ …
 - HTTP Method는 DB 변화와 맞춘다: 조회 GET, 생성 POST, 일부 수정 PATCH, 삭제 DELETE. 그 밖의 Method는 405.

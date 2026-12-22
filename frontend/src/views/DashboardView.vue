@@ -8,7 +8,7 @@ function pan(e) {
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
-import { CELL_DIAGRAM, amrIcon, partImage } from '../assets'
+import { LINE_DIAGRAM, amrIcon, partImage } from '../assets'
 import EmptyState from '../components/EmptyState.vue'
 import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
@@ -46,7 +46,7 @@ onUnmounted(() => clearInterval(timer))
 <template>
   <div class="page cockpit">
     <header class="factory-hero" @pointermove="pan" @pointerleave="$event.currentTarget.style.removeProperty('--pan')"><div class="hero-photo"></div>
-      <div class="cell-name">CELL-01　/　도어 모듈 조립</div>
+      <div class="cell-name">LINE 1–3　/　도어 모듈 조립</div>
       <h1>교대 현황</h1>
       <div v-if="d" class="hero-meta">{{ hms(d.now) }} 기준 · 5초마다 갱신</div>
       <div class="hero-actions"><FactoryTour/><RouterLink class="btn btn-light" to="/map">공장 지도 ↗</RouterLink>
@@ -102,12 +102,11 @@ onUnmounted(() => clearInterval(timer))
         </section>
       </div>
 
-      <details class="layout-plan"><summary>셀 배치와 이벤트 흐름</summary><section class="panel map-card">
+      <details class="layout-plan"><summary>라인 배치와 이벤트 흐름</summary><section class="panel map-card">
           <div class="card-head">
-            <div><h2>셀 배치와 이벤트 흐름</h2><p class="sub">창고 → 공용 통로 → 단일 차선 → 컨베이어 → 체결. 시뮬레이션과 같은 이벤트 이름을 씁니다.</p></div>
+            <div><h2>라인 배치와 이벤트 흐름</h2><p class="sub">AMR이 부품 랙을 채우고, 지그 AGV가 도어를 싣고 여섯 공정을 돕니다. 시뮬레이션과 같은 이벤트 이름을 씁니다.</p></div>
           </div>
-          <div class="map-wrap"><img :src="CELL_DIAGRAM" alt="단일 셀 배치도. 창고 A(DM-A01)와 창고 B(DM-B01)에서 AMR-01, AMR-02가 공용 통로와 단일 차선을 지나 CELL-01 컨베이어로 인계한다. 이벤트는 DISPATCHED, AMR_ARRIVED, HANDOVER_DONE, AT_STATION, FASTENED 순서." /></div>
-          <div class="map-foot"><span><i class="dot" style="background:var(--part-a)"></i>A차종 공급 (DM-A01)</span><span><i class="dot" style="background:var(--part-b)"></i>B차종 공급 (DM-B01)</span></div>
+          <div class="map-wrap"><img :src="LINE_DIAGRAM" alt="조립 라인 배치도. 지그 AGV가 ST00 패널 투입, ST10 모듈, ST20 스피커, ST30 검사, ST40 트림, ST50 적재를 차례로 돌고, 검사에서 불량이면 불량 적치대로 빠진다. 이벤트는 DISPATCHED, AMR_ARRIVED, HANDOVER_DONE, AT_STATION, FASTENED 순서이며 같은 라인이 3개 있다." /></div>
         </section>
 
         </details>
@@ -122,7 +121,6 @@ onUnmounted(() => clearInterval(timer))
 .card-head h2 { margin: 0 0 2px; }
 .map-wrap { background: var(--navy); border-radius: 9px; overflow: hidden; }
 .map-wrap img { width: 100%; display: block; }
-.map-foot { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 10px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
 .amr-grid { display: grid; gap: 10px; }
 .amr-card { display: flex; gap: 12px; align-items: center; border: 1px solid #dae5eb; border-radius: 9px; padding: 10px 12px; background: #f8fbfc; }

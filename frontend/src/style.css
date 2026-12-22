@@ -166,7 +166,7 @@ body{background:radial-gradient(ellipse at 70% 0,#d7e9fc,transparent 65%),var(--
 .badge{border-radius:7px}
 .screw-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,555px),1fr))}
 .screw-grid td{white-space:nowrap}
-.factory-hero,.offline-map:before,.auth-split .auth-hero{background:url('/cellsync-future.png') 72% center/cover}
+.factory-hero,.offline-map:before,.auth-split .auth-hero{background:url('/linesync-future.png') 72% center/cover}
 .factory-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid white;box-shadow:0 12px 32px #21497212;border-radius:25px;padding:clamp(24px,2.5vw,48px);min-height:clamp(210px,18vw,315px);margin-bottom:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
 .factory-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#f4faffed,#eff7ffb0 26%,transparent 51%)}
 .cell-name{font-size:13px;font-weight:700;color:#1959ad;letter-spacing:.04em}
@@ -185,7 +185,7 @@ body{background:radial-gradient(ellipse at 70% 0,#d7e9fc,transparent 65%),var(--
 .layout-plan{margin-top:16px}
 .layout-plan>summary{font-size:15px;font-weight:bold;padding:14px}
 .offline-map:before{content:"";display:block;aspect-ratio:3/1;border-radius:15px;margin-bottom:24px}
-.auth-split .auth-hero{background-image:linear-gradient(180deg,#09264a99,transparent 27%,#0a244ac9 68%,#091f3aea),url('/cellsync-future.png')}
+.auth-split .auth-hero{background-image:linear-gradient(180deg,#09264a99,transparent 27%,#0a244ac9 68%,#091f3aea),url('/linesync-future.png')}
 .auth-hero p,.auth-hero small{color:#e0edff}
 @media(max-width:1080px){.page{padding:16px}.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-trace{display:none}}
 @media(max-width:700px){
@@ -200,7 +200,7 @@ body{background:radial-gradient(ellipse at 70% 0,#d7e9fc,transparent 65%),var(--
 body:has(dialog[open].tour){overflow:hidden}
 @media(min-width:701px){
 .factory-hero{background:#eef6ff}
-.hero-photo{position:absolute;inset:-3%;z-index:-2;background:url('/cellsync-future.png') center/cover;transform:translateX(var(--pan,0%));transition:transform .8s ease-out;animation:arrival 1.6s ease-out}
+.hero-photo{position:absolute;inset:-3%;z-index:-2;background:url('/linesync-future.png') center/cover;transform:translateX(var(--pan,0%));transition:transform .8s ease-out;animation:arrival 1.6s ease-out}
 }
 @keyframes arrival{from{transform:scale(1.14)}}
 @keyframes enterPage{from{opacity:.2;transform:translateY(12px)}}

@@ -1,4 +1,4 @@
-# CellSync API 명세
+# LineSync API 명세
 
 - 기본 주소: `/api/`
 - 인증: `Authorization: Token <token>` (회원가입·로그인 제외 전부 필요). 토큰이 없으면 401.

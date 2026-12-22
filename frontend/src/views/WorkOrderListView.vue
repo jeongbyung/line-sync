@@ -71,7 +71,7 @@ onUnmounted(() => clearInterval(timer))
     <div class="page-head">
       <div>
         <h1>차량 투입 계획 <DataBadge kind="demo" /></h1>
-        <div class="sub">작업지시는 투입 순서대로 셀에 들어갑니다 · 진행 중 {{ rows.filter((r) => r.status !== 'FASTENED').length }}대 · 완료 {{ rows.filter((r) => r.status === 'FASTENED').length }}대</div>
+        <div class="sub">작업지시는 투입 순서대로 라인에 들어갑니다 · 진행 중 {{ rows.filter((r) => r.status !== 'FASTENED').length }}대 · 완료 {{ rows.filter((r) => r.status === 'FASTENED').length }}대</div>
       </div>
       <div class="btn-row">
         <button class="btn btn-outline-secondary" :disabled="!auth.can('production')" @click="generate">공급 요청 생성</button>
@@ -94,7 +94,7 @@ onUnmounted(() => clearInterval(timer))
           <option value="B">B차종</option>
         </select>
         <p v-if="fe('car_type')" class="error">{{ fe('car_type') }}</p>
-        <label for="pa">셀 도착 예정 시각</label>
+        <label for="pa">라인 도착 예정 시각</label>
         <input id="pa" class="form-control" type="datetime-local" v-model="form.planned_at" required />
         <p v-if="fe('planned_at')" class="error">{{ fe('planned_at') }}</p>
         <label for="sq">투입 순서 <span class="sub">(비우면 {{ nextSeq }}번)</span></label>
@@ -110,7 +110,7 @@ onUnmounted(() => clearInterval(timer))
           <label class="check"><input type="checkbox" v-model="showDone" /> 체결 완료 포함</label>
         </div>
         <table class="table table-hover align-middle mb-0" v-if="shown.length">
-          <thead><tr><th class="num">순서</th><th>작업지시</th><th>차량</th><th>차종</th><th>셀 도착 예정</th><th>상태</th></tr></thead>
+          <thead><tr><th class="num">순서</th><th>작업지시</th><th>차량</th><th>차종</th><th>라인 도착 예정</th><th>상태</th></tr></thead>
           <tbody>
             <tr v-for="r in shown" :key="r.id" class="clickable" @click="router.push(`/work-orders/${r.code}`)">
               <td class="num">{{ r.sequence }}</td>

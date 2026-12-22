@@ -1,10 +1,10 @@
-"""Isaac Sim 화면을 CellSync 웹 '공장 지도'로 실시간 송출한다 (시뮬레이션 PC에서 실행).
+"""Isaac Sim 화면을 LineSync 웹 '공장 지도'로 실시간 송출한다 (시뮬레이션 PC에서 실행).
 
     python3 cast.py          # 브라우저가 열리면 '송출 시작' → Isaac Sim 창 선택
 
 브라우저가 고른 창을 WebRTC로 시청자에게 직접 보낸다. 이 프로그램은 송출 페이지를 띄우고,
 연결 정보(SDP)를 웹 서버(Django)와 주고받는다. Isaac Sim과 관제 코드는 건드리지 않는다.
-설정은 웹 브리지와 같은 simulation/.env 의 CELLSYNC_URL, CELLSYNC_TOKEN. 추가 설치는 필요 없다.
+설정은 웹 브리지와 같은 simulation/.env 의 LINESYNC_URL, LINESYNC_TOKEN. 추가 설치는 필요 없다.
 """
 import argparse
 import json
@@ -20,7 +20,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from factory_twin.bridge import load_env
+from factory_twin.bridge import web_env
 
 HERE = Path(__file__).resolve().parent
 POLL_SEC = 1.0
@@ -56,7 +56,7 @@ def make_handler(base: str, token: str, ip: str, port: int):
                 return r.status, json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             hint = {400: "웹 서버의 DJANGO_ALLOWED_HOSTS에 서버 IP가 있는지 확인하세요.",
-                    401: "CELLSYNC_TOKEN이 틀립니다.", 403: "sim-bridge 계정의 토큰이 아닙니다.",
+                    401: "LINESYNC_TOKEN이 틀립니다.", 403: "sim-bridge 계정의 토큰이 아닙니다.",
                     404: "시청 요청이 만료됐거나 웹 서버 코드가 예전 버전입니다."}.get(e.code, "")
             return e.code, {"error": f"웹 서버 응답 {e.code}. {hint}"}
         except (OSError, ValueError) as e:
@@ -108,11 +108,11 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
 
-    env = {**load_env(HERE / ".env"), **{k: v for k, v in os.environ.items() if k.startswith("CELLSYNC_")}}
-    token = env.get("CELLSYNC_TOKEN")
+    env = web_env(HERE / ".env")
+    token = env.get("LINESYNC_TOKEN")
     if not token:
-        sys.exit("CELLSYNC_TOKEN이 없습니다. 웹 서버에서 python manage.py bridge_token 을 실행해 simulation/.env에 적으세요.")
-    base = env.get("CELLSYNC_URL", "http://127.0.0.1:8000").rstrip("/")
+        sys.exit("LINESYNC_TOKEN이 없습니다. 웹 서버에서 python manage.py bridge_token 을 실행해 simulation/.env에 적으세요.")
+    base = env.get("LINESYNC_URL", "http://127.0.0.1:8000").rstrip("/")
     ip = args.ip or lan_ip(urllib.parse.urlsplit(base).hostname or "8.8.8.8")
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(base, token, ip, args.port))

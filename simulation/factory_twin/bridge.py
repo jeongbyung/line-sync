@@ -1,4 +1,4 @@
-"""CellSync 웹 연동 브리지.
+"""LineSync 웹 연동 브리지.
 
 웹(Django)이 MES 역할을 한다: 작업지시와 공급 요청(SupplyTask)을 만들고 우선순위를 정한다.
 시뮬레이션은 관제 시스템 역할을 한다: 어느 셀이든 다음에 만들 차량이 필요해지면 웹의 배차 대기 1순위를
@@ -52,6 +52,15 @@ def load_env(path: str | Path) -> dict:
     return env
 
 
+def web_env(path: str | Path) -> dict:
+    """웹 주소와 토큰: 환경 변수가 .env보다 먼저. 이름을 바꾸기 전의 CELLSYNC_* 도 LINESYNC_* 로 읽는다."""
+    out = {}
+    for src in (load_env(path), os.environ):
+        for old in ("CELLSYNC_", "LINESYNC_"):
+            out.update({"LINESYNC_" + k[len(old):]: v for k, v in src.items() if k.startswith(old)})
+    return out
+
+
 @dataclass
 class BridgeStats:
     claimed: int = 0
@@ -65,6 +74,8 @@ class BridgeStats:
 
 
 class WebBridge:
+    LAYOUT_SEC = 15.0
+
     def __init__(self, prod, base_url: str, token: str, cell: int | None = None, poll_sec: float = 2.0,
                  source: str = "isaac", timeout: float = 3.0, log=print, state_sec: float = 0.5):
         self.prod, self.o = prod, prod.o
@@ -97,10 +108,10 @@ class WebBridge:
 
     @classmethod
     def from_env(cls, prod, env_path: str | Path, **kw) -> "WebBridge":
-        env = {**load_env(env_path), **{k: v for k, v in os.environ.items() if k.startswith("CELLSYNC_")}}
-        if not env.get("CELLSYNC_TOKEN"):
-            raise RuntimeError(f"CELLSYNC_TOKEN이 없습니다 ({env_path}). backend에서 manage.py bridge_token 실행")
-        return cls(prod, env.get("CELLSYNC_URL", "http://127.0.0.1:8000"), env["CELLSYNC_TOKEN"], **kw)
+        env = web_env(env_path)
+        if not env.get("LINESYNC_TOKEN"):
+            raise RuntimeError(f"LINESYNC_TOKEN이 없습니다 ({env_path}). backend에서 manage.py bridge_token 실행")
+        return cls(prod, env.get("LINESYNC_URL", "http://127.0.0.1:8000"), env["LINESYNC_TOKEN"], **kw)
 
     # ---------------- HTTP ----------------
     def _request(self, method: str, path: str, body: dict | None = None):
@@ -257,12 +268,13 @@ class WebBridge:
             self._state_cv.notify()
 
     def _state_loop(self) -> None:
-        layout_sent = False
+        layout_at = -1e9                          # 배치도를 마지막으로 보낸 시각
         while not self._stop.is_set():
-            if not layout_sent:
+            # 웹 서버가 다시 켜지면 배치도를 잃으므로 가끔 다시 보낸다
+            if time.monotonic() - layout_at > self.LAYOUT_SEC:
                 try:
                     self._request("POST", "/api/sim/layout/", self.layout_payload())
-                    layout_sent = True
+                    layout_at = time.monotonic()
                 except urllib.error.HTTPError as e:
                     self._error(f"layout → {e.code}")
                     if e.code == 404:            # 웹에 지도 기능이 없으면 상태도 안 보낸다

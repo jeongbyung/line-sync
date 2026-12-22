@@ -35,7 +35,7 @@ ap.add_argument("--no-pose-buffer", action="store_true", help="시각 모델 자
 ap.add_argument("--cold", action="store_true", help="빈 공장에서 시작 (기본: 셀마다 재료가 들어와 있는 상태)")
 ap.add_argument("--line", choices=["parallel", "serial"], default="parallel",
                 help="parallel: 병렬 셀 + JIS 순서 공급 / serial: 직렬 라인 (연출은 parallel만 지원)")
-ap.add_argument("--web", action="store_true", help="CellSync 웹과 연동 (simulation/.env의 CELLSYNC_URL·TOKEN)")
+ap.add_argument("--web", action="store_true", help="LineSync 웹과 연동 (simulation/.env의 LINESYNC_URL·TOKEN)")
 ap.add_argument("--web-cell", type=int, default=0, help="웹 차량을 만들 셀 번호 (0: 먼저 비는 셀)")
 ap.add_argument("--amr-iters", type=int, default=8)
 ap.add_argument("--arm-iters", type=int, default=4)
