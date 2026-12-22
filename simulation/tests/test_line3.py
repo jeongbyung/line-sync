@@ -215,7 +215,7 @@ def test_line_bridge_routes_by_web_verdict(monkeypatch):
     assert waited == {"V1", "V2", "V3"}                       # 투입 전에는 '대기'로 보인다
     assert web.sim["layout"]["kind"] == "line3" and len(web.sim["layout"]["nodes"]) == 6
     st = web.sim["state"]
-    assert len(st["robots"]) == 11 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
+    assert len(st["robots"]) == 12 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
 
 
 def test_unfinished_web_orders_are_resumed(monkeypatch):
@@ -322,3 +322,89 @@ def test_door_leans_back_and_tools_follow():
         assert np.allclose(F[:3, 2], -D[:3, 1], atol=1e-6)                                   # 면에 수직
         assert np.allclose(F[:3, 3] + F[:3, 2] * TIP["nutrunner"], (D @ [*p, 1])[:3], atol=1e-6)      # 공구 끝이 나사 위
         arm.at(1.0)
+
+
+def test_swap_beats_waiting_at_the_market():
+    """랙 채우기에 실측만큼 시간이 걸려도, 교환하면 AMR이 기다리지 않아 라인이 부품을 덜 기다린다."""
+    out = {}
+    for swap in (False, True):
+        f = Factory(1, Params(ng_every=0, swap=swap, load_delay=lambda r: r.uniform(0, 60)))
+        run(f, 2400)
+        out[swap] = f.finished
+        for bay in f.lines[0].bays.values():                  # 부품마다 랙은 공정 자리 둘 + 여분 하나를 넘지 않는다
+            slots = sum(rk.present for rk in f.lines[0].racks.values() if rk.kind == bay.kind)
+            moving = sum(a.rack is not None and a.rack.kind == bay.kind for a in f.lines[0].amrs)
+            assert slots + moving + (bay.back is not None) + (bay.out is not None) == 3
+    assert out[True] > out[False]
+
+
+# ---------------------------------------------------------------- 공급 AMR 고장과 관제 조치
+def fault_factory(**kw):
+    f = Factory(1, Params(ng_every=0, **kw))
+    f.ev = []
+    f.bus.subscribe(f.ev.append)
+    run(f, 120)
+    return f, f.lines[0]
+
+
+def test_path_fault_is_cleared_by_remote_retry():
+    f, ln = fault_factory()
+    ft = f.fault_now(1, "path")
+    _, a = f.amr(ft.robot)
+    at = (a.x, a.y)
+    run(f, 20)
+    assert (a.x, a.y) == at and ft.state == "down" and ft.level == "CRITICAL"         # 조치 전에는 그대로 서 있다
+    assert ln.act(a, "retry") == "" and ln.act(a, "retry")                            # 진행 중에는 다시 못 누른다
+    run(f, 6)
+    assert a.fault is None and ft.resolution == "원격 재시도" and 24 < ft.stop_sec < 27 and 19 < ft.first_action < 21
+    run(f, 60)
+    assert (a.x, a.y) != at
+
+
+def test_drive_fault_needs_a_person_and_frees_the_lane():
+    f, ln = fault_factory()
+    ft = f.fault_now(1, "drive")
+    _, a = f.amr(ft.robot)
+    ln.act(a, "retry")
+    run(f, 6)
+    assert ft.state == "down" and ft.tries == 1                                       # 재시도로는 안 풀린다
+    assert ln.act(a, "dispatch") == ""
+    states = []
+    while a.fault is not None and f.now < 1500:
+        f.tick(0.1)
+        states.append(ft.state)
+        if ft.state == "repair":
+            assert a.off and a.rack is None and ln.blocked_by(a) == 0                 # 들고 있던 랙은 내려놓고 통로를 비웠다
+    assert [s for i, s in enumerate(states) if i == 0 or states[i - 1] != s] == ["called", "manual", "repair", "rejoin", "done"]
+    assert ft.resolution == "현장 정비" and ft.stop_sec < 60 and a.vmax == f.p.amr_v and not a.off
+    moved = f.moves
+    run(f, 300)
+    assert f.moves > moved and a.job is None or a.phase != "SERVICE"
+
+
+def test_unattended_fault_is_found_late():
+    f, _ = fault_factory(amr_mttr=300.0)
+    ft = f.fault_now(1, "path")
+    run(f, 299)
+    assert ft.state == "down"
+    run(f, 3)
+    assert ft.state == "done" and ft.resolution == "현장에서 발견해 복구" and ft.first_action is None
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_many_faults_never_collide_or_stop_the_line(seed):
+    """고장이 잦아도(평균 5분에 한 번) 차끼리 겹치지 않고, 조치하면 라인이 계속 돈다."""
+    f = Factory(1, Params(op_spread=0.1, load_delay=lambda r: r.uniform(0, 60), amr_mtbf=300.0, hard_ratio=0.5, react=15.0), seed)
+    ln, last, t = f.lines[0], 0, 0.0
+    vs = ln.agvs + ln.amrs
+    for i in range(54000):
+        f.tick(0.1)
+        if i % 5 == 0:
+            assert not any(overlap(a, b) for n, a in enumerate(vs) for b in vs[n + 1:]), f.now
+        if ln.finished != last:
+            last, t = ln.finished, f.now
+        assert f.now - t < 900, (f.now, [(a.id, a.phase, a.fault and a.fault.state) for a in ln.amrs])
+    assert len(f.faults) > 20 and {x.code for x in f.faults} == {"path", "drive"}
+    for kind, bay in ln.bays.items():
+        assert sum(rk.present for rk in ln.racks.values() if rk.kind == kind) + (bay.back is not None) + (bay.out is not None) \
+            + sum(a.rack is not None and a.rack.kind == kind for a in ln.amrs) == 3

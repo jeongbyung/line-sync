@@ -55,6 +55,11 @@ SCREWS = {"ST10": 4, "ST20": 3, "ST40": 2}
 KIND_KO = {"panel": "도어 패널", "module": "도어 모듈", "speaker": "스피커", "trim": "도어 트림", "screw": "나사"}
 MARKET_X = {"panel": 3.0, "module": 8.5, "speaker": 14.0, "screw": 19.5, "trim": 25.0}
 PALLET_CAP, NG_CAP = 8, 6
+# 랙 교환: 슈퍼마켓에서 부품마다 칸이 둘 있다. AMR은 먼저 지나는 반납 칸에 빈 랙을 놓고, 다음 출고 칸에서 채운 랙을 든다.
+# 반납 칸의 랙은 그 자리에서 채운 뒤 출고 칸으로 밀어 놓는다. 부품마다 여분 랙이 하나씩 있다
+BAY_DX, BAY_Y = (0.75, -0.75), 8.35
+BAY_SHIFT = 3.0                     # 채운 랙을 출고 칸으로 미는 시간(초)
+SEQ_KINDS = ("module", "trim")      # 차량 순서대로 담는 부품: 미리 못 채우고, AMR이 빈 랙을 가지러 갈 때 주문을 받아 채운다
 
 
 @dataclass
@@ -80,10 +85,17 @@ class Params:
     # 아래는 KPI 실험용 변동 (기본은 끔: 시연은 늘 같게 돈다)
     op_spread: float = 0.0          # 공정 작업 시간의 표준편차 비율
     load_delay: object = None       # 랙 채울 때 더할 지연(초)을 뽑는 함수 (난수 생성기) -> float
-    amr_mtbf: float = 0.0           # 공급 AMR 평균 고장 간격(초). 0이면 고장 없음
-    amr_mttr: float = 300.0         # 고장 한 번에 서 있는 시간(초)
+    amr_mtbf: float = 0.0           # 공급 AMR 평균 고장 간격(초). 0이면 저절로 고장 나지 않는다
+    amr_mttr: float = 300.0         # 관제가 조치하지 않을 때, 현장에서 알아채고 복구하기까지 (초)
+    hard_ratio: float = 0.3         # 고장 가운데 원격 재시도로 안 풀리는 것의 비율
+    react: float | None = None      # 사람 대신 이 시간(초) 뒤에 조치하는 관제 (KPI 실험용). None이면 명령을 기다린다
+    retry_sec: float = 5.0          # 원격 재시도에 걸리는 시간
+    call_sec: float = 45.0          # 정비원이 도착하는 시간
+    repair_sec: float = 180.0       # 정비 구역에서 고치는 시간
+    manual_v: float = 1.0           # 정비원이 수동으로 모는 속도 (m/s)
     n_agv: int = 8
-    n_amr: int = 2
+    n_amr: int = 3
+    swap: bool = True               # 빈 랙을 채운 랙과 교환한다. False면 AMR이 랙을 채우는 동안 옆에서 기다린다 (예전 방식)
 
 
 # ====================================================================================== 경로와 이동
@@ -246,6 +258,8 @@ class Rack:
     screws: int = 0
     present: bool = True            # 공정 자리에 놓여 있는가
     claimed: str | None = None      # 가지러 오는(또는 들고 있는) AMR
+    fill_t: float | None = None     # 채우기 시작한 시각
+    fill_end: float = 0.0
 
     @property
     def level(self) -> int:
@@ -254,6 +268,50 @@ class Rack:
     @property
     def empty(self) -> bool:
         return self.level == 0
+
+
+# 공급 AMR 고장. 등급 이름과 뜻은 AGV 통신 표준 VDA 5050의 errorLevel을 따른다
+#   CRITICAL: 지금 작업은 못 이어 가지만 원격 조치로 풀 수 있다 · FATAL: 사람이 가야 한다
+FAULTS = {"path": ("주행 경로 이탈", "CRITICAL"), "drive": ("구동부 이상", "FATAL")}
+SERVICE = {"E": (29.4, 0.0), "W": (-3.0, math.pi)}      # 정비 구역으로 빠지는 통로 x와 방향 (공급 통로 양 끝)
+SERVICE_Y, SERVICE_IN = 5.65, 2.0
+
+
+@dataclass
+class Fault:
+    """down → (retry → down …) → called → manual → repair → rejoin → done. 재시도로 풀리면 바로 done."""
+    id: int
+    robot: str
+    line: int
+    code: str
+    t0: float
+    phase: str                      # 고장 났을 때 하던 일
+    loaded: bool                    # 랙을 들고 있었는가
+    state: str = "down"
+    since: float = 0.0              # 지금 상태가 된 시각
+    tries: int = 0
+    first_action: float | None = None        # 첫 조치까지 걸린 시간
+    stop_sec: float | None = None   # 통로를 막고 서 있던 시간
+    resolution: str = ""
+    bay: str = ""
+
+    @property
+    def name(self) -> str:
+        return FAULTS[self.code][0]
+
+    @property
+    def level(self) -> str:
+        return FAULTS[self.code][1]
+
+
+@dataclass
+class Bay:
+    """슈퍼마켓의 부품별 교환 칸."""
+    kind: str
+    back: Rack | None = None        # 반납 칸 (여기서 채운다)
+    out: Rack | None = None         # 출고 칸 (다 채운 랙)
+    calls: list = field(default_factory=list)      # 순서 부품: 아직 채우기 시작하지 않은 호출 시각
+    shift_t: float | None = None    # 출고 칸으로 밀기 시작한 시각
 
 
 @dataclass
@@ -302,6 +360,11 @@ class Line:
         for s, kind in RACK_KINDS.items():
             for i in (0, 1):
                 self.racks[s, i] = Rack(kind, s, i)
+        self.bays: dict[str, Bay] = {}
+        if p.swap:
+            for (s, i), rk in self.racks.items():
+                if i == 0:
+                    self.bays[rk.kind] = Bay(rk.kind, back=Rack(rk.kind, s, -1))
         self.plan: deque[Unit] = deque()        # 모듈 랙에 실려 순서가 정해졌고 아직 패널을 투입하지 않은 차량
         self.trim_queue: deque[Unit] = deque()  # 트림을 아직 싣지 않은 차량 (투입 순서)
         self.dropped: set[str] = set()          # 검사에서 빠진 차량 (트림을 건너뛴다)
@@ -327,7 +390,7 @@ class Line:
             a.next_st = "ST00"                           # 다음에 설 공정
             a.announced, a.ng_reason, a.merging, a.want_merge = False, None, False, False
         for a in self.amrs:
-            a.rack, a.job, a.phase, a.down_until = None, None, "IDLE", 0.0
+            a.rack, a.job, a.phase, a.fault, a.off = None, None, "IDLE", None, False     # off: 통로를 비우고 정비 구역에 있다
         self.fork.load, self.fork.phase = None, "IDLE"        # load: ("full", 도어목록) | ("empty", None)
         self.fork.x, self.fork.y, self.fork.yaw = FORK_HOME[0], oy + FORK_HOME[1], math.pi
         self._warm_start()
@@ -370,10 +433,16 @@ class Line:
             self.stored[i] = [f.own_unit(inject=False) for _ in range(PALLET_CAP)]
         for i, a in enumerate(self.amrs):
             a.place(self.amr_ring, self.amr_ring.at(26.0 - min(13.0, 24.0 / max(1, len(self.amrs) - 1)) * i - self.k, self.oy + Y_MKT))
+        for b in self.bays.values():                     # 순서와 상관없는 부품은 여분 랙이 이미 채워져 있다
+            if b.kind not in SEQ_KINDS:
+                self._load(b.back)
+                b.out, b.back = b.back, None
         a, rk = self.amrs[-1], self.racks["ST10", 1]
-        a.rack = a.job = rk
-        rk.present, rk.claimed = False, a.id
+        a.job, rk.claimed = rk, a.id
+        self._lift(a)
         self._go_market(a)
+        if self.bays:
+            self.bays["module"].calls.append(f.now + 5.0)
 
     # -------------------------------------------------------------------------------- 한 스텝
     def tick(self, dt: float) -> None:
@@ -382,6 +451,8 @@ class Line:
         for s in reversed(ST):
             self._station(self.st[s], dt)
         self._ng_pocket(dt)
+        for b in self.bays.values():
+            self._bay(b)
         for a in self.agvs:
             self._agv(a, dt)
         for a in self.amrs:
@@ -532,6 +603,8 @@ class Line:
         elif st.name in ("ST10", "ST20", "ST40"):
             if st.name == "ST10":                        # 품번 확인: 웹 차량이면 AT_STATION을 보내고 답을 기다린다
                 if not a.announced:
+                    if self._part_ready(st, a.unit) is None:     # 모듈이 랙에 와 있어야 품번을 볼 수 있다
+                        return
                     a.announced = True
                     f.bus.emit(f.now, "CELL_START", cell=self.k, external_id=a.unit.external_id, vehicle=a.unit.vehicle)
                 ans = f.part_check(a.unit)
@@ -703,62 +776,75 @@ class Line:
         return ST_X[rk.st] + (RACK_DX_ST00 if rk.st == "ST00" else RACK_DX)[rk.slot]
 
     def _amr_room(self, a) -> float:
-        return max(0.0, min((self.amr_ring.ahead(a.s, b.s) - self.f.p.amr_gap for b in self.amrs if b is not a), default=99.0))
+        return max(0.0, min((self.amr_ring.ahead(a.s, b.s) - self.f.p.amr_gap for b in self.amrs if b is not a and not b.off),
+                            default=99.0))
+
+    def _next_job(self, a) -> Rack | None:
+        """비어 있는 공정 랙 가운데 가장 급한 것. 반대쪽 랙으로 버틸 시간과 가는 거리를 함께 본다."""
+        r = self.amr_ring
+        todo = [rk for rk in self.racks.values() if rk.present and rk.empty and rk.claimed is None]
+        # 트림은 채울 차량이 정해져 있어야 가지러 간다
+        todo = [rk for rk in todo if rk.kind != "trim" or len(self.trim_queue) >= 3
+                or (self.trim_queue and self.racks["ST40", 1 - rk.slot].empty)]
+        return min(todo, key=lambda k: self._cover(k) * 32.0 + r.ahead(a.s, r.at(self.rack_x(k), self.oy + Y_SUP)) / a.vmax,
+                   default=None)
 
     def _amr(self, a, dt: float) -> None:
-        f = self.f
-        if f.p.amr_mtbf:                                 # 고장: 그 자리에 서 있고, 뒤차도 막힌다
-            if f.now < a.down_until:
-                a.v = 0.0
-                return
-            if f.rng.random() < dt / f.p.amr_mtbf:
-                a.down_until = f.now + f.p.amr_mttr
-                f.bus.emit(f.now, "AMR_DOWN", robot=a.id, line=self.k)
-                return
-        if a.run_script(dt):
+        if self._fault_step(a, dt) or a.run_script(dt):
             return
-        r = self.amr_ring
+        if a.fault is not None and a.job is None:        # 수동 운전으로 하던 일을 마쳤다 → 정비 구역으로
+            self._evacuate(a, dt)
+            return
         if a.job is None:
-            todo = [rk for rk in self.racks.values() if rk.present and rk.empty and rk.claimed is None]
-            # 트림은 채울 차량이 정해져 있어야 가지러 간다
-            todo = [rk for rk in todo if rk.kind != "trim" or len(self.trim_queue) >= 3
-                    or (self.trim_queue and self.racks["ST40", 1 - rk.slot].empty)]
-            if todo:
-                # 반대쪽 랙으로 버틸 수 있는 시간과 가는 거리를 함께 본다 (급한 것 먼저, 비슷하면 가까운 것)
-                rk = min(todo, key=lambda k: self._cover(k) * 32.0
-                         + r.ahead(a.s, r.at(self.rack_x(k), self.oy + Y_SUP)) / a.vmax)
+            rk = self._next_job(a)
+            if rk is not None:
                 rk.claimed, a.job, a.phase = a.id, rk, "TO_RACK"
-                a.stop_s = r.at(self.rack_x(rk), self.oy + Y_SUP)
+                a.stop_s = self.amr_ring.at(self.rack_x(rk), self.oy + Y_SUP)
+                if rk.kind in self.bays and rk.kind in SEQ_KINDS:
+                    self.bays[rk.kind].calls.append(self.f.now)
             else:                                        # 할 일이 없으면 뒤차가 막힐 때만 앞으로 비켜 준다
                 a.phase, a.stop_s = "IDLE", None
                 if not self._pushed(a):
                     a.v = 0.0
                     return
-        if not a.follow(dt, self._amr_room(a)):
-            return
+        if a.follow(dt, self._amr_room(a)):
+            self._arrived(a)
+
+    def _arrived(self, a) -> None:
+        """통로의 정해진 자리에 섰다: 랙을 들거나 놓는다."""
         rk, p = a.job, self.f.p
-        depth = Y_SUP - RACK_Y
+        dock, bay_in = Y_SUP - RACK_Y, BAY_Y - Y_MKT
+
+        def visit(yaw, depth, act, then):                # 통로에서 직각으로 들어가 랙을 들거나 놓고 나온다
+            a.do(("turn", yaw), ("drive", depth), ("wait", p.lift), ("call", act), ("drive", -depth),
+                 ("turn", 0.0 if yaw < 0 else math.pi), ("call", then))
         if a.phase == "TO_RACK":                         # 빈 랙 밑으로 들어가 든다
             a.phase = "PICK_RACK"
-            a.do(("turn", -math.pi / 2), ("drive", depth), ("wait", p.lift), ("call", lambda: self._lift(a)),
-                 ("drive", -depth), ("turn", 0.0), ("call", lambda: self._go_market(a)))
-        elif a.phase == "TO_MARKET":
+            visit(-math.pi / 2, dock, lambda: self._lift(a), lambda: self._go_market(a))
+        elif a.phase == "TO_BACK":                       # 반납 칸이 비어 있어야 빈 랙을 놓는다
+            if self.bays[rk.kind].back is None:
+                a.phase = "DROP_EMPTY"
+                visit(math.pi / 2, bay_in, lambda: self._drop_empty(a), lambda: self._go_out(a))
+        elif a.phase == "TO_OUT":                        # 채운 랙이 나와 있어야 든다
+            if self.bays[rk.kind].out is not None:
+                a.phase = "TAKE_FULL"
+                visit(math.pi / 2, bay_in, lambda: self._take_full(a), lambda: self._go_station(a))
+        elif a.phase == "TO_MARKET":                     # 예전 방식: 랙을 든 채 채워질 때까지 기다린다
             a.phase = "FILL"
-            a.fill_t = self.f.now
-            self._fill_rack(rk, a)
+            self._load(a.rack)
+            self._announce(a)
             late = p.load_delay(self.f.rng) if p.load_delay else 0.0
             a.do(("wait", p.market_load + late), ("call", lambda: self._go_station(a)))
         elif a.phase == "TO_STATION":
-            for u in self._jis_units(rk):
+            for u in self._jis_units(a.rack):
                 self.f.bus.emit(self.f.now, "AMR_ARRIVED", robot=a.id, task=u.vehicle, external_id=u.external_id)
             a.phase = "PLACE_RACK"
-            a.do(("turn", -math.pi / 2), ("drive", depth), ("wait", p.lift), ("call", lambda: self._lower(a)),
-                 ("drive", -depth), ("turn", 0.0), ("call", lambda: self._amr_free(a)))
+            visit(-math.pi / 2, dock, lambda: self._lower(a), lambda: self._amr_free(a))
 
     def _pushed(self, a) -> bool:
         """뒤에서 일하러 가는 차가 (사이에 낀 쉬는 차들을 포함해) 나 때문에 막혀 있는가."""
         r, front = self.amr_ring, a.s
-        for b in sorted((b for b in self.amrs if b is not a), key=lambda b: r.ahead(b.s, a.s)):
+        for b in sorted((b for b in self.amrs if b is not a and not b.off), key=lambda b: r.ahead(b.s, a.s)):
             if r.ahead(b.s, front) > self.f.p.amr_gap + 0.6:
                 return False
             if b.job is not None:
@@ -772,18 +858,34 @@ class Line:
         return (o.screws / sum(SCREWS.values()) if o.kind == "screw" else len(o.items)) if o.present else 0.0
 
     def _lift(self, a) -> None:
-        a.job.present, a.rack = False, a.job
+        """공정의 빈 랙을 든다. 공정 자리(a.job)는 새 랙이 올 때까지 비어 있다."""
+        a.job.present = False
+        a.rack = Rack(a.job.kind, a.job.st, a.job.slot)
 
     def _go_market(self, a) -> None:
-        a.phase = "TO_MARKET"
-        a.stop_s = self.amr_ring.at(MARKET_X[a.job.kind], self.oy + Y_MKT)
+        r, y, x = self.amr_ring, self.oy + Y_MKT, MARKET_X[a.job.kind]
+        a.phase = "TO_BACK" if self.bays else "TO_MARKET"
+        a.stop_s = r.at(x + BAY_DX[0] if self.bays else x, y)
+
+    def _drop_empty(self, a) -> None:
+        self.bays[a.job.kind].back, a.rack = a.rack, None
+
+    def _go_out(self, a) -> None:
+        a.phase = "TO_OUT"
+        a.stop_s = self.amr_ring.at(MARKET_X[a.job.kind] + BAY_DX[1], self.oy + Y_MKT)
+
+    def _take_full(self, a) -> None:
+        bay = self.bays[a.job.kind]
+        a.rack, bay.out = bay.out, None
+        self._announce(a)
 
     def _go_station(self, a) -> None:
         a.phase = "TO_STATION"
         a.stop_s = self.amr_ring.at(self.rack_x(a.job), self.oy + Y_SUP)
 
     def _lower(self, a) -> None:
-        rk = a.job
+        rk, new = a.job, a.rack
+        rk.items, rk.screws = new.items, new.screws
         rk.present, rk.claimed, a.rack = True, None, None
         self.f.moves += 1
         for u in self._jis_units(rk):
@@ -797,23 +899,190 @@ class Line:
     def _jis_units(rk: Rack) -> list[Unit]:
         return [it["unit"] for it in rk.items] if rk.kind == "module" else []
 
-    def _fill_rack(self, rk: Rack, a) -> None:
+    def _announce(self, a) -> None:
+        """차량 순서대로 담은 모듈 랙이 AMR에 실렸다 → 차량마다 배차를 알린다."""
+        for u in self._jis_units(a.rack):
+            self.f.bus.emit(self.f.now, "DISPATCHED", robot=a.id, task=u.vehicle, external_id=u.external_id,
+                            expected_travel_sec=round(self.f.p.market_load + 45.0, 1))
+
+    def _load(self, rk: Rack) -> None:
+        """랙에 담을 부품을 정한다. 모듈은 여기서 만들 차량과 순서가 정해진다."""
         f, n = self.f, RACK_CAP[rk.kind]
+        rk.fill_t = f.now
         if rk.kind == "screw":
             rk.screws = n * SCREWS_PER_BIN
-        elif rk.kind == "module":                        # 여기서 만들 차량과 순서가 정해진다
+        elif rk.kind == "module":
             units = [f.next_unit(self.k) for _ in range(n)]
             rk.items = [{"car": u.car_type, "unit": u} for u in units]
             self.plan.extend(units)
             self.trim_queue.extend(units)
-            for u in units:
-                f.bus.emit(f.now, "DISPATCHED", robot=a.id, task=u.vehicle, external_id=u.external_id,
-                           expected_travel_sec=round(f.p.market_load + 45.0, 1))
         elif rk.kind == "trim":
             units = [self.trim_queue.popleft() for _ in range(min(n, len(self.trim_queue)))]
             rk.items = [{"car": u.car_type, "unit": u} for u in units]
         else:
             rk.items = [{} for _ in range(n)]
+
+    # -------------------------------------------------------------------------------- 공급 AMR 고장과 관제 조치
+    def break_down(self, a, code: str) -> Fault | None:
+        """AMR a를 고장 낸다. 이미 고장이면 None."""
+        if a.fault is not None:
+            return None
+        f = self.f
+        ft = a.fault = Fault(len(f.faults) + 1, a.id, self.k, code, f.now, a.phase, a.rack is not None, since=f.now)
+        f.faults.append(ft)
+        a.v = 0.0
+        self._tell(ft, "AMR_DOWN", blocked=self.blocked_by(a), shortage=self.shortage())
+        return ft
+
+    def _tell(self, ft: Fault, event: str, **kw) -> None:
+        self.f.bus.emit(self.f.now, event, robot=ft.robot, line=self.k, fault=ft.id, code=ft.code, level=ft.level,
+                        state=ft.state, **kw)
+
+    def _set(self, ft: Fault, state: str, event: str = "AMR_FAULT_STATE", **kw) -> None:
+        ft.state, ft.since = state, self.f.now
+        self._tell(ft, event, **kw)
+
+    def act(self, a, action: str) -> str:
+        """관제 명령: retry(원격 재시도) | dispatch(배차 제외 + 현장 출동). 받아들였으면 "", 아니면 이유."""
+        ft, now = a.fault, self.f.now
+        if ft is None:
+            return "고장 난 상태가 아닙니다"
+        if ft.state != "down":
+            return "이미 조치가 진행 중입니다"
+        if action not in ("retry", "dispatch"):
+            return "모르는 명령입니다"
+        if ft.first_action is None:
+            ft.first_action = now - ft.t0
+        if action == "retry":
+            ft.tries += 1
+        self._set(ft, "retry" if action == "retry" else "called")
+        return ""
+
+    def _fault_step(self, a, dt: float) -> bool:
+        """고장 처리를 한 스텝 진행한다. AMR이 서 있어야 하면 True."""
+        ft, p, now = a.fault, self.f.p, self.f.now
+        if ft is None:
+            if p.amr_mtbf and self.f.rng.random() < dt / p.amr_mtbf:
+                self.break_down(a, "drive" if self.f.rng.random() < p.hard_ratio else "path")
+                return True
+            return False
+        a.v = 0.0 if ft.state in ("down", "retry", "called", "repair") else a.v
+        gone = now - ft.since
+        if ft.state == "down":
+            if p.react is not None and gone >= p.react:
+                self.act(a, "dispatch" if ft.tries else "retry")
+            elif now - ft.t0 >= p.amr_mttr:              # 조치가 없으면 현장에서 뒤늦게 알아채고 고친다
+                self._recovered(a, "현장에서 발견해 복구")
+            return True
+        if ft.state == "retry":
+            if gone >= p.retry_sec:
+                if ft.level == "FATAL":
+                    self._set(ft, "down", result="failed")
+                else:
+                    self._recovered(a, "원격 재시도")
+            return True
+        if ft.state == "called":
+            if gone >= p.call_sec:                       # 도착: 브레이크를 풀고 사람이 몬다
+                ft.stop_sec = now - ft.t0
+                a.vmax = p.manual_v
+                if a.phase == "TO_RACK":                 # 아직 시작하지 않은 일은 다른 AMR에 넘긴다
+                    self._hand_over(a)
+                self._set(ft, "manual")
+                return False
+            return True
+        if ft.state == "repair":
+            if gone >= p.repair_sec:
+                self._set(ft, "rejoin")
+            return True
+        if ft.state == "rejoin" and a.off:               # 통로에 틈이 나면 돌아온다
+            r, gap = self.amr_ring, p.amr_gap
+            if all(r.ahead(b.s, a.s) > gap + 1.8 and r.ahead(a.s, b.s) > gap for b in self.amrs if b is not a and not b.off):
+                a.off, a.vmax = False, p.amr_v
+                a.do(("drive", -SERVICE_IN), ("turn", self.amr_ring.yaw(a.s)), ("call", lambda: self._recovered(a, "현장 정비")))
+            return a.off
+        return False
+
+    def _hand_over(self, a) -> None:
+        """가지러 가던 랙을 놓아 준다. 순서 부품이면 불러 둔 채우기는 다음에 맡는 AMR이 쓴다."""
+        rk = a.job
+        rk.claimed = None
+        if rk.kind in self.bays and rk.kind in SEQ_KINDS and self.bays[rk.kind].calls:
+            self.bays[rk.kind].calls.pop()
+        a.job, a.phase, a.stop_s = None, "IDLE", None
+
+    def _evacuate(self, a, dt: float) -> None:
+        """통로 양 끝의 정비 구역 가운데 먼저 닿는 빈 곳으로 뺀다."""
+        r, ft = self.amr_ring, a.fault
+        if ft.state != "manual":
+            return
+        exits = {k: r.at(x, self.oy + SERVICE_Y) for k, (x, _) in SERVICE.items()}
+        if not ft.bay:
+            busy = {b.fault.bay for b in self.amrs if b is not a and b.fault is not None}
+            ft.bay = min((k for k in exits if k not in busy), key=lambda k: r.ahead(a.s, exits[k]), default="")
+            if not ft.bay:
+                return
+        a.phase, a.stop_s = "EVAC", exits[ft.bay]
+        if a.follow(dt, self._amr_room(a)):
+            a.phase = "SERVICE"
+
+            def parked():
+                a.off = True
+                self._set(ft, "repair")
+            a.do(("turn", SERVICE[ft.bay][1]), ("drive", SERVICE_IN), ("call", parked))
+
+    def _recovered(self, a, how: str) -> None:
+        ft, now = a.fault, self.f.now
+        ft.resolution = how
+        if ft.stop_sec is None:
+            ft.stop_sec = now - ft.t0
+        a.fault, a.vmax = None, self.f.p.amr_v
+        if a.phase == "SERVICE":
+            self._amr_free(a)
+        self._set(ft, "done", "AMR_RECOVERED", how=how, stop_sec=round(ft.stop_sec, 1), total_sec=round(now - ft.t0, 1),
+                  first_action=ft.first_action)
+
+    def blocked_by(self, a) -> int:
+        """a 때문에 뒤에서 막혀 있는 AMR 수."""
+        r, front, n = self.amr_ring, a.s, 0
+        if a.off:
+            return 0
+        for b in sorted((b for b in self.amrs if b is not a and not b.off), key=lambda b: r.ahead(b.s, a.s)):
+            if r.ahead(b.s, front) > self.f.p.amr_gap + 0.6:
+                break
+            n, front = n + 1, b.s
+        return n
+
+    def shortage(self) -> dict:
+        """지금 공정에 놓인 부품으로 가장 먼저 바닥나는 공정과 남은 시간(초). 가장 느린 공정(ST10)의 박자로 센다."""
+        p = self.f.p
+        beat = p.pick_place + SCREWS["ST10"] * p.screw + 4.7            # 4.7초: AGV가 다음 공정으로 넘어가는 시간
+        left = {}
+        for (s, _), rk in self.racks.items():
+            n = 0 if not rk.present else rk.screws // sum(SCREWS.values()) if rk.kind == "screw" else len(rk.items)
+            left[s, rk.kind] = left.get((s, rk.kind), 0) + n
+        (st, kind), n = min(left.items(), key=lambda kv: kv[1])
+        return {"st": st, "kind": kind, "units": n, "sec": round(n * beat)}
+
+    # -------------------------------------------------------------------------------- 슈퍼마켓의 교환 칸
+    def _bay(self, b: Bay) -> None:
+        """반납 칸의 빈 랙을 채우고, 다 차면 출고 칸으로 밀어 놓는다."""
+        now, p, rk = self.f.now, self.f.p, b.back
+        if rk is None:
+            return
+        if rk.fill_t is None:
+            if b.kind in SEQ_KINDS:
+                if not b.calls or now < b.calls[0]:
+                    return
+                if b.kind == "trim" and len(self.trim_queue) < RACK_CAP["trim"] and (now - b.calls[0] < 20.0 or not self.trim_queue):
+                    return                               # 덜 찬 랙을 보내지 않게 순서가 더 정해지길 잠깐 기다린다
+                b.calls.pop(0)
+            self._load(rk)
+            rk.fill_end = now + p.market_load + (p.load_delay(self.f.rng) if p.load_delay else 0.0)
+        elif b.shift_t is not None:
+            if now >= b.shift_t + BAY_SHIFT:
+                b.out, b.back, b.shift_t = rk, None, None
+        elif now >= rk.fill_end and b.out is None:
+            b.shift_t = now
 
     # -------------------------------------------------------------------------------- 지게차
     def _goto(self, x: float, y: float, reverse: bool = False) -> list:
@@ -888,6 +1157,7 @@ class Factory:
         self.mix = random.Random(11 + seed)
         self.rng = random.Random(1000 + seed)  # 작업 시간 변동·지연·고장
         self.own = 0
+        self.faults: list[Fault] = []         # 공급 AMR 고장 이력
         self.fault: dict[str, str] = {}       # 자체 차량에 넣은 불량 데이터 {차량: 사유}
         self.unit_source = None               # 라인 → Unit | None (웹 주문)
         self.web_part_check = None            # Unit → None(기다림) | "ok" | "hold"
@@ -928,6 +1198,20 @@ class Factory:
         self.now += dt
         for ln in self.lines:
             ln.tick(dt)
+
+    def amr(self, robot: str):
+        """이름으로 공급 AMR 찾기 → (라인, 차량)."""
+        return next(((ln, a) for ln in self.lines for a in ln.amrs if a.id == robot), (None, None))
+
+    def fault_now(self, line: int, code: str) -> Fault | None:
+        """시연용: 라인에서 통로를 달리고 있는 AMR 하나를 고장 낸다 (뒤차가 있는 앞쪽 차부터)."""
+        ln = self.lines[line - 1]
+        ok = [a for a in ln.amrs if a.fault is None]
+        moving = [a for a in ok if not a.script and a.phase != "IDLE"] or ok
+        if not moving:
+            return None
+        a = min(moving, key=lambda a: min((ln.amr_ring.ahead(b.s, a.s) for b in ok if b is not a), default=0.0))
+        return ln.break_down(a, code)
 
     def web_line(self, default: int) -> int:
         """웹 주문을 가장 많이 다루고 있는 라인 (조립 중·대기 중·불량 적치대). 없으면 default."""

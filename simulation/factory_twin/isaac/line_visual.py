@@ -11,7 +11,7 @@ from itertools import count
 
 import numpy as np
 
-from ..line3 import EMPTY_SLOT, FG_SLOTS, FORK_R, NG_CAP, NG_POCKET, PALLET_CAP, PITCH, RACK_CAP, ST_X
+from ..line3 import BAY_DX, BAY_SHIFT, BAY_Y, EMPTY_SLOT, FG_SLOTS, FORK_R, MARKET_X, NG_CAP, NG_POCKET, PALLET_CAP, PITCH, RACK_CAP, ST_X
 from .flow_visual import mat2q, smooth
 from .line_arms import (ARMS, DOOR_ON_AGV, NG_ITEM, NG_RACK, PALLET_ITEM, Arm, held, pallet_pose, part_on_door, plan, pose,
                         rack_item_local, rack_pose)
@@ -38,9 +38,9 @@ class LineVisual:
         self.t = fac.now
         n = len(fac.lines)
         # 미리 만들어 두는 수 (모자라면 그때 만든다)
-        for kind, k in {"agv_jig": 8, "rack_low": 4, "rack_high": 6, "door_panel": 30, "module_a": 13, "module_b": 13,
-                        "speaker": 30, "trim_a": 9, "trim_b": 9, "door_done_a": 26, "door_done_b": 26, "pallet_rack": 9,
-                        "screw_bin": 8, "result_ok": 1, "result_ng": 1, "amr": 2, "fork": 1, "scan": 1, "lamp_g": 1,
+        for kind, k in {"agv_jig": 8, "rack_low": 6, "rack_high": 9, "door_panel": 38, "module_a": 17, "module_b": 17,
+                        "speaker": 42, "trim_a": 12, "trim_b": 12, "door_done_a": 26, "door_done_b": 26, "pallet_rack": 9,
+                        "screw_bin": 12, "result_ok": 1, "result_ng": 1, "amr": fac.p.n_amr, "fork": 1, "scan": 1, "lamp_g": 1,
                         "lamp_r": 1}.items():
             self.free[kind] = [self._new(kind) for _ in range(k * n)]
         self.arms = {}
@@ -136,55 +136,64 @@ class LineVisual:
                                                (self._parts(a.parts, a.unit) if a.parts else ())]
         self._group((ln.k, a.id), (a.x, a.y, a.yaw, tuple(sorted(a.parts)), a.unit.vehicle if a.unit else ""), build)
 
-    # ---- 부품 랙
+    # ---- 부품 랙: 공정 옆, AMR 위, 슈퍼마켓 교환 칸
     def _racks(self, ln, W, dt):
-        carrier = {id(a.rack): a for a in ln.amrs if a.rack is not None}
         for (st, slot), rk in ln.racks.items():
-            a = carrier.get(id(rk))
-            if a is None:
-                M, psig = W @ rack_pose(st, slot), "station"
-            else:
-                M, psig = pose(a.x, a.y, 0.045, a.yaw - math.pi / 2), (a.x, a.y, a.yaw)
-            filling = a is not None and a.phase == "FILL"
-            key = (ln.k, st, slot)
-            cap = RACK_CAP[rk.kind]
-            local, moving = [], filling
-            if rk.kind == "screw":
-                n = rk.level
-                for i in range(n):
-                    local.append((f"b{i}", "screw_bin", ((-0.44 + 0.293 * i), 0.22, 0.745), i))
-            else:
-                taken = cap - len(rk.items)
-                for i, it in enumerate(rk.items):
-                    x, y, z = rack_item_local(rk.kind, taken + i, taken)
-                    sid = it.setdefault("_id", next(self.serial))
-                    if filling:
-                        self.push[key, sid] = y
-                    yy = self._slide((key, sid), y, dt)
-                    moving |= abs(yy - y) > 1e-4
-                    kind = {"panel": "door_panel", "speaker": "speaker"}.get(rk.kind) or f"{rk.kind}_{it['car'].lower()}"
-                    local.append((sid, kind, (x, yy, z), i))
-            sig = (psig, len(local), self.f.now if moving else 0, local[0][0] if local else None)
-
-            def build(M=M, local=local, filling=filling, a=a, rk=rk):
-                out = [("frame", RACK_USD[rk.kind], M)]
-                for name, kind, (x, y, z), i in local:
-                    P = M @ pose(x, y, z)
-                    if filling:                          # 슈퍼마켓 선반(북쪽)에서 랙으로 하나씩 옮겨 온다
-                        dur = self.f.p.market_load
-                        e = smooth((self.f.now - a.fill_t - 0.6 * dur * i / max(1, cap - 1)) / (0.35 * dur))
-                        if e <= 0:
-                            continue
-                        P = P.copy()
-                        P[1, 3] += 1.7 * (1 - e)
-                        P[2, 3] += 0.35 * math.sin(math.pi * e)
-                    out.append((name, kind, P))
-                return out
-            self._group(("rack",) + key, sig, build)
+            self._rack(ln, ("st", st, slot), rk if rk.present else None, W @ rack_pose(st, slot), "station", dt)
+        for a in ln.amrs:
+            self._rack(ln, ("amr", a.id), a.rack, pose(a.x, a.y, 0.045, a.yaw - math.pi / 2), (a.x, a.y, a.yaw), dt)
+        for kind, bay in ln.bays.items():
+            x, moved = MARKET_X[kind], 0.0
+            if bay.shift_t is not None:
+                moved = smooth((self.f.now - bay.shift_t) / BAY_SHIFT)
+            for i, rk in enumerate((bay.back, bay.out)):
+                bx = x + BAY_DX[i] + (moved * (BAY_DX[1] - BAY_DX[0]) if i == 0 else 0.0)
+                self._rack(ln, ("bay", kind, i), rk, W @ pose(bx, BAY_Y, 0.0, math.pi), round(bx, 4), dt)
         if len(self.push) > 1500:                        # 이미 쓴 부품의 기록 정리
-            live = {k for k in self.push if k[0][0] != ln.k or any(it.get("_id") == k[1] for rk in ln.racks.values() for it in rk.items)
-                    or isinstance(k[1], str)}
-            self.push = {k: v for k, v in self.push.items() if k in live}
+            racks = [*ln.racks.values(), *(a.rack for a in ln.amrs), *(r for b in ln.bays.values() for r in (b.back, b.out))]
+            live = {it.get("_id") for rk in racks if rk is not None for it in rk.items}
+            self.push = {k: v for k, v in self.push.items() if k[0][0] != ln.k or k[1] in live or isinstance(k[1], str)}
+
+    def _rack(self, ln, where, rk, M, psig, dt):
+        """랙 하나와 그 위의 부품. rk가 None이면 그 자리는 비어 있다."""
+        name = ("rack", ln.k) + where
+        if rk is None:
+            self._group(name, None, list)
+            return
+        key, cap, now = (ln.k,) + where, RACK_CAP[rk.kind], self.f.now
+        dur = self.f.p.market_load if where[0] == "amr" else rk.fill_end - (rk.fill_t or 0.0)
+        filling = where[0] != "st" and rk.fill_t is not None and now < rk.fill_t + dur
+        local, moving = [], filling
+        if rk.kind == "screw":
+            for i in range(rk.level):
+                local.append((f"b{i}", "screw_bin", ((-0.44 + 0.293 * i), 0.22, 0.745), i))
+        else:
+            taken = cap - len(rk.items) if where[0] == "st" else 0
+            for i, it in enumerate(rk.items):
+                x, y, z = rack_item_local(rk.kind, taken + i, taken)
+                sid = it.setdefault("_id", next(self.serial))
+                if where[0] != "st":
+                    self.push[key, sid] = y
+                yy = self._slide((key, sid), y, dt)
+                moving |= abs(yy - y) > 1e-4
+                kind = {"panel": "door_panel", "speaker": "speaker"}.get(rk.kind) or f"{rk.kind}_{it['car'].lower()}"
+                local.append((sid, kind, (x, yy, z), i))
+        sig = (psig, len(local), now if moving else 0, local[0][0] if local else None, rk.kind)
+
+        def build():
+            out = [("frame", RACK_USD[rk.kind], M)]
+            for nm, kind, (x, y, z), i in local:
+                P = M @ pose(x, y, z)
+                if filling:                              # 뒤 선반(북쪽)에서 랙으로 하나씩 옮겨 온다
+                    e = smooth((now - rk.fill_t - 0.6 * dur * i / max(1, cap - 1)) / (0.35 * dur))
+                    if e <= 0:
+                        continue
+                    P = P.copy()
+                    P[1, 3] += 1.1 * (1 - e)
+                    P[2, 3] += 0.35 * math.sin(math.pi * e)
+                out.append((nm, kind, P))
+            return out
+        self._group(name, sig, build)
 
     # ---- 완성품 랙·지게차
     def _doors(self, key, M, units, dt):
