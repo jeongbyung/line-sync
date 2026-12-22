@@ -50,7 +50,7 @@ const pct = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`)
       <p class="sub mb-0">기존 기준 곡선은 분할 전에 만들어진 운영 기준입니다. 동일 테스트에서 비교했으며 별도 학습 데이터만 사용한 기준선도 저장했습니다. 실험실 데이터 성능으로 실제 양산 성능을 보장하지 않습니다.</p>
     </section>
     <p v-if="classes && !classes.model_available" class="notice">ML 모델 미설치: 재검토 목록은 기존 기준으로 대체됩니다.</p>
-    <div class="grid grid-2">
+    <div class="grid screw-grid">
       <section class="panel" v-if="classes">
         <h2>불량 유형별 검출 비교 <span class="sub">독립 테스트의 불량 건 기준</span></h2>
         <table class="table table-hover align-middle mb-0">

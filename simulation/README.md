@@ -202,6 +202,10 @@ python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AM
 ~/env_isaacsim/bin/python isaac_factory.py --web     # Isaac
 ```
 
+### 화면 송출 (cast.py)
+
+`python3 cast.py`를 실행하고 브라우저에서 Isaac Sim 창을 고르면 웹 '공장 지도'에 실시간 영상으로 나옵니다. Isaac Sim은 `--headless` 없이 켭니다. 같은 `simulation/.env`를 쓰고 추가 설치는 없습니다. 자세한 순서는 [../docs/시뮬레이션_연동.md](../docs/시뮬레이션_연동.md).
+
 ## KPI 실험
 
 **3차 (지금 공장)** [docs/KPI_3차실험.md](docs/KPI_3차실험.md): 3라인 공장에서 라인당 공급 AMR·지그 AGV 대수, 랙 용량, 고장, 불량 비율을 1시간 × 시드 20개로 비교.

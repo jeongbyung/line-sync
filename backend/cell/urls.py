@@ -1,12 +1,16 @@
 from django.urls import path
 
-from . import sim_map, views
+from . import sim_map, sim_stream, views
 
 urlpatterns = [
     path("dashboard/", views.dashboard),
     # 시뮬레이션 2D 지도 (관제 브리지 → 웹)
     path("sim/layout/", sim_map.sim_layout),
     path("sim/state/", sim_map.sim_state),
+    # Isaac Sim 화면 스트리밍 연결 (영상은 송출 PC → 브라우저로 직접)
+    path("sim/stream/", sim_stream.sim_stream),
+    path("sim/stream/offers/", sim_stream.sim_stream_offers),
+    path("sim/stream/offers/<str:offer_id>/", sim_stream.sim_stream_offer),
     # 공급 작업 · 배차
     path("supply-tasks/", views.supply_tasks),
     path("supply-tasks/<int:pk>/", views.supply_task_detail),

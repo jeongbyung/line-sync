@@ -57,6 +57,11 @@
 | POST | `/sim/layout/` | 레이아웃 등록. `sim-bridge` 계정만 (그 외 403) |
 | GET | `/sim/state/` | AMR 위치·자세·단계·작업·차량, 셀 상태(만드는 차량, 조립·보류 대수, 나사 잔량 `screws`), `online`(3초 안에 받았는지), `age_sec` |
 | POST | `/sim/state/` | 실시간 상태 (0.5초마다). `sim-bridge` 계정만, 204 |
+| GET | `/sim/stream/` | Isaac Sim 화면을 송출 중인지 (`live`, `session`) |
+| POST | `/sim/stream/` | 송출 중 보고(1초마다)와 시청 요청 받아 가기. `sim-bridge` 계정만 |
+| POST | `/sim/stream/offers/` | 시청 요청(WebRTC offer) 등록. 송출 중이 아니면 409 |
+| GET | `/sim/stream/offers/<id>/` | 송출 PC의 답(answer). 요청한 본인만, 만료되면 404 |
+| POST | `/sim/stream/offers/<id>/` | 답(answer) 등록. `sim-bridge` 계정만, 204 |
 
 ## 작업지시 · 추적
 

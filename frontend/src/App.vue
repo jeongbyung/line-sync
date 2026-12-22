@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { BRAND_LOGO, NAV_ICON } from './assets'
+import { BRAND_MARK, NAV_ICON } from './assets'
 import UserAvatar from './components/UserAvatar.vue'
 import { useAuthStore } from './stores/auth'
 
@@ -41,7 +41,7 @@ async function logout() {
 <template>
   <div v-if="auth.isLoggedIn" class="shell">
     <aside class="sidebar">
-      <RouterLink to="/" class="side-logo"><img :src="BRAND_LOGO" alt="CellSync" /></RouterLink>
+      <RouterLink to="/" class="side-logo"><img :src="BRAND_MARK" alt="" />CellSync</RouterLink>
       <div v-for="g in NAV" :key="g.group">
         <div class="side-label">{{ g.group }}</div>
         <nav class="side-nav">
@@ -61,6 +61,7 @@ async function logout() {
     <div class="workspace">
       <header class="topbar">
         <div class="crumb">CellSync <span>/</span> <b>{{ crumb }}</b></div>
+        <RouterLink class="quick-trace" to="/trace">차량 · 로트 검색 ↗</RouterLink>
         <nav class="mobile-nav">
           <RouterLink v-for="it in NAV.flatMap((g) => g.items)" :key="it.to" :to="it.to" :class="{ active: isActive(it) }">{{ it.label }}</RouterLink>
         </nav>
