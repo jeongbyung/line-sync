@@ -17,6 +17,8 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from accounts.roles import Role, deny_unless, require_role, role_of
+
 from . import ai, recommend, screw, videos
 from .adapters import EVENT_TRANSITIONS, WORK_ORDER_EVENTS, MockRmfAdapter, apply_event, get_adapter
 from .models import (ActionNote, FasteningResult, Follow, Handover, HandoverComment, Interest, KitSupplyJob, Lot,
@@ -81,6 +83,7 @@ def dashboard(request):
 
 # =============================================================== 공급 작업
 @api_view(["GET", "POST"])
+@require_role(Role.PRODUCTION, ["POST"])
 def supply_tasks(request):
     """GET: 목록(?status=open|PENDING…&risk=danger&sort=slack) / POST: 부품표·재고 기준 공급 요청 자동 생성."""
     if request.method == "POST":
@@ -102,6 +105,7 @@ def supply_tasks(request):
 
 
 @api_view(["GET", "PATCH"])
+@require_role(Role.PRODUCTION, ["PATCH"])
 def supply_task_detail(request, pk):
     """GET: 상세+타임라인 / PATCH {priority_boost, reason}: 우선순위 조치 (배차 대기 건만)."""
     task = get_object_or_404(SupplyTask.objects.select_related("work_order", "part", "lot"), pk=pk)
@@ -142,6 +146,7 @@ def supply_task_events(request, pk):
 
 
 @api_view(["POST"])
+@require_role(Role.PRODUCTION, ["POST"])
 def dispatches(request):
     """배차 실행: 비어 있는 AMR마다 1순위 요청 1건을 RMF(또는 mock)에 보낸다."""
     if not free_amrs():
@@ -158,6 +163,7 @@ def dispatches(request):
 
 # =============================================================== 작업지시
 @api_view(["GET", "POST"])
+@require_role(Role.PRODUCTION, ["POST"])
 def work_orders(request):
     """GET: 작업지시 목록(투입 순서) / POST {vehicle_no, car_type, planned_at, sequence?}: 차량 투입 계획 등록 (F02)."""
     if request.method == "POST":
@@ -191,6 +197,10 @@ def work_order_notes(request, code):
         return Response(ActionNoteSerializer(wo.notes.all(), many=True).data)
     ser = ActionNoteSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
+    if ser.validated_data.get("category", "memo") != "memo":      # 메모는 누구나, 재검토 사유·조치는 품질 담당자
+        denied = deny_unless(request.user, Role.QUALITY)
+        if denied:
+            return denied
     ser.save(work_order=wo, author=request.user)
     return Response(ser.data, status=status.HTTP_201_CREATED)
 
@@ -445,6 +455,7 @@ def _profile(request, user):
     return {
         "username": user.username,
         "display_name": user.first_name or user.username,
+        "role_label": Role(role_of(user)).label if role_of(user) else "",
         "followers": user.follower_set.count(),
         "following": user.following_set.count(),
         "is_following": Follow.objects.filter(follower=request.user, following=user).exists(),

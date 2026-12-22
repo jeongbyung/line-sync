@@ -4,7 +4,9 @@ import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import RiskBadge from '../components/RiskBadge.vue'
 import { EVENT_LABEL, SOURCE_LABEL, hm, hms, min } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
+const auth = useAuthStore()
 const route = useRoute()
 const t = ref(null)
 const error = ref('')
@@ -60,8 +62,8 @@ onMounted(load)
 
         <div v-if="t.status === 'PENDING'" style="margin-top:16px">
           <h3>조치: 우선순위 올리기</h3>
-          <p class="sub">다음 배차 때 납기 여유와 관계없이 먼저 보냅니다.</p>
-          <div class="btn-row"><input class="form-control" v-model="reason" placeholder="사유 (예: 라인 정지 임박)" style="flex:1" /><button class="btn btn-primary" @click="boost">우선순위 올리기</button></div>
+          <p class="sub">다음 배차 때 납기 여유와 관계없이 먼저 보냅니다.<template v-if="!auth.can('production')"> 생산 관리자만 할 수 있습니다.</template></p>
+          <div class="btn-row"><input class="form-control" v-model="reason" placeholder="사유 (예: 라인 정지 임박)" style="flex:1" /><button class="btn btn-primary" :disabled="!auth.can('production')" @click="boost">우선순위 올리기</button></div>
         </div>
         <div v-if="['DISPATCHED', 'ARRIVED'].includes(t.status)" style="margin-top:16px">
           <button class="btn btn-outline-secondary" @click="advance">MOCK: 다음 단계로 진행</button>

@@ -9,12 +9,22 @@
 
 | 메서드 | 주소 | 설명 | 응답 |
 | --- | --- | --- | --- |
-| POST | `/accounts/signup/` | 회원가입 `{username, password, first_name}` | 201 `{token, user}` |
+| POST | `/accounts/signup/` | 회원가입 `{username, password, display_name, role: "production" \| "quality"}` | 201 `{token, user}` |
 | POST | `/accounts/login/` | 로그인 | 200 `{token, user}` |
 | POST | `/accounts/logout/` | 토큰 삭제 | 204 |
-| GET | `/accounts/me/` | 내 정보 | 200 |
+| GET | `/accounts/me/` | 내 정보 (`role`, `role_label`, `can`: 할 수 있는 역할 목록) | 200 |
+| PATCH | `/accounts/me/` | 역할이 없는 예전 계정이 `{role}`을 한 번 선택 | 200, 이미 있으면 409 |
 | GET | `/users/<username>/` | 프로필: 작성 글, 팔로워·팔로잉 수, 관심 항목 | 200 |
 | POST / DELETE | `/users/<username>/followers/` | 팔로우 / 취소 | 201 / 204, 자기 자신은 400 |
+
+### 역할별 권한 (F01)
+
+| 역할 | 할 수 있는 일 | API |
+| --- | --- | --- |
+| 생산 관리자 `production` | 투입 계획 등록, 공급 요청 생성, 우선순위 조정, 배차 | `POST /work-orders/`, `POST /supply-tasks/`, `PATCH /supply-tasks/<id>/`, `POST /dispatches/` |
+| 품질 담당자 `quality` | 재검토 사유·조치 기록 | `POST /work-orders/<code>/notes/` (`category`가 `review`·`action`) |
+
+역할이 맞지 않으면 403입니다. 조회, 메모, 교대 인계는 로그인한 사용자 누구나, 관리자(`is_staff`)는 모두 할 수 있습니다. 설비 이벤트 API는 시뮬레이션 브리지가 쓰므로 역할을 확인하지 않습니다.
 
 ## 교대 현황 · 추천
 

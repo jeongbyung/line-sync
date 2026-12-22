@@ -3,8 +3,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import { dt } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
 // 차량 투입 계획 (F02): 작업지시 목록과 등록. 등록하면 '공급 요청 자동 생성'의 대상이 된다.
+const auth = useAuthStore()
 const router = useRouter()
 const rows = ref([])
 const error = ref('')
@@ -71,7 +73,7 @@ onUnmounted(() => clearInterval(timer))
         <div class="sub">작업지시는 투입 순서대로 셀에 들어갑니다 · 진행 중 {{ rows.filter((r) => r.status !== 'FASTENED').length }}대 · 완료 {{ rows.filter((r) => r.status === 'FASTENED').length }}대 · 시연용 가상 데이터</div>
       </div>
       <div class="btn-row">
-        <button class="btn btn-outline-secondary" @click="generate">공급 요청 생성</button>
+        <button class="btn btn-outline-secondary" :disabled="!auth.can('production')" @click="generate">공급 요청 생성</button>
         <RouterLink class="btn btn-outline-secondary" to="/supply">AMR 공급 보기</RouterLink>
       </div>
     </div>
@@ -81,6 +83,7 @@ onUnmounted(() => clearInterval(timer))
     <div class="grid plan-grid">
       <form class="panel" @submit.prevent="submit">
         <h2>투입 계획 등록</h2>
+        <p v-if="!auth.can('production')" class="sub">등록은 생산 관리자만 할 수 있습니다.</p>
         <label for="vn">차량 번호</label>
         <input id="vn" class="form-control" v-model="form.vehicle_no" placeholder="예: V043" maxlength="10" required />
         <p v-if="fe('vehicle_no')" class="error">{{ fe('vehicle_no') }}</p>
@@ -96,7 +99,7 @@ onUnmounted(() => clearInterval(timer))
         <label for="sq">투입 순서 <span class="sub">(비우면 {{ nextSeq }}번)</span></label>
         <input id="sq" class="form-control" type="number" min="1" v-model="form.sequence" :placeholder="String(nextSeq)" />
         <p v-if="fe('sequence')" class="error">{{ fe('sequence') }}</p>
-        <button class="btn btn-primary w-100 mt-3" :disabled="saving">{{ saving ? '등록 중…' : '등록' }}</button>
+        <button class="btn btn-primary w-100 mt-3" :disabled="saving || !auth.can('production')">{{ saving ? '등록 중…' : '등록' }}</button>
         <p class="sub" style="margin-top:10px">작업지시 번호는 자동으로 붙습니다. 등록 후 '공급 요청 생성'을 누르면 차종 부품표와 공정 앞 재고를 비교해 부족한 부품의 공급 요청이 만들어집니다.</p>
       </form>
 
