@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CellSync 화면 송출</title>
+<style>
+body{font-family:"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;background:#0c1d30;color:#e8f0f8;margin:0}
+main{max-width:860px;margin:0 auto;padding:32px 20px}
+h1{font-size:24px;margin:0 0 6px}p{color:#a9bdd1;margin:0 0 18px;line-height:1.6}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:11px 20px;background:#2f7be8;color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button.stop{background:#33485f}
+video{width:100%;aspect-ratio:16/9;background:#050d17;border-radius:12px;margin:18px 0 12px;object-fit:contain}
+#error{color:#ffb4a8;min-height:1.6em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Isaac Sim 화면 송출</h1>
+  <p>'송출 시작'을 누르고 Isaac Sim 창을 고르세요. 송출하는 동안 이 탭은 열어 두고, Isaac Sim 창은 최소화하지 마세요.</p>
+  <button id="start">송출 시작</button>
+  <button id="stop" class="stop" disabled>송출 중지</button>
+  <video id="preview" muted autoplay playsinline></video>
+  <div id="status">송출 전</div>
+  <div id="error" role="alert"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id)
+const MAX_BITRATE = 8_000_000
+const peers = new Set()
+let stream = null, session = null
+
+async function call(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || '요청 실패')
+  return data
+}
+
+function show() {
+  const watching = [...peers].filter((p) => p.connectionState === 'connected').length
+  $('status').textContent = session ? `송출 중 · 시청 ${watching}명` : '송출 전'
+  $('start').disabled = !!session
+  $('stop').disabled = !session
+}
+
+function gathered(pc) {
+  return new Promise((done) => {
+    if (pc.iceGatheringState === 'complete') return done()
+    pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done())
+    setTimeout(done, 3000)
+  })
+}
+
+function drop(pc) { pc.close(); peers.delete(pc); show() }
+
+async function answer(offer) {
+  const pc = new RTCPeerConnection()
+  peers.add(pc)
+  pc.onconnectionstatechange = () => (pc.connectionState === 'failed' ? drop(pc) : show())
+  // 끝내 연결되지 않은 시청 요청은 정리한다
+  setTimeout(() => { if (['new', 'connecting'].includes(pc.connectionState)) drop(pc) }, 30000)
+  try {
+    await pc.setRemoteDescription({ type: 'offer', sdp: offer.sdp })
+    const sender = pc.addTrack(stream.getVideoTracks()[0], stream)
+    await pc.setLocalDescription(await pc.createAnswer())
+    const params = sender.getParameters()
+    if (params.encodings?.length) {
+      params.encodings[0].maxBitrate = MAX_BITRATE
+      await sender.setParameters(params).catch(() => {})
+    }
+    await gathered(pc)
+    await call('/answer', { id: offer.id, sdp: pc.localDescription.sdp })
+  } catch (e) { drop(pc); throw e }
+}
+
+async function loop(mine) {
+  let wait = false
+  while (session === mine) {
+    try {
+      const { offers } = await call('/poll', { session: mine, live: true, wait })
+      if (session !== mine) break
+      $('error').textContent = ''
+      for (const o of offers) answer(o).catch((e) => { $('error').textContent = e.message })
+    } catch (e) { $('error').textContent = e.message }
+    wait = true
+  }
+  // 중지 직전에 나간 보고가 '송출 중'으로 되살리지 않게, 루프가 끝난 뒤 알린다
+  if (!session) call('/poll', { live: false }).catch(() => {})
+}
+
+function stop() {
+  stream?.getTracks().forEach((t) => t.stop())
+  peers.forEach((p) => p.close())
+  peers.clear()
+  stream = session = null
+  $('preview').srcObject = null
+  show()
+}
+
+$('start').onclick = async () => {
+  $('error').textContent = ''
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 30, max: 30 }, width: { max: 1920 }, height: { max: 1080 } }, audio: false })
+  } catch (e) {
+    $('error').textContent = e.name === 'NotAllowedError' ? '화면 선택이 취소되었거나 화면 공유 권한이 없습니다.' : e.message
+    return
+  }
+  const track = stream.getVideoTracks()[0]
+  track.contentHint = 'motion'
+  track.onended = stop
+  $('preview').srcObject = stream
+  session = Math.random().toString(36).slice(2) + Date.now().toString(36)
+  show()
+  loop(session)
+}
+$('stop').onclick = stop
+addEventListener('pagehide', () => {
+  if (session) navigator.sendBeacon('/poll', JSON.stringify({ live: false }))
+})
+</script>
+</body>
+</html>

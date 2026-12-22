@@ -1,4 +1,10 @@
 <script setup>
+import FactoryTour from '../components/FactoryTour.vue'
+function pan(e) {
+  if (e.pointerType !== 'mouse') return
+  const box = e.currentTarget.getBoundingClientRect()
+  e.currentTarget.style.setProperty('--pan', ((e.clientX-box.left)/box.width-.5)*-3+'%')
+}
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
@@ -38,39 +44,46 @@ onUnmounted(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="page">
-    <div class="page-head">
-      <div>
-        <h1>교대 현황 <DataBadge kind="demo" /></h1>
-        <div class="sub" v-if="d">CELL-01 · AMR {{ d.amrs.length }}대 · {{ hms(d.now) }} 기준, 5초마다 갱신
-          <span class="badge" :class="d.rmf_mode === 'mock' ? 'warn' : 'ok'" style="margin-left:6px">
-            {{ d.rmf_mode === 'mock' ? 'MOCK 모드' : '시뮬레이션 연동' }}
-          </span>
-        </div>
+  <div class="page cockpit">
+    <header class="factory-hero" @pointermove="pan" @pointerleave="$event.currentTarget.style.removeProperty('--pan')"><div class="hero-photo"></div>
+      <div class="cell-name">CELL-01　/　도어 모듈 조립</div>
+      <h1>교대 현황</h1>
+      <div v-if="d" class="hero-meta">{{ hms(d.now) }} 기준 · 5초마다 갱신</div>
+      <div class="hero-actions"><FactoryTour/><RouterLink class="btn btn-light" to="/map">공장 지도 ↗</RouterLink>
       </div>
-      <RouterLink class="btn btn-primary" to="/handovers/new">교대 인계서 쓰기</RouterLink>
-    </div>
+      <div class="mode" v-if="d">{{ d.rmf_mode === 'mock' ? 'MOCK · 시연용 가상 데이터' : 'RMF 모드 · 시연용 가상 데이터' }}</div>
+    </header>
     <p v-if="error" class="error">{{ error }}</p>
 
     <template v-if="d">
       <div class="grid grid-4">
-        <div class="panel kpi"><span class="ico">↗</span><span class="label">진행 중 작업지시</span><span class="value">{{ d.work_orders_in_progress }}</span><span class="sub">공급부터 체결까지 진행 중</span></div>
+        <div class="panel kpi"><span class="ico">↗</span><span class="label">진행 중 작업지시</span><span class="value">{{ d.work_orders_in_progress }}</span><span class="sub">공급부터 체결까지</span></div>
         <div class="panel kpi danger"><span class="ico">!</span><span class="label">공급 지연 위험</span><span class="value">{{ d.supply_danger }}</span><span class="sub">주의 {{ d.supply_warn }}건 · 진행 {{ d.supply_open }}건</span></div>
-        <div class="panel kpi warn"><span class="ico">✓</span><span class="label">체결 재검토 대기</span><span class="value">{{ d.review_pending }}</span><span class="sub">학습 모델이 다시 볼 차량으로 분류</span></div>
-        <div class="panel kpi danger"><span class="ico">!</span><span class="label">품번 불일치 대기</span><span class="value">{{ d.holds }}</span><span class="sub">체결 전에 멈춘 차량</span></div>
+        <div class="panel kpi warn"><span class="ico">?</span><span class="label">체결 재검토 대기</span><span class="value">{{ d.review_pending }}</span><span class="sub">AI가 검토를 추천한 차량</span></div>
+        <div class="panel kpi danger"><span class="ico">!</span><span class="label">품번 불일치 대기</span><span class="value">{{ d.holds }}</span><span class="sub">체결 전 보류</span></div>
       </div>
 
-      <div class="dash-main">
-        <section class="panel map-card">
-          <div class="card-head">
-            <div><h2>셀 배치와 이벤트 흐름</h2><p class="sub">창고 → 공용 통로 → 단일 차선 → 컨베이어 → 체결. 시뮬레이션과 같은 이벤트 이름을 씁니다.</p></div>
-          </div>
-          <div class="map-wrap"><img :src="CELL_DIAGRAM" alt="단일 셀 배치도. 창고 A(DM-A01)와 창고 B(DM-B01)에서 AMR-01, AMR-02가 공용 통로와 단일 차선을 지나 CELL-01 컨베이어로 인계한다. 이벤트는 DISPATCHED, AMR_ARRIVED, HANDOVER_DONE, AT_STATION, FASTENED 순서." /></div>
-          <div class="map-foot"><span><i class="dot" style="background:var(--part-a)"></i>A차종 공급 (DM-A01)</span><span><i class="dot" style="background:var(--part-b)"></i>B차종 공급 (DM-B01)</span></div>
-        </section>
-
-        <section class="panel">
-          <div class="card-head"><div><h2>AMR 상태</h2><p class="sub">{{ d.rmf_mode === 'rmf' ? '시뮬레이션 관제가 배차 대기 1순위부터 가져갑니다. 지금 운반 중인 AMR만 표시합니다.' : 'AMR이 비면 납기 여유가 가장 작은 요청 1건만 시뮬레이션 관제로 보냅니다.' }}</p></div></div>
+      <div class="dash-main"><section class="panel">
+        <div class="card-head">
+          <div><h2>우선 확인 작업</h2><p class="sub">추천 점수 순 · <RouterLink :to="`/users/${auth.user?.username}`">내 관심 항목</RouterLink> 반영</p></div>
+          <RouterLink class="btn btn-outline-secondary btn-sm" to="/handovers/new">인계서 쓰기</RouterLink>
+        </div>
+        <table class="table table-hover align-middle mb-0" v-if="d.next_checks.length">
+          <thead><tr><th>#</th><th>작업</th><th>대상</th><th>위험</th><th class="num">점수</th></tr></thead>
+          <tbody>
+            <tr v-for="(c, i) in d.next_checks" :key="c.kind + c.id" class="clickable" @click="open(c)">
+              <td>{{ i + 1 }}</td>
+              <td><RouterLink class="mono fw-bold" :to="c.kind === 'supply' ? '/supply/' + c.id : '/work-orders/' + c.work_order" @click.stop>{{ c.code }}</RouterLink><div class="sub">{{ KIND_LABEL[c.kind] }}</div></td>
+              <td><div class="item"><img v-if="thumb(c)" :src="thumb(c)" alt="" class="part-mini" /><span>{{ c.title }} <span v-if="c.personal" class="badge info">내 관심</span><div class="sub">{{ c.part_no || c.work_order }}</div></span></div><details v-if="c.reasons?.length" @click.stop><summary>{{ c.reasons[0] }}</summary><div class="reasons"><span v-for="r in c.reasons.slice(1)" :key="r" class="reason">{{r}}</span></div></details></td>
+              
+              <td><RiskBadge :risk="c.risk" /></td>
+              <td class="num">{{ c.score }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <EmptyState v-else kind="events" text="지금 개입할 작업이 없습니다." />
+      </section><section class="panel">
+          <div class="card-head"><div><h2>AMR 상태　<RouterLink class="sub" to="/supply">공급 관리 ↗</RouterLink></h2><div class="sub">{{ d.rmf_mode === 'rmf' ? '운반 중인 AMR만 표시' : '전체 ' + d.amrs.length + '대 · 운반 중 ' + d.amrs.filter(a => a.busy).length + '대' }}</div></div></div>
           <div class="amr-grid">
             <div v-for="a in d.amrs" :key="a.amr_id" class="amr-card" :class="{ busy: a.busy }">
               <img :src="amrIcon(a.status_label)" :alt="a.status_label" />
@@ -89,33 +102,22 @@ onUnmounted(() => clearInterval(timer))
         </section>
       </div>
 
-      <section class="panel" style="margin-top:16px">
-        <div class="card-head">
-          <div><h2>지금 먼저 확인할 작업</h2><p class="sub">추천 점수 순 · <RouterLink :to="`/users/${auth.user?.username}`">내 관심 항목</RouterLink> 반영 · 행을 누르면 상세로 이동</p></div>
-          <RouterLink class="btn btn-outline-secondary btn-sm" to="/supply">공급 목록</RouterLink>
-        </div>
-        <table class="table table-hover align-middle mb-0" v-if="d.next_checks.length">
-          <thead><tr><th>#</th><th>작업</th><th>대상</th><th>근거</th><th>위험</th><th class="num">점수</th></tr></thead>
-          <tbody>
-            <tr v-for="(c, i) in d.next_checks" :key="c.kind + c.id" class="clickable" @click="open(c)">
-              <td>{{ i + 1 }}</td>
-              <td><b class="mono">{{ c.code }}</b><div class="sub">{{ KIND_LABEL[c.kind] }}</div></td>
-              <td><div class="item"><img v-if="thumb(c)" :src="thumb(c)" alt="" class="part-mini" /><span>{{ c.title }} <span v-if="c.personal" class="badge info">내 관심</span><div class="sub">{{ c.part_no || c.work_order }}</div></span></div></td>
-              <td><div class="reasons"><span v-for="r in c.reasons" :key="r" class="reason">{{ r }}</span></div></td>
-              <td><RiskBadge :risk="c.risk" /></td>
-              <td class="num">{{ c.score }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <EmptyState v-else kind="events" text="지금 개입할 작업이 없습니다." />
-      </section>
+      <details class="layout-plan"><summary>셀 배치와 이벤트 흐름</summary><section class="panel map-card">
+          <div class="card-head">
+            <div><h2>셀 배치와 이벤트 흐름</h2><p class="sub">창고 → 공용 통로 → 단일 차선 → 컨베이어 → 체결. 시뮬레이션과 같은 이벤트 이름을 씁니다.</p></div>
+          </div>
+          <div class="map-wrap"><img :src="CELL_DIAGRAM" alt="단일 셀 배치도. 창고 A(DM-A01)와 창고 B(DM-B01)에서 AMR-01, AMR-02가 공용 통로와 단일 차선을 지나 CELL-01 컨베이어로 인계한다. 이벤트는 DISPATCHED, AMR_ARRIVED, HANDOVER_DONE, AT_STATION, FASTENED 순서." /></div>
+          <div class="map-foot"><span><i class="dot" style="background:var(--part-a)"></i>A차종 공급 (DM-A01)</span><span><i class="dot" style="background:var(--part-b)"></i>B차종 공급 (DM-B01)</span></div>
+        </section>
+
+        </details>
     </template>
   </div>
 </template>
 
 <style scoped>
-.dash-main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
-@media (max-width: 1100px) { .dash-main { grid-template-columns: 1fr; } }
+.dash-main { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(260px, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+@media (max-width: 1070px) { .dash-main { grid-template-columns: 1fr; } }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .card-head h2 { margin: 0 0 2px; }
 .map-wrap { background: var(--navy); border-radius: 9px; overflow: hidden; }
@@ -131,3 +133,4 @@ onUnmounted(() => clearInterval(timer))
 .data-link:last-child { border-bottom: none; }
 .data-link b { color: var(--primary); }
 </style>
+

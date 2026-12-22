@@ -10,7 +10,10 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-cellsync-secret-key-change-me")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
+# 시뮬레이션 PC가 접속할 때 쓰는 이 PC의 IP는 .env의 DJANGO_ALLOWED_HOSTS에 적는다 (쉼표로 여러 개)
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"] + [
+    h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
