@@ -4,7 +4,7 @@
 - 바닥 표시: 노란 차선 경계선 + 흰 진행 방향 화살표, 도크·주차·충전 칸 표시
 - 창고 A/B/C: 랙(프레임+선반) + 크레이트, 도크 앞 팔레트
 - 조립 셀: 바닥 구역 + 안전 펜스 + 컨베이어 라인 + 이송 로봇팔(입구) + 조립 로봇 2대
-- 완성품 창고: 팔레트 위 박스, 충전소 기둥, 지게차
+- 도어 탈거장(A)·도어 장착장(완성 도어): 도어를 세워 둔 거치대. 충전소 기둥, 지게차
 - AMR: iw_hub (주차/충전 칸에서 출발), 작업 종류별 적재물 표시용 프림
 """
 from __future__ import annotations
@@ -28,6 +28,22 @@ EPOXY = (0.22, 0.235, 0.245)  # 공장 에폭시 바닥 짙은 회색 (조명이
 
 def yaw_quat(yaw: float) -> np.ndarray:
     return np.array([math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)])
+
+
+MODULE_B = (0.03, 0.42, 0.2)   # B차종 모듈 (초록). A차종은 에셋 그대로 파랑 — 웹 화면의 차종 색과 같다
+
+
+def tint_module(stage, path: str, color=MODULE_B) -> int:
+    """참조한 도어 모듈의 파란 재질만 다른 색으로 덮어쓴다. 바꾼 셰이더 수를 돌려준다."""
+    from pxr import Gf, Sdf, Usd, UsdShade
+    n = 0
+    for prim in Usd.PrimRange(stage.GetPrimAtPath(path)):
+        if prim.IsA(UsdShade.Material) and "module_blue" in prim.GetName():
+            for sh in Usd.PrimRange(prim):
+                if sh.IsA(UsdShade.Shader) and sh.GetAttribute("inputs:diffuseColor"):
+                    UsdShade.Shader(sh).CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+                    n += 1
+    return n
 
 
 class Builder:
@@ -96,6 +112,22 @@ class Builder:
         except Exception:
             pass
         self.n += 1
+
+    def door_rack(self, path, x, y, n, modules=""):
+        """도어를 세워 꽂아 둔 거치대 (x 방향으로 n짝). modules: 도어마다 달린 모듈 차종 'ABAB…', 없으면 빈 도어."""
+        pitch, w = 0.5, 0.5 * n + 0.2
+        self.box(f"{path}/base", (x, y, 0.16), (w, 1.25, 0.08), (0.15, 0.24, 0.42))
+        for i, (sx, sy) in enumerate(((-1, -1), (-1, 1), (1, -1), (1, 1))):
+            self.box(f"{path}/post{i}", (x + sx * w / 2, y + sy * 0.6, 0.75), (0.06, 0.06, 1.5), (0.15, 0.24, 0.42))
+        for i, sy in enumerate((-1, 1)):
+            self.box(f"{path}/rail{i}", (x, y + sy * 0.6, 1.2), (w, 0.05, 0.05), YELLOW)
+        for i in range(n):
+            dx, yaw = x + (i - (n - 1) / 2) * pitch, -math.pi / 2          # 도어 앞면이 +x를 보게 나란히
+            self.ref(DOOR + "door_inner.usd", f"{path}/d{i}", (dx, y, 0.2), yaw=yaw)
+            if modules:
+                self.ref(DOOR + "door_module.usd", f"{path}/m{i}", (dx + 0.095, y - 0.04, 0.53), yaw=yaw)
+                if modules[i % len(modules)] == "B":
+                    tint_module(self.world.stage, f"{path}/m{i}")
 
     def strip(self, path, a, b, width, color, z=0.004):
         (x1, y1), (x2, y2) = a, b
@@ -230,6 +262,11 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
         y_dock = N[docks[0]].y
         rows = (y_dock + 2.6, y_dock + 3.7, y_dock + 6.4) if style == "warehouse" else (y_dock + 2.6,)
         units = (-8.0, -4.0, 0.0, 4.0, 8.0) if style == "warehouse" else (-4.0, 0.0, 4.0)
+        if name == "A":                    # 도어 탈거장: 도장이 끝난 차체에서 떼어 온 빈 도어를 세워 둔 거치대
+            for ri, y_r in enumerate((y_dock + 2.4, y_dock + 4.4)):
+                for u, ox in enumerate((-8.0, -4.0, 0.0, 4.0, 8.0) if style == "warehouse" else (-4.0, 0.0, 4.0)):
+                    b.door_rack(f"/World/WHA/rack{ri}_{u}", cx + ox, y_r, 6)
+            continue
         goods = crate_files + ["SM_CardBoxB_01.usd", "SM_CardBoxA_01.usd"]
         for ri, y_r in enumerate(rows):
             for u, ox in enumerate(units):
@@ -290,6 +327,15 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
         b.ref(DOOR + "door_jig.usd", f"{root}/jig", (cx - 0.4, 13.6, 0.0), yaw=jig_yaw)
         # 모듈 대기 테이블 (도어보다 모듈이 먼저 오면 잠시 놓아둠)
         b.box(f"{root}/staging", (cx + 0.1, 15.05, 0.39), (0.55, 0.6, 0.78), (0.42, 0.44, 0.47), solid=True)
+        # 나사 선반: 상자 두 개(two-bin) + 빈 상자 자리 하나. 입구 팔이 AMR에서 바로 올려놓는다
+        shx, shz = conv_x + 0.95, 0.72
+        for li, z in enumerate((0.25, shz - 0.02)):
+            b.box(f"{root}/shelf{li}", (shx, 19.0, z), (0.5, 1.3, 0.03), (0.42, 0.44, 0.47), solid=li == 1)
+        for li, (dx, dy) in enumerate(((-0.23, -0.63), (0.23, -0.63), (-0.23, 0.63), (0.23, 0.63))):
+            b.box(f"{root}/shelf_post{li}", (shx + dx, 19.0 + dy, 0.42), (0.04, 0.04, 0.84), (0.15, 0.24, 0.42))
+        # 자동 나사 공급기: 상자의 나사를 호스로 조립 로봇에 보낸다 (상자를 로봇이 직접 만지지 않음)
+        b.box(f"{root}/feeder", (cx + 0.55, 12.9, 0.45), (0.32, 0.32, 0.9), (0.9, 0.42, 0.08), solid=True)
+        b.box(f"{root}/feeder_top", (cx + 0.55, 12.9, 0.95), (0.22, 0.22, 0.1), (0.12, 0.12, 0.13))
         # 불량 상자: HOLD(품번 불일치)된 모듈을 컨베이어 옆으로 밀어내 담는다 (빨간 통)
         rx, ry = conv_x + 0.95, 14.5
         b.box(f"{root}/reject_base", (rx, ry, 0.03), (0.7, 0.7, 0.06), (0.55, 0.12, 0.1))
@@ -299,20 +345,16 @@ def _populate(b, world, layout, meta, N, X0, X1, Y0, Y1, n_amr, start_nodes, lit
         cell_geo[k] = {
             "cx": cx, "conv_x": conv_x, "belt_z": 0.77, "head_y": 18.8, "work_y": 14.5, "out_y": 8.6,
             "drop_y": 13.3, "staging": (cx + 0.1, 15.05, 0.78), "reject": (conv_x + 0.95, 14.5, 0.22),
+            "shelf": [(shx, 19.42 - 0.42 * si, shz) for si in range(3)],
             "arm_in": ((conv_x, 19.95, 0.60), -math.pi / 2), "arm_a": ((cx + 0.55, 14.0, 0.75), math.pi),
             "jig_door": ((cx - 0.4, 13.6, 0.80), jig_yaw),
             "module_mount": ((cx - 0.4 + 0.095, 13.6 - 0.04, 0.80 + 0.33), jig_yaw),
             "in_dock": c["in"], "out_dock": c["out"],
         }
 
-    # ---------- 완성품 창고 ----------
+    # ---------- 도어 장착장 (조립이 끝난 도어를 원래 차에 다시 다는 곳) ----------
     for i, d in enumerate(meta["fg"]):
-        n = N[d]
-        for j, oy in enumerate((-1.6, -3.0)):
-            b.ref(P + "SM_PaletteA_01.usd", f"/World/FG/pal{i}_{j}", (n.x, n.y + oy, 0.0))
-            for bi, bx in enumerate((-0.35, 0.35)):
-                for bj, bz in enumerate((0.21, 0.71)):
-                    b.ref(P + "SM_CardBoxA_01.usd", f"/World/FG/box{i}_{j}_{bi}_{bj}", (n.x + bx, n.y + oy, bz))
+        b.door_rack(f"/World/FG/rack{i}", N[d].x, N[d].y - 2.3, 5, modules="ABBAB"[i:] + "ABBAB"[:i])
 
     # ---------- 충전기 ----------
     for i, d in enumerate(meta["chargers"]):

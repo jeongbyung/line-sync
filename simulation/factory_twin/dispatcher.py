@@ -37,6 +37,8 @@ class Task:
     external_id: str | None = None   # 상위 시스템(MES/웹)의 작업 번호
     kind: str = "supply"             # supply | semi | return | finished
     priority: int = 0                # 1 = 긴급
+    vehicle: str | None = None       # 이 부품이 들어갈 차량 번호 (도어는 뗀 차로 돌아가야 한다)
+    car_type: str | None = None      # 차종 A | B
 
 
 @dataclass

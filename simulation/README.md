@@ -36,7 +36,7 @@ python3 -m pytest -q tests                                  # 테스트
 python3 run_fake.py --layout cell cell_loop --amr 2 3 --hours 2 --rate 150 --seeds 3 --buffer both
 ```
 
-## 공장 규모: 창고 3 · 조립 셀 5 · 완성품 창고 · 충전소 · AMR 20대
+## 공장 규모: 도어 탈거장 · 모듈 창고 · 소모품 창고 · 조립 셀 5 · 도어 장착장 · 충전소 · AMR 20대
 
 | 모듈 | 내용 |
 | --- | --- |
@@ -92,7 +92,7 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 ```bash
 ~/env_isaacsim/bin/python isaac_factory.py --speed 2                     # GUI (모니터 필요), 2배속
 ~/env_isaacsim/bin/python isaac_factory.py --headless --duration 300 --snap-every 100
-~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1 --speed 2   # 웹(CellSync) 연동
+~/env_isaacsim/bin/python isaac_factory.py --web --speed 2   # 웹(CellSync) 연동
 ```
 
 주요 옵션: `--floor epoxy|tile`(기본 매끈한 에폭시 바닥), `--view inside|overview|cell`, `--no-roof`, `--no-pose-buffer`(비교용, 시각 모델 자세를 매 스텝 바로 씀).
@@ -112,10 +112,25 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 시각 모델 자세를 몰아 쓰게 바꾼 뒤(PoseBuffer): GUI 2배속 21fps → 약 34fps, 헤드리스 시뮬 150초 56.4초 → 31.0초 (생산 결과 동일).
 파이썬 메인 루프가 코어 하나를 다 쓰는 구조라, 다른 코어로 나누기보다 프레임당 일을 줄이는 쪽이 효과가 컸다.
 
+### 셀에서 만드는 것 (병렬 셀 5개, 도어 서브 조립)
+
+실제 의장 공정처럼 도장이 끝난 차체에서 도어를 떼어 따로 조립하고 **같은 차에 다시 단다**. 그래서 도어마다 차량 번호가 붙어 다닌다.
+
+| 단계 | 내용 |
+| --- | --- |
+| 도어 탈거장 → 셀 | 빈 도어 (차량 번호·차종이 정해져 있음) |
+| 모듈 창고 → 셀 | 그 차종의 도어 모듈 (A 파랑, B 초록). 도어 → 모듈 순서로 부른다(JIS) |
+| 셀 | 로봇팔이 도어를 지그에 세움 → 모듈 장착 → 체결. 셀 하나가 처음부터 끝까지 |
+| 셀 → 도어 장착장 | 완성 도어를 뗀 차로 돌려보냄 |
+| 소모품 창고 ↔ 셀 | 나사 상자. 컨베이어가 아니라 셀 옆 선반으로 가고, 자동 공급기가 로봇에 나사를 보낸다. 상자 하나로 20대(400개), 두 상자를 두고 하나가 비면 새 상자를 부른다(two-bin) |
+
+처음에는 도어 한 대마다 나사 상자를 하나씩 컨베이어로 보냈다. 위 방식으로 바꾸니 같은 조건(2D, AMR 20대, 1시간, 시드 3개)에서 완성 도어가 시간당 42.3 → 63.7개로 늘었다.
+차체는 화면에 없고, 체결 위치 2곳과 조립 시간은 시연용으로 줄인 값이다.
+
 ## CellSync 웹 연동 (factory_twin/bridge.py)
 
 웹(Django)이 MES, 시뮬레이션이 관제 시스템 역할을 나눈다. 웹은 작업지시와 공급 요청을 만들고 우선순위(수동 가산 → 납기 여유)를 정한다.
-시뮬레이션은 지정한 셀(기본 C1)이 JIS 순서상 도어 모듈이 필요해질 때만 웹의 배차 대기 1순위를 가져가 운반하고, 진행 상황을 웹에 돌려준다.
+시뮬레이션은 어느 셀이든 다음 차량이 필요해지면 웹의 배차 대기 1순위를 그 셀에 맡겨 도어와 모듈을 운반하고, 진행 상황을 웹에 돌려준다(`--web-cell N`이면 그 셀에서만). 대기 작업이 없으면 자체 차량(S001…)을 만든다.
 웹 코드는 바꾸지 않는다 (웹의 배차 버튼 대신 시뮬레이션이 가져가는 방식).
 
 | 방향 | 호출 | 시점 |
@@ -126,8 +141,8 @@ source /opt/ros/jazzy/setup.bash && ~/env_isaacsim/bin/python isaac_run.py --hea
 | | POST /api/work-orders/&lt;code&gt;/events/ AT_STATION | 그 모듈로 조립 시작 |
 | | FASTENED | 조립 완료 (AT_STATION 응답이 HOLD(품번 불일치)면 보내지 않음) |
 
-- 품번 DM(도어 모듈) → 시뮬레이션 module. 웹 픽업 위치 '창고-B2'의 창고 글자로 시뮬레이션 창고를 고른다. 트림(TR)은 공정 앞 재고라 운반하지 않는다.
-- 빈 도어·나사 상자, 나머지 4개 셀은 지금처럼 시뮬레이션이 스스로 요청한다.
+- 품번 DM(도어 모듈)만 운반한다. 웹 픽업 위치 창고-A1·B2는 모듈 창고 안의 차종별 자리로 본다. 트림(TR)은 공정 앞 재고라 운반하지 않는다.
+- 그 차량의 빈 도어와 셀 나사 상자는 시뮬레이션이 스스로 요청한다.
 - HTTP는 백그라운드 스레드(조회 1, 전송 1, 실패 시 3회 재시도)라 시뮬레이션 루프를 막지 않는다. 웹이 꺼져 있으면 그 셀만 모듈을 기다린다.
 - 시작할 때 이전 실행이 운반 중에 꺼져 웹에 DISPATCHED·ARRIVED로 남은 작업 중 마지막 배차가 이 브리지(source)였던 것을 찾아 대기 작업보다 먼저 다시 운반한다. 웹 mock이 배차한 건 건드리지 않는다. 같은 source로 시뮬을 동시에 두 개 돌리지 않는다.
 - 웹 '공장 지도'용으로 시작할 때 레이아웃을 `/api/sim/layout/`에, 0.5초(실제 시간)마다 AMR·셀 상태를 `/api/sim/state/`에 보낸다. 최신 것만 보내고, 웹에 지도 기능이 없으면(404) 멈춘다.
@@ -140,7 +155,7 @@ python manage.py bridge_token            # sim-bridge 토큰 발급 → simulati
 python manage.py runserver
 # 시뮬레이션 (simulation/.env: CELLSYNC_URL=http://127.0.0.1:8000, CELLSYNC_TOKEN=...)
 python run_web.py --minutes 10 --rate 20                          # 2D 가짜 AMR로 확인
-~/env_isaacsim/bin/python isaac_factory.py --web --web-cell 1     # Isaac
+~/env_isaacsim/bin/python isaac_factory.py --web     # Isaac
 ```
 
 ## KPI 실험
