@@ -5,8 +5,13 @@ import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import UserAvatar from '../components/UserAvatar.vue'
 import { dt } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
+const auth = useAuthStore()
 const route = useRoute()
+async function chooseRole(role) {
+  try { await auth.chooseRole(role); await load() } catch (e) { error.value = errorText(e) }
+}
 const p = ref(null)
 const posts = ref([])
 const interests = ref([])
@@ -50,7 +55,7 @@ watch(() => route.params.username, load)
       <div class="who">
         <UserAvatar :username="p.username" :name="p.display_name" :size="56" />
         <div>
-          <h1>{{ p.display_name }} <span class="sub">@{{ p.username }}</span></h1>
+          <h1>{{ p.display_name }} <span class="sub">@{{ p.username }}</span> <span v-if="p.role_label" class="badge info">{{ p.role_label }}</span></h1>
           <div class="sub">팔로워 {{ p.followers }} · 팔로잉 {{ p.following }} · 인계글 {{ p.handover_count }}</div>
         </div>
       </div>
@@ -59,6 +64,14 @@ watch(() => route.params.username, load)
       </button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
+    <section v-if="p.is_me && !p.role_label" class="panel mb-3">
+      <h2>역할 선택</h2>
+      <p class="sub">역할에 따라 쓸 수 있는 기능이 다릅니다. 한 번 고르면 관리자만 바꿀 수 있습니다.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" @click="chooseRole('production')">생산 관리자 (투입 계획·공급·배차)</button>
+        <button class="btn btn-primary" @click="chooseRole('quality')">품질 담당자 (재검토·조치 기록)</button>
+      </div>
+    </section>
 
     <div class="grid grid-2">
       <section class="panel">

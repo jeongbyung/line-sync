@@ -2,6 +2,7 @@
 // MoRoOp 실측 공급 이력 (NF1303 실데이터 1,038건) — 리드타임 예측 모델의 근거를 보여주는 화면
 import { onMounted, ref } from 'vue'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import Pager from '../components/Pager.vue'
 import { dt, min } from '../fmt'
 
@@ -29,7 +30,7 @@ const pct = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`)
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>공급 이력 <span class="badge info">실데이터</span></h1>
+        <h1>공급 이력 <DataBadge kind="real" note="MoRoOp" /></h1>
         <div class="sub">MoRoOp v1.1.0 — KTH IPU Lab AMR 실측 키트 공급 job (CC BY 4.0). 리드타임 예측 모델의 학습 데이터예요.</div>
       </div>
     </div>

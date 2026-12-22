@@ -1,7 +1,7 @@
 """시연 시나리오 데이터 생성 (합성 데이터): python manage.py seed_demo
 
 [합성 데이터 생성·사용 방법 — 관통프로젝트 가이드 4.1]
-- 무엇을: 부품 4종, 로트 8개, 작업지시 13건(V018~V030), 공급 작업·설비 이벤트, 체결 결과 연결
+- 무엇을: 부품 4종, 로트 8개, 작업지시 16건(V015~V030), 공급 작업·설비 이벤트, 체결 결과 연결
 - 왜: MoRoOp(공급)과 PyScrew(체결)는 서로 다른 실험 데이터라, 둘을 '같은 차량'으로 잇는 작업지시·로트가
   실제로 존재하지 않는다. 시연 흐름(V024 · 로트 L017 추적, 품번 불일치 대기)을 보여주기 위해서만 만든다.
 - 어떻게: 실행 시점 기준 상대 시각으로 만든다. 공급 요청의 예상 리드타임은 MoRoOp 학습 모델이 계산하고,
@@ -18,6 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.models import Profile
 from cell import screw, screw_ml
 from cell.adapters import MockRmfAdapter, apply_event
 from cell.models import (ActionNote, EquipmentEvent, FasteningResult, Lot, Part, ScrewRun, SupplyTask, WorkOrder)
@@ -63,6 +64,42 @@ def real_run(stage, seq):
     return qs[seq % n] if n else None
 
 
+# 재체결까지 끝난 지난 차량. 유사 사례 조치 추천(F08)이 보여줄 '당시 조치'의 시연용 기록이다
+PAST_CASES = [
+    # (순서, 차종, 로트, 몇 분 전, PyScrew 불량 유형, 재검토 사유, 조치)
+    (15, "A", "L011", -230, "205_different-material", "체결기는 OK였지만 곡선 후반 토크가 기준에서 벗어남. 부품 재질 확인 필요.",
+     "부품 재질 라벨 확인 후 규격품으로 교체하고 재체결함. 같은 로트 잔량 격리."),
+    (16, "B", "L015", -200, "202_broken-contact-surface", "착좌 구간에서 토크가 불안정함. 접촉면 확인 필요.",
+     "접촉면 파손 확인. 도어 모듈 교체 후 재체결, 곡선 정상 범위 확인."),
+    (17, "A", "L012", -170, "202_broken-contact-surface", "기준 곡선 대비 편차 큼. 체결 부위 육안 검사 요청.",
+     "체결 부위 이물 제거, 나사 교체 후 재체결함."),
+]
+
+
+def add_past_cases(now, lots, author):
+    """재체결 완료 차량과 당시 조치 기록을 만든다. PyScrew 실측이 없으면 비교할 파형이 없으므로 건너뛴다."""
+    made = 0
+    for seq, car, lot_no, minutes, defect, review, action in PAST_CASES:
+        run = ScrewRun.objects.filter(condition="faulty", defect_class=defect).order_by("-max_deviation", "id")[seq % 3:][:1]
+        if not run or WorkOrder.objects.filter(sequence=seq).exists():
+            continue
+        run = run[0]
+        planned = now + timedelta(minutes=minutes)
+        fastened = planned + timedelta(minutes=2)
+        wo = WorkOrder.objects.create(code=f"WO-{seq:03d}", vehicle_no=f"V{seq:03d}", car_type=car, sequence=seq,
+                                      planned_at=planned, status=WorkOrder.Status.FASTENED)
+        n = len(run.curve)
+        FasteningResult.objects.create(
+            work_order=wo, lot=lots[lot_no], final_torque=run.final_torque, final_angle=run.total_angle,
+            max_deviation=run.max_deviation, judgement=FasteningResult.Judgement.RETIGHTEN, screw_run=run,
+            fastened_at=fastened, curve=[[round(run.total_angle * i / (n - 1), 1), t] for i, t in enumerate(run.curve)])
+        for category, content, after in (("review", review, 3), ("action", action, 15)):
+            note = ActionNote.objects.create(work_order=wo, author=author, category=category, content=content)
+            ActionNote.objects.filter(pk=note.pk).update(created_at=fastened + timedelta(minutes=after))
+        made += 1
+    return made
+
+
 class Command(BaseCommand):
     help = "CellSync 시연 데이터(V024 · 로트 L017 시나리오)를 새로 만든다."
 
@@ -78,6 +115,8 @@ class Command(BaseCommand):
         for u in (jh, bg):
             u.set_password(PASSWORD)
             u.save()
+        Profile.objects.get_or_create(user=jh, defaults={"role": Profile.Role.PRODUCTION})
+        Profile.objects.get_or_create(user=bg, defaults={"role": Profile.Role.QUALITY})
 
         parts = {
             "DM-A01": Part.objects.create(part_no="DM-A01", name="A차종 도어 모듈", car_type="A", pickup_location="창고-A1", lineside_qty=0),
@@ -158,6 +197,7 @@ class Command(BaseCommand):
                 wo.status = WorkOrder.Status.REVIEW
                 wo.save(update_fields=["status"])
 
+        add_past_cases(now, lots, bg)
         v25 = WorkOrder.objects.get(vehicle_no="V025")
 
         # V026~ : 부품표·재고 기준 공급 요청 자동 생성 (트림은 공정 앞 재고로 충당)
@@ -169,4 +209,4 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f"시연 데이터 생성 완료: 작업지시 {WorkOrder.objects.count()}건, 공급 요청 자동 생성 {len(created)}건. "
-            f"로그인 jeonghun / {PASSWORD}"))
+            f"로그인 jeonghun(생산 관리자), byeonggwan(품질 담당자) / {PASSWORD}"))

@@ -3,15 +3,18 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import { partImage } from '../assets'
+import DataBadge from '../components/DataBadge.vue'
 import CurveChart from '../components/CurveChart.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import VideoList from '../components/VideoList.vue'
 import { EVENT_LABEL, dt, hms, min } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
+const auth = useAuthStore()
 const route = useRoute()
 const wo = ref(null)
 const error = ref('')
-const note = ref({ category: 'action', content: '' })
+const note = ref({ category: auth.can('quality') ? 'action' : 'memo', content: '' })
 const cmp = ref(null)        // 기준 곡선 비교 + DTW 유사 사례
 const picked = ref(null)     // 차트에 겹쳐 볼 유사 사례
 
@@ -44,7 +47,7 @@ watch(() => route.params.code, load)
     <div class="page-head">
       <div>
         <div class="sub">작업지시</div>
-        <h1>{{ wo.code }} · {{ wo.vehicle_no }} <span class="badge" :class="wo.status === 'HOLD' || wo.status === 'REVIEW' ? 'danger' : 'info'">{{ wo.status_label }}</span></h1>
+        <h1>{{ wo.code }} · {{ wo.vehicle_no }} <span class="badge" :class="wo.status === 'HOLD' || wo.status === 'REVIEW' ? 'danger' : 'info'">{{ wo.status_label }}</span> <DataBadge kind="demo" /></h1>
         <div class="sub">{{ wo.car_type }}차종 · 투입 순서 {{ wo.sequence }} · 셀 도착 예정 {{ dt(wo.planned_at) }}</div>
       </div>
     </div>
@@ -70,7 +73,7 @@ watch(() => route.params.code, load)
         </section>
 
         <section class="panel" v-if="wo.fastening">
-          <h2>체결 결과</h2>
+          <h2>체결 결과 <DataBadge v-if="cmp?.screw_run_id" kind="real" note="PyScrew 파형" /></h2>
           <table class="table table-hover align-middle mb-0"><tbody>
             <tr v-if="wo.fastening.quality_ai"><th>ML 불량 위험 점수</th><td>{{ wo.fastening.quality_ai.score.toFixed(3) }} / 기준 {{ wo.fastening.quality_ai.threshold.toFixed(3) }} · {{ wo.fastening.quality_ai.flagged ? '재검토 필요' : '정상 범위' }}</td></tr>
             <tr v-else><th>판정 출처</th><td>ML 미적용 시연 기록</td></tr>
@@ -97,6 +100,18 @@ watch(() => route.params.code, load)
                 </tbody>
               </table>
               <p class="sub">과거 사례: {{ cmp.source }}<span v-if="cmp.screw_run_id"> · 이 체결 원본: <RouterLink :to="`/screw-runs/${cmp.screw_run_id}`">체결 기록 #{{ cmp.screw_run_id }}</RouterLink></span></p>
+              <h3 style="margin-top:16px">비슷한 차량의 당시 조치</h3>
+              <ul v-if="cmp.past_actions.length" class="notes cases">
+                <li v-for="c in cmp.past_actions" :key="c.work_order">
+                  <div>
+                    <RouterLink :to="`/work-orders/${c.work_order}`"><b>{{ c.vehicle_no }}</b> <span class="mono">{{ c.work_order }}</span></RouterLink>
+                    <span class="badge neutral">{{ c.judgement_label }}</span>
+                    <span class="sub"> {{ c.defect_label ? `${c.defect_label} · ` : '' }}DTW 거리 {{ c.dtw }}</span>
+                  </div>
+                  <div v-for="(n, i) in c.notes" :key="i" class="case-note"><b>{{ n.category_label }}</b> {{ n.content }} <span class="sub">{{ n.author }} · {{ dt(n.created_at) }}</span></div>
+                </li>
+              </ul>
+              <p v-else class="sub">비슷한 차량에 남은 조치 기록이 아직 없습니다. 아래에 조치를 남기면 다음 재검토 때 여기에 추천됩니다.</p>
               <VideoList v-if="cmp.similar.length" class="mt-3" :defect-class="cmp.similar[0].class" title="유사 불량 관련 작업 표준·교육 영상" />
             </template>
           </template>
@@ -107,11 +122,12 @@ watch(() => route.params.code, load)
           <h2>조치 · 재검토 기록</h2>
           <div class="btn-row">
             <select class="form-select" v-model="note.category" style="width:130px">
-              <option value="action">조치</option><option value="review">재검토 사유</option><option value="memo">메모</option>
+              <option value="action" :disabled="!auth.can('quality')">조치</option><option value="review" :disabled="!auth.can('quality')">재검토 사유</option><option value="memo">메모</option>
             </select>
             <input class="form-control" v-model="note.content" placeholder="내용을 입력하세요" style="flex:1" @keyup.enter="addNote" />
             <button class="btn btn-primary" @click="addNote">기록</button>
           </div>
+          <p v-if="!auth.can('quality')" class="sub" style="margin-top:8px">조치와 재검토 사유는 품질 담당자만 남길 수 있습니다. 메모는 누구나 남길 수 있습니다.</p>
           <ul class="notes">
             <li v-for="n in wo.notes" :key="n.id"><span class="badge neutral">{{ n.category_label }}</span> {{ n.content }}<div class="sub">{{ n.author }} · {{ dt(n.created_at) }}</div></li>
           </ul>
@@ -135,5 +151,6 @@ watch(() => route.params.code, load)
 
 <style scoped>
 .notes { list-style: none; padding: 0; margin: 12px 0 0; }
+.case-note { margin-top: 4px; }
 .notes li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 </style>

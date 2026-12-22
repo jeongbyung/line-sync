@@ -4,9 +4,12 @@ import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import { partImage } from '../assets'
 import EmptyState from '../components/EmptyState.vue'
+import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { SOURCE_LABEL, hm, min } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
+const auth = useAuthStore()
 const router = useRouter()
 const rows = ref([])
 const filter = ref('open')
@@ -46,7 +49,7 @@ onUnmounted(() => clearInterval(timer))
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>AMR 공급 요청</h1>
+        <h1>AMR 공급 요청 <DataBadge kind="demo" /></h1>
         <div class="sub">납기 여유 = 부품 필요 시각 − 예상 도착 시각 (배차 대기: 요청→도착 리드타임 예측, 운반 중: 남은 운반 시간) · 위험 {{ counts.danger }}건 · 주의 {{ counts.warn }}건</div>
       </div>
       <div class="btn-row">
@@ -54,10 +57,11 @@ onUnmounted(() => clearInterval(timer))
           <button :class="{ on: filter === 'open' }" @click="filter = 'open'; load()">진행 중</button>
           <button :class="{ on: filter === 'all' }" @click="filter = 'all'; load()">전체</button>
         </div>
-        <button class="btn btn-outline-secondary" @click="generate">공급 요청 자동 생성</button>
-        <button class="btn btn-primary" @click="dispatch">빈 AMR에 배차</button>
+        <button class="btn btn-outline-secondary" :disabled="!auth.can('production')" @click="generate">공급 요청 자동 생성</button>
+        <button class="btn btn-primary" :disabled="!auth.can('production')" @click="dispatch">빈 AMR에 배차</button>
       </div>
     </div>
+    <p v-if="!auth.can('production')" class="sub">공급 요청 생성과 배차는 생산 관리자만 할 수 있습니다.</p>
     <p v-if="message" class="notice">{{ message }}</p>
     <p v-if="error" class="error">{{ error }}</p>
 

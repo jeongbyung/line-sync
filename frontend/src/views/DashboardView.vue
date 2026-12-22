@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import { CELL_DIAGRAM, amrIcon, partImage } from '../assets'
 import EmptyState from '../components/EmptyState.vue'
+import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { hms, min } from '../fmt'
 import { useAuthStore } from '../stores/auth'
@@ -40,7 +41,7 @@ onUnmounted(() => clearInterval(timer))
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>교대 현황</h1>
+        <h1>교대 현황 <DataBadge kind="demo" /></h1>
         <div class="sub" v-if="d">CELL-01 · AMR {{ d.amrs.length }}대 · {{ hms(d.now) }} 기준, 5초마다 갱신
           <span class="badge" :class="d.rmf_mode === 'mock' ? 'warn' : 'ok'" style="margin-left:6px">
             {{ d.rmf_mode === 'mock' ? 'MOCK 모드' : '시뮬레이션 연동' }}
@@ -82,7 +83,7 @@ onUnmounted(() => clearInterval(timer))
             </div>
           </div>
           <p v-if="!d.amrs.length" class="empty">운반 중인 AMR이 없습니다.</p>
-          <h2 class="mt-4">실데이터</h2>
+          <h2 class="mt-4">참고 데이터 <DataBadge kind="real" /></h2>
           <RouterLink to="/kit-jobs" class="data-link"><span>MoRoOp 공급 이력</span><b>{{ d.data_counts.kit_jobs.toLocaleString() }}건</b></RouterLink>
           <RouterLink to="/screw-runs" class="data-link"><span>PyScrew 체결 기록</span><b>{{ d.data_counts.screw_runs.toLocaleString() }}건</b></RouterLink>
         </section>

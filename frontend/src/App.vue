@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BRAND_LOGO, NAV_ICON } from './assets'
 import UserAvatar from './components/UserAvatar.vue'
@@ -30,6 +30,7 @@ const SECTION = [
 ]
 const crumb = computed(() => SECTION.find(([p]) => route.path.startsWith(p))?.[1] || '교대 현황')
 const isActive = (item) => (item.exact ? route.path === item.to : route.path.startsWith(item.to))
+onMounted(auth.refresh)
 
 async function logout() {
   await auth.logout()
@@ -52,7 +53,7 @@ async function logout() {
       <div class="side-footer">
         <RouterLink class="side-user" :to="`/users/${auth.user?.username}`">
           <UserAvatar :username="auth.user?.username" :name="auth.user?.display_name" :size="38" />
-          <div><strong>{{ auth.user?.display_name }}</strong><small>@{{ auth.user?.username }}</small></div>
+          <div><strong>{{ auth.user?.display_name }}</strong><small>{{ auth.user?.role_label || '역할 선택 필요' }}</small></div>
         </RouterLink>
         <button class="side-logout" @click="logout">로그아웃</button>
       </div>
