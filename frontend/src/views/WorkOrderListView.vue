@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import { dt } from '../fmt'
 import { useAuthStore } from '../stores/auth'
 
@@ -69,8 +70,8 @@ onUnmounted(() => clearInterval(timer))
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>차량 투입 계획</h1>
-        <div class="sub">작업지시는 투입 순서대로 셀에 들어갑니다 · 진행 중 {{ rows.filter((r) => r.status !== 'FASTENED').length }}대 · 완료 {{ rows.filter((r) => r.status === 'FASTENED').length }}대 · 시연용 가상 데이터</div>
+        <h1>차량 투입 계획 <DataBadge kind="demo" /></h1>
+        <div class="sub">작업지시는 투입 순서대로 셀에 들어갑니다 · 진행 중 {{ rows.filter((r) => r.status !== 'FASTENED').length }}대 · 완료 {{ rows.filter((r) => r.status === 'FASTENED').length }}대</div>
       </div>
       <div class="btn-row">
         <button class="btn btn-outline-secondary" :disabled="!auth.can('production')" @click="generate">공급 요청 생성</button>

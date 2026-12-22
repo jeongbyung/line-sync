@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
+import DataBadge from '../components/DataBadge.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import { hms, min } from '../fmt'
 import { useAuthStore } from '../stores/auth'
@@ -35,7 +36,7 @@ onUnmounted(() => clearInterval(timer))
   <div class="page">
     <div class="page-head">
       <div>
-        <h1>교대 현황</h1>
+        <h1>교대 현황 <DataBadge kind="demo" /></h1>
         <div class="sub" v-if="d">{{ hms(d.now) }} 기준 · 5초마다 갱신
           <span class="badge" :class="d.rmf_mode === 'mock' ? 'warn' : 'info'" style="margin-left:6px">
             {{ d.rmf_mode === 'mock' ? 'MOCK 모드' : '시뮬레이션 연동' }}
@@ -83,7 +84,7 @@ onUnmounted(() => clearInterval(timer))
           <p v-if="!d.amrs.length" class="empty">운반 중인 AMR이 없습니다.</p>
           <p v-if="d.rmf_mode === 'rmf'" class="sub" style="margin-top:12px">시뮬레이션 관제가 배차 대기 1순위부터 가져가 운반합니다. 지금 운반 중인 AMR만 표시합니다.</p>
           <p v-else class="sub" style="margin-top:12px">AMR이 비면 납기 여유가 가장 작은 요청 1건만 시뮬레이션 관제로 보냅니다.</p>
-          <h2 class="mt-4">실데이터</h2>
+          <h2 class="mt-4">참고 데이터 <DataBadge kind="real" /></h2>
           <p class="m-0"><RouterLink to="/kit-jobs">MoRoOp 공급 이력 {{ d.data_counts.kit_jobs.toLocaleString() }}건</RouterLink></p>
           <p class="m-0"><RouterLink to="/screw-runs">PyScrew 체결 기록 {{ d.data_counts.screw_runs.toLocaleString() }}건</RouterLink></p>
         </section>
