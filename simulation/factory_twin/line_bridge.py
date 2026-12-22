@@ -137,11 +137,15 @@ class LineBridge(WebBridge):
                 stations.append({"id": s, "state": st.state, "done": st.done, "vehicle": u.vehicle if u else None,
                                  "car_type": u.car_type if u else None, "ext": u.external_id if u else None})
             left = ln.screws_left()
+            on_amr = {u.external_id for a in ln.amrs if a.rack for u in ln._jis_units(a.rack)}
             last = {**ln.last, "t": round(ln.last["t"], 1)} if ln.last else None
             lines.append({"k": ln.k, "finished": ln.finished, "stations": stations,
                           "racks": [{"st": st, "slot": i, "level": rk.level, "present": rk.present}
                                     for (st, i), rk in ln.racks.items()],
                           "next": [u.vehicle for u in ln.plan][:6],
+                          # 모듈이 공정 옆 랙까지 와서 패널 투입 차례를 기다리는 웹 주문 (AMR 위에 있는 것은 차량 쪽에 나온다)
+                          "waiting": [{"ext": u.external_id, "vehicle": u.vehicle} for u in ln.plan
+                                      if u.external_id and u.external_id not in on_amr],
                           "screws": {"count": left, "units": left // sum(SCREWS.values())},
                           "inspect": last, "ng_total": ln.ng_total,
                           "ng": [{"vehicle": d["unit"].vehicle, "reason": d["reason"], "ext": d["unit"].external_id} for d in ln.ng],

@@ -929,6 +929,14 @@ class Factory:
         for ln in self.lines:
             ln.tick(dt)
 
+    def web_line(self, default: int) -> int:
+        """웹 주문을 가장 많이 다루고 있는 라인 (조립 중·대기 중·불량 적치대). 없으면 default."""
+        def count(ln):
+            units = [a.unit for a in ln.agvs if a.unit] + list(ln.plan) + [d["unit"] for d in ln.ng]
+            return sum(u.external_id is not None for u in units)
+        best = max(self.lines, key=lambda ln: (count(ln), ln.k == default))
+        return best.k if count(best) else default
+
     @property
     def finished(self) -> int:
         return sum(ln.finished for ln in self.lines)

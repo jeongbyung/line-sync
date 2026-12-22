@@ -36,6 +36,7 @@ const sel = computed(() => robots.value.find((r) => r.id === selected.value))
 const ngList = computed(() => (props.state.lines || []).flatMap((l) => l.ng.map((d) => ({ ...d, k: l.k }))))
 const webUnits = computed(() => robots.value.filter((r) => r.type === 'agv' && r.ext))
 const webRacks = computed(() => robots.value.filter((r) => r.type === 'amr' && r.exts?.length))
+const webWaiting = computed(() => (props.state.lines || []).flatMap((l) => (l.waiting || []).map((u) => ({ ...u, k: l.k }))))
 const recent = (i) => i && props.state.t - i.t < 12
 const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate(${(-r.yaw * 180) / Math.PI}deg)` })
 </script>
@@ -134,11 +135,12 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
       <p class="sub note">검사 공정은 카메라 영상을 분석하지 않습니다. 웹 주문 차량은 체결 판정(실측 데이터 학습 모델)과 품번 확인 결과를, 자체 차량은 미리 넣은 불량 데이터를 표시합니다.</p>
 
       <h2>웹 주문 진행</h2>
-      <p v-if="!webUnits.length && !webRacks.length" class="sub">조립 중인 웹 주문이 없습니다.</p>
+      <p v-if="!webUnits.length && !webRacks.length && !webWaiting.length" class="sub">진행 중인 웹 주문이 없습니다.</p>
       <table v-else class="table table-sm">
         <tbody>
           <tr v-for="r in webRacks" :key="r.id" @click="selected = r.id"><td><span class="badge info">{{ r.exts.join(', ') }}</span></td><td>{{ r.id }}</td><td class="sub">{{ PHASE[r.phase] }}</td></tr>
-          <tr v-for="r in webUnits" :key="r.id" @click="selected = r.id"><td><span class="badge info">{{ r.ext }}</span></td><td>{{ r.vehicle }}</td><td class="sub">L{{ r.line }} {{ r.at || '이동 중' }}</td></tr>
+          <tr v-for="r in webUnits" :key="r.id" @click="selected = r.id"><td><span class="badge info">{{ r.ext }}</span></td><td>{{ r.vehicle }}</td><td class="sub">L{{ r.line }} {{ r.at === 'NG' ? '불량 구역' : r.at || '이동 중' }}</td></tr>
+          <tr v-for="u in webWaiting" :key="u.ext"><td><span class="badge info">{{ u.ext }}</span></td><td>{{ u.vehicle }}</td><td class="sub">L{{ u.k }} 투입 대기</td></tr>
         </tbody>
       </table>
 
