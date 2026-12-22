@@ -24,7 +24,8 @@ WARM, SHIFT, STUCK = 900.0, 8 * 3600.0, 1800.0
 SEEDS, SEEDS_CAUSE = 12, 20
 DELAYS: list[float] = []
 # 이름: (불량 간격, 고장 간격, 관제 반응 시간)
-FACTORY = {"불량만": (9, 0.0, None), "불량 + 고장, 관제 30초": (9, 1800.0, 30.0), "불량 + 고장, 관제 없음": (9, 1800.0, None)}
+FACTORY = {"불량만": (9, 0.0, None), "불량 + 고장, 관제 30초": (9, 1800.0, 30.0), "불량 + 고장, 관제 없음": (9, 1800.0, None),
+           "불량 + 고장, 관제 30초, 예비 없음": (9, 1800.0, 30.0)}
 CAUSE = ("지연 없음", "평균값으로 고정", "MoRoOp에서 뽑기")
 
 
@@ -37,7 +38,8 @@ def load():
 def factory(name, seed):
     ng, mtbf, react = FACTORY[name]
     d, dt, i = load(), 0.1, 0
-    f = L.Factory(3, L.Params(ng_every=ng, op_spread=0.10, amr_mtbf=mtbf, react=react, load_delay=lambda r: r.choice(d)), seed)
+    f = L.Factory(3, L.Params(ng_every=ng, op_spread=0.10, amr_mtbf=mtbf, react=react, spare="예비 없음" not in name,
+                              load_delay=lambda r: r.choice(d)), seed)
     base, last = None, [(0, 0.0)] * 3
     while f.now < WARM + SHIFT:
         f.tick(dt)

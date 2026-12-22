@@ -21,20 +21,30 @@
    "case": "불량 + 고장, 관제 30초",
    "lines": 36,
    "stuck": 0,
-   "good_per_h": 109.5,
-   "sd": 2.2,
-   "min": 105.0,
-   "ng_per_h": 13.7,
+   "good_per_h": 114.0,
+   "sd": 4.9,
+   "min": 106.8,
+   "ng_per_h": 14.2,
    "stuck_last_h": []
   },
   {
    "case": "불량 + 고장, 관제 없음",
    "lines": 36,
    "stuck": 0,
-   "good_per_h": 81.0,
-   "sd": 4.3,
-   "min": 73.6,
+   "good_per_h": 80.6,
+   "sd": 5.2,
+   "min": 70.4,
    "ng_per_h": 10.1,
+   "stuck_last_h": []
+  },
+  {
+   "case": "불량 + 고장, 관제 30초, 예비 없음",
+   "lines": 36,
+   "stuck": 0,
+   "good_per_h": 81.9,
+   "sd": 8.0,
+   "min": 67.9,
+   "ng_per_h": 10.2,
    "stuck_last_h": []
   }
  ],
