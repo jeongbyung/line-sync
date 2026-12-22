@@ -4,6 +4,7 @@ import api, { errorText } from '../api'
 import DataBadge from '../components/DataBadge.vue'
 import EmptyState from '../components/EmptyState.vue'
 import IncidentPanel from '../components/IncidentPanel.vue'
+import SafetyVideos from '../components/SafetyVideos.vue'
 import { dt } from '../fmt'
 import { useAuthStore } from '../stores/auth'
 import { useSimState } from '../useSimState'
@@ -17,6 +18,7 @@ const error = ref('')
 const demo = ref({ line: 2, code: 'path' })
 const notice = ref('')
 const usedUp = computed(() => demo.value.code === 'drive' && state.value.lines?.find((l) => l.k === demo.value.line)?.drive_down)
+const lastCode = computed(() => (rows.value.find((r) => ['OPEN', 'ACTING'].includes(r.status)) || rows.value[0])?.code)
 let timer
 
 const sec = (s) => (s == null ? '-' : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`)
@@ -68,6 +70,8 @@ onUnmounted(() => clearInterval(timer))
       <div class="panel kpi"><span class="label">첫 조치까지</span><span class="value">{{ sec(sum.response_avg) }}</span><span class="sub">고장부터 관제자가 누르기까지 평균</span></div>
       <div class="panel kpi" :class="{ warn: sum.unattended }"><span class="label">조치 없이 지나간 고장</span><span class="value">{{ sum.unattended }}</span><span class="sub">현장에서 뒤늦게 발견</span></div>
     </div>
+
+    <SafetyVideos :code="lastCode" />
 
     <section class="panel">
       <h2>고장 이력</h2>
