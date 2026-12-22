@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import api, { errorText } from '../api'
 import DataBadge from '../components/DataBadge.vue'
+import LineMap from '../components/LineMap.vue'
 
 // 관제(시뮬레이션)가 보내는 레이아웃과 실시간 상태를 2D로 그린다. 좌표는 미터, 위쪽이 +y.
 const layout = ref(null)
@@ -42,7 +43,8 @@ async function loadState() {
     const { data } = await api.get('/sim/state/')
     state.value = { robots: [], cells: [], ...data }
     error.value = ''
-    if (data.online && !layout.value) await loadLayout()
+    // 처음 연결됐거나 시뮬레이션이 다른 공장(셀 ↔ 3라인)으로 바뀌면 지도를 다시 받는다
+    if (data.online && (!layout.value || (layout.value.kind || 'cell') !== (data.kind || 'cell'))) await loadLayout()
   } catch (e) { error.value = errorText(e) }
 }
 
@@ -112,18 +114,20 @@ onUnmounted(() => clearInterval(timer))
       <div>
         <h1>공장 지도 <DataBadge kind="sim" /></h1>
         <div class="sub">
-          관제(시뮬레이션)가 0.5초마다 보내는 AMR 위치와 셀 상태 ·
+          관제(시뮬레이션)가 0.5초마다 보내는 차량 위치와 공정 상태 ·
           <span v-if="state.online" class="badge ok">연결됨</span>
           <span v-else class="badge neutral">시뮬레이션 꺼짐</span>
-          <template v-if="state.online"> · 시뮬 시각 {{ Math.floor(state.t / 60) }}분 {{ Math.floor(state.t % 60) }}초 · 교착 {{ state.deadlocks }}회</template>
+          <template v-if="state.online"> · 시뮬 시각 {{ Math.floor(state.t / 60) }}분 {{ Math.floor(state.t % 60) }}초 <template v-if="state.kind !== 'line3'"> · 교착 {{ state.deadlocks }}회</template></template>
         </div>
       </div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
 
     <div v-if="!layout" class="panel empty">
-      시뮬레이션이 아직 연결되지 않았습니다. 시뮬레이션 PC에서 <code>run_web.py</code> 또는 <code>isaac_factory.py --web</code>을 실행하면 지도가 나타납니다.
+      시뮬레이션이 아직 연결되지 않았습니다. 시뮬레이션 PC에서 <code>run_line.py --web</code> 또는 <code>isaac_line.py --web</code>을 실행하면 지도가 나타납니다.
     </div>
+
+    <LineMap v-else-if="layout.kind === 'line3'" :layout="layout" :state="state" />
 
     <div v-else class="map-grid">
       <section class="panel map-panel">

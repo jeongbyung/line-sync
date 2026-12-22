@@ -169,6 +169,7 @@ class WebBridge:
                         self.held.add(wo)
                         self.stats.held += 1
                         self.log(f"[bridge] {wo} HOLD: {hold}")
+                    self._after_post(body["event_type"], wo)
                     break
                 except urllib.error.HTTPError as e:      # 4xx는 다시 보내도 같다
                     self._error(f"{path} {body['event_type']} → {e.code} {e.read()[:200]!r}")
@@ -177,6 +178,9 @@ class WebBridge:
                 except (urllib.error.URLError, OSError) as e:
                     self._error(f"{path} {body['event_type']}: {e}")
                 time.sleep(0.5 * (attempt + 1))
+
+    def _after_post(self, event_type: str, wo: str | None) -> None:
+        """이벤트를 웹이 받은 뒤 할 일 (전송 스레드에서 부른다). 3라인 브리지가 판정을 읽어 올 때 쓴다."""
 
     def _error(self, msg: str) -> None:
         self.stats.failed += 1
