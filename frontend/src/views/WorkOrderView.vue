@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import { partImage } from '../assets'
@@ -38,7 +38,21 @@ async function addNote() {
   } catch (e) { error.value = errorText(e) }
 }
 
-onMounted(load)
+// 5초마다 상태·타임라인만 다시 읽는다. 체결 결과가 새로 생기거나 판정이 바뀐 때만 비교 자료까지 다시 읽어
+// 보고 있던 차트 선택과 입력 중인 메모가 지워지지 않게 한다.
+let timer
+async function refresh() {
+  const code = route.params.code
+  try {
+    const { data } = await api.get(`/work-orders/${code}/`)
+    if (code !== route.params.code || !wo.value) return
+    if (data.fastening?.judgement !== wo.value.fastening?.judgement) await load()
+    else wo.value = data
+  } catch { /* 다음 주기에 다시 시도 */ }
+}
+
+onMounted(() => { load(); timer = setInterval(refresh, 5000) })
+onUnmounted(() => clearInterval(timer))
 watch(() => route.params.code, load)
 </script>
 
@@ -82,6 +96,7 @@ watch(() => route.params.code, load)
             <tr><th>기준 곡선 최대 편차</th><td>{{ wo.fastening.max_deviation }}</td></tr>
             <tr><th>로트</th><td>{{ wo.fastening.lot_no }}</td></tr>
           </tbody></table>
+          <p v-if="cmp?.screw_run_id" class="sub" style="margin-top:8px">파형은 PyScrew 실측 <RouterLink :to="`/screw-runs/${cmp.screw_run_id}`">체결 기록 #{{ cmp.screw_run_id }}</RouterLink>이고, 이 차량과의 연결은 시연용입니다.</p>
           <template v-if="cmp?.available">
             <h3 style="margin-top:16px">기준 곡선 비교</h3>
             <CurveChart :curve="cmp.curve" :reference="cmp.reference_curve" :compare="picked?.curve" :worst-pct="cmp.worst_position_pct" />

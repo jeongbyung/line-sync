@@ -13,6 +13,7 @@ import math
 import random
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -140,6 +141,10 @@ class Command(BaseCommand):
             ("V028", "A", 16, "req", None, None), ("V029", "B", 24, "req", None, None),
             ("V030", "A", 35, "req", None, None),
         ]
+        # 시뮬레이션 연동(rmf)에서는 웹 mock이 운반 중으로 둔 차량을 관제가 이어받지 않아 영영 멈춰 있다.
+        # 그래서 V023은 체결 완료로, V024는 배차 대기(로트 L017)로 두고 관제가 실제로 운반하게 한다.
+        if settings.RMF_MODE == "rmf":
+            plan = [(v, c, m, {"handed": "done", "transit": "waiting"}.get(s, s), l, d) for v, c, m, s, l, d in plan]
         mock = MockRmfAdapter()
         for seq, (veh, car, minutes, stage, lot_no, dev) in enumerate(plan, start=18):
             wo = WorkOrder.objects.create(code=f"WO-{seq:03d}", vehicle_no=veh, car_type=car, sequence=seq,
@@ -156,6 +161,8 @@ class Command(BaseCommand):
             )
             apply_event("SUPPLY_REQUESTED", task=task, source="web", occurred_at=t0 - timedelta(minutes=2),
                         payload={"part_no": part.part_no, "lot_no": lot.lot_no})
+            if stage == "waiting":
+                continue
             amr = "AMR-1" if seq % 2 == 0 else "AMR-2"
             if stage == "transit":
                 # 지금 운반 중: 4분 전 출발, 교차로 대기 등으로 RMF가 예상 운반 9분을 보고 → 필요 시각을 넘김(지연 위험 시연)

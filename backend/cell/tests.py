@@ -109,6 +109,7 @@ class AiReportTests(TestCase):
         self.assertEqual(out["meta"]["dropped_items"], 1)
 
 
+@override_settings(RMF_MODE="mock")      # .env가 rmf여도 배차 버튼 테스트가 돌게
 class ApiTests(TestCase):
     fixtures = ["moroop_jobs", "pyscrew_runs", "community"]
 

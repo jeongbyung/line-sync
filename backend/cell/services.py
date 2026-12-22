@@ -69,13 +69,18 @@ def generate_supply_requests(now=None):
     created = []
     orders = WorkOrder.objects.filter(status=WorkOrder.Status.REQUESTED).order_by("sequence")
     for wo in orders:
+        from_lineside = {e.payload.get("part_no") for e in wo.events.filter(event_type="LINESIDE_USED")}
         for part in Part.objects.filter(car_type=wo.car_type):
             if SupplyTask.objects.filter(work_order=wo, part=part).exclude(status=SupplyTask.Status.CANCELLED).exists():
                 continue
+            if part.part_no in from_lineside:
+                continue
             if part.lineside_qty > 0:
-                # 공정 앞 재고로 충당
+                # 공정 앞 재고로 충당. 이벤트로 남겨서 다시 눌러도 같은 차량 몫을 또 빼지 않는다
                 part.lineside_qty -= 1
                 part.save(update_fields=["lineside_qty"])
+                EquipmentEvent.objects.create(work_order=wo, event_type="LINESIDE_USED", source="web",
+                                              payload={"part_no": part.part_no}, occurred_at=now)
                 continue
             lot = Lot.objects.filter(part=part).order_by("received_at").first()
             sec, source = predict_travel_sec(part=part, now=now, queue_len=queue_length(now))

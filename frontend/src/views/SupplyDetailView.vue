@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import { partImage } from '../assets'
@@ -32,7 +32,9 @@ async function advance() {
   try { await api.post(`/supply-tasks/${t.value.id}/events/`); await load() } catch (e) { error.value = errorText(e) }
 }
 
-onMounted(load)
+let timer
+onMounted(() => { load(); timer = setInterval(load, 5000) })
+onUnmounted(() => clearInterval(timer))
 </script>
 
 <template>

@@ -65,7 +65,7 @@
 | GET | `/work-orders/` | 작업지시 목록 (투입 순서) |
 | POST | `/work-orders/` | 차량 투입 계획 등록 `{vehicle_no, car_type, planned_at, sequence?}`. 작업지시 번호·투입 순서는 비우면 다음 번호. 중복 차량·지난 시각은 400 |
 | GET | `/work-orders/<code>/` | 상세: 공급·체결·이벤트·조치 메모 |
-| POST | `/work-orders/<code>/events/` | `AT_STATION`, `FASTENED` 이벤트 (Isaac Sim 연동) |
+| POST | `/work-orders/<code>/events/` | `AT_STATION`, `FASTENED` 이벤트 (Isaac Sim 연동). `FASTENED`면 체결 결과를 만들고 판정한다. 품번 불일치 대기 중이면 409 |
 | GET / POST | `/work-orders/<code>/notes/` | 조치 메모 |
 | GET | `/work-orders/<code>/similar-fastenings/` | 기준 곡선 비교 + DTW 유사 과거 불량 3건 + `past_actions`(비슷한 차량의 당시 재검토 사유·조치, 최대 3대). 자료가 없으면 503 |
 | GET | `/trace/?q=<차량번호 또는 로트번호>` | 차량 → 로트, 로트 → 차량 추적. 빈 검색어 400, 없으면 404 |

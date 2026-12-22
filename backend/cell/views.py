@@ -19,7 +19,7 @@ from rest_framework.response import Response
 
 from accounts.roles import Role, deny_unless, require_role, role_of
 
-from . import ai, recommend, screw, screw_ml, videos
+from . import ai, fastening, recommend, screw, screw_ml, videos
 from .adapters import EVENT_TRANSITIONS, WORK_ORDER_EVENTS, MockRmfAdapter, apply_event, get_adapter
 from .models import (ActionNote, FasteningResult, Follow, Handover, HandoverComment, Interest, KitSupplyJob, Lot,
                      ScrewRun, SupplyTask, WorkOrder)
@@ -48,6 +48,10 @@ def paginate(request, qs, serializer_cls):
 
 
 # =============================================================== 대시보드
+def _dispatched_by(task):
+    return task.events.filter(event_type="DISPATCHED").order_by("-occurred_at", "-id").values_list("source", flat=True).first()
+
+
 @api_view(["GET"])
 def dashboard(request):
     now = timezone.now()
@@ -57,6 +61,9 @@ def dashboard(request):
     active = {}
     for t in (SupplyTask.objects.filter(status__in=ACTIVE_STATUSES).exclude(amr_id="")
               .select_related("work_order").order_by("dispatched_at")):
+        # rmf 모드에서 웹 mock이 배차해 둔 건(시드 데이터 등)은 관제가 운반하지 않으므로 뺀다
+        if settings.RMF_MODE == "rmf" and _dispatched_by(t) == "mock":
+            continue
         active.setdefault(t.amr_id, t)
     ids = sorted(active) if settings.RMF_MODE == "rmf" else settings.AMR_IDS
     amrs = []
@@ -191,6 +198,8 @@ def work_order_events(request, code):
                         status=status.HTTP_409_CONFLICT)
     event = apply_event(event_type, work_order=wo, source=request.data.get("source", "isaac"),
                         payload=request.data.get("payload") or {})
+    if event_type == "FASTENED":
+        fastening.record_result(wo, event.occurred_at)
     return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
 
 
