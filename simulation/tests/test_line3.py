@@ -127,9 +127,12 @@ def test_part_mismatch_is_not_fastened():
 
 
 def test_silent_web_does_not_stop_the_line():
+    """웹이 답하지 않으면 그 차량은 합격이 아니라 불량 적치대로 가고, 라인은 계속 돈다."""
     f = web_factory(lambda u: None, lambda u: None)
     run(f, 1800)
-    assert "VERDICT_TIMEOUT" in types(f, "V001")
+    for v in ("V001", "V002", "V003"):
+        assert types(f, v)[-3:] == ["VERDICT_TIMEOUT", "INSPECT_NG", "NG_STACKED"]
+    assert [d["reason"] for d in f.lines[0].ng] == ["판정 없음 (웹 응답 없음)"] * 3
     assert f.finished > 20 and len(ST) == 6
 
 

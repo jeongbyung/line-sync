@@ -258,7 +258,7 @@ class LineVisual:
         last = ln.last
         show = last is not None and self.f.now - last["t"] < 9.0
         if show:
-            bad = last["result"] == "NG"
+            bad = last["result"] != "OK"
             tx, ty = self.tower[ln.k]
             out.append(("board", "result_ng" if bad else "result_ok", W @ pose(x, 0.95, 2.66)))
             out.append(("lamp", "lamp_r" if bad else "lamp_g", pose(tx, ty, 2.94 if bad else 2.72)))

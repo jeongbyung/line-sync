@@ -6,7 +6,7 @@
   그래서 랙에 실린 웹 차량마다 DISPATCHED → AMR_ARRIVED → HANDOVER_DONE이 같은 AMR로 나간다.
 - ST10에 도착하면 AT_STATION을 보내 품번을 확인한다. 불일치면 조립하지 않고 검사 공정에서 불량으로 뺀다.
 - ST20에서 나사 7개(모듈 4 + 스피커 3)를 다 조이면 FASTENED를 보내고, 웹이 낸 체결 판정을 읽어 둔다.
-  ST30 검사는 그 판정을 결과로 쓴다: '체결 재검토'면 불량 구역으로 뺀다. 카메라 영상을 분석하는 것은 아니다.
+  ST30 검사는 그 판정을 결과로 쓴다: '체결 재검토'이거나 판정을 받지 못하면 불량 구역으로 뺀다. 카메라 영상을 분석하는 것은 아니다.
 - 공급 AMR이 고장 나면 웹에 등록하고, 관제자가 내린 조치(원격 재시도·현장 출동)를 가져와 실행한 뒤 결과를 돌려준다.
   웹이 이 PC로 접속할 필요가 없다. HTTP는 전용 스레드가, 공장에 내리는 명령은 메인 루프(tick)가 맡는다.
 """
@@ -84,7 +84,7 @@ class LineBridge(WebBridge):
             try:
                 _, d = self._request("GET", f"/api/work-orders/{wo}/")
                 j = (d.get("fastening") or {}).get("judgement")
-                self.verdicts[wo] = {"REVIEW": "ng", "OK": "ok", "RETIGHTEN": "ok"}.get(j, "none")
+                self.verdicts[wo] = {"REVIEW": "ng", "NG": "ng", "OK": "ok", "RETIGHTEN": "ok"}.get(j, "none")
                 self.log(f"[bridge] {wo} 체결 판정: {(d.get('fastening') or {}).get('judgement_label', '없음')}")
             except (urllib.error.URLError, OSError, ValueError) as e:
                 self._error(f"verdict {wo}: {e}")

@@ -75,7 +75,7 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
           <rect :x="l.ng.x - 0.8" :y="Y(l.ng.y + 0.3)" width="4.4" height="1.55" rx="0.2" class="ng-zone" />
           <text :x="l.ng.x + 2.1" :y="Y(l.ng.y - 0.48) + 0.32" class="ng-text">불량 {{ l.s?.ng.length ?? 0 }}</text>
           <g v-if="recent(l.s?.inspect)">
-            <rect :x="l.ng.x - 1.1" :y="Y(l.stations[3].y + 3.05)" width="2.2" height="1.05" rx="0.2" :class="['result', l.s.inspect.result === 'NG' ? 'bad' : 'good']" />
+            <rect :x="l.ng.x - 1.1" :y="Y(l.stations[3].y + 3.05)" width="2.2" height="1.05" rx="0.2" :class="['result', l.s.inspect.result === 'OK' ? 'good' : 'bad']" />
             <text :x="l.ng.x" :y="Y(l.stations[3].y + 2.27)" class="result-text">{{ l.s.inspect.result }}</text>
           </g>
 

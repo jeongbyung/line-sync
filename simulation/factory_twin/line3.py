@@ -82,7 +82,7 @@ class Params:
     turn: float = 1.3               # rad/s
     agv_gap: float = 2.75           # AGV 중심 사이 최소 거리 (통로를 따라)
     amr_gap: float = 3.2
-    verdict_wait: float = 20.0      # 웹 판정을 기다리는 최대 시간(시뮬 초). 넘으면 '판정 없음'으로 통과시키고 기록한다
+    verdict_wait: float = 20.0      # 웹 판정을 기다리는 최대 시간(시뮬 초). 넘으면 '판정 없음'으로 불량 적치대에 뺀다
     ng_every: int = 9               # 자체 차량 n대마다 한 대에 불량 데이터를 넣는다 (0이면 안 넣음)
     # 아래는 KPI 실험용 변동 (기본은 끔: 시연은 늘 같게 돈다)
     op_spread: float = 0.0          # 공정 작업 시간의 표준편차 비율
@@ -501,11 +501,13 @@ class Line:
 
     # -------------------------------------------------------------------------------- 공정
     def _rack_with_part(self, st: Station) -> Rack | None:
-        for i in (st.use, 1 - st.use):
+        for i in (0, 1):                                # 검사에서 빠진 차량의 트림은 두 랙 모두에서 건너뛴다 (한쪽만 보면 공정이 멈춘다)
             rk = self.racks[st.name, i]
-            if rk.kind == "trim" and rk.present:        # 검사에서 빠진 차량의 트림은 건너뛴다
+            if rk.kind == "trim" and rk.present:
                 while rk.items and rk.items[0]["unit"].vehicle in self.dropped:
                     rk.items.pop(0)
+        for i in (st.use, 1 - st.use):
+            rk = self.racks[st.name, i]
             if rk.present and not rk.empty and rk.claimed is None:
                 if i != st.use:
                     st.use = i
@@ -698,13 +700,14 @@ class Line:
             if f.now - st.asked < f.p.verdict_wait:
                 return                                   # 웹 판정을 기다린다
             verdict = "none"
-        if verdict == "none":
+        if verdict == "none":                            # 확인 못 한 차량을 합격으로 내보내지 않는다
             f.bus.emit(f.now, "VERDICT_TIMEOUT", line=self.k, vehicle=u.vehicle)
-        if verdict == "ng":
+            a.ng_reason = "판정 없음 (웹 응답 없음)"
+        elif verdict == "ng":
             a.ng_reason = reason or f.ng_reason(u)
         self.last = {"vehicle": u.vehicle, "result": "NG" if verdict == "ng" else "OK" if verdict == "ok" else "판정 없음",
-                     "reason": a.ng_reason if verdict == "ng" else "", "t": f.now}
-        f.bus.emit(f.now, "INSPECT_NG" if verdict == "ng" else "INSPECT_OK", line=self.k, vehicle=u.vehicle,
+                     "reason": a.ng_reason or "", "t": f.now}
+        f.bus.emit(f.now, "INSPECT_OK" if verdict == "ok" else "INSPECT_NG", line=self.k, vehicle=u.vehicle,
                    external_id=u.external_id, reason=self.last["reason"])
         st.state = "done"
         self._leave(st, a)
