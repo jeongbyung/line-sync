@@ -309,6 +309,27 @@ def test_arms_reach_every_job():
             arm.at(1.0)
 
 
+@pytest.mark.parametrize("st, part", [("ST10", "module"), ("ST20", "speaker"), ("ST40", "trim")])
+def test_two_arms_never_touch(st, part):
+    """팔이 두 대인 공정: 한 팔이 일하는 내내 쉬는 팔과 10 cm 넘게 떨어져 있다. 손에 든 부품도 센다."""
+    from factory_twin.isaac.clearance import capsules, gap
+    from factory_twin.isaac.line_arms import FASTEN, Arm, plan
+    from factory_twin.line3 import RACK_CAP, Op
+    H, D = Arm(st, "handler"), Arm(st, "driver")
+    picks = [Op("pick", 0, 1, data={"part": part, "rack": r, "taken": t}) for r in (0, 1) for t in range(RACK_CAP[part])]
+    jobs = {H: picks + ([Op("connector", 0, 1)] if st == "ST20" else []),
+            D: [Op("screw", 0, 1, data={"i": i, "n": len(FASTEN[st])}) for i in range(len(FASTEN[st]))]}
+    for arm, other in ((H, D), (D, H)):
+        still = capsules(other)
+        for op in jobs[arm]:
+            assert plan(arm, op)
+            for i in range(41):
+                k = i / 40
+                arm.at(k)
+                g = gap(capsules(arm, part if op.name == "pick" and 0.28 <= k <= 0.84 else None), still)
+                assert g > 0.10, (st, op.name, op.data, k, round(g, 3))
+
+
 def test_door_leans_back_and_tools_follow():
     """도어는 로봇 반대쪽으로 15도 눕고, 나사 공구는 그 면에 수직으로 들어간다."""
     import numpy as np

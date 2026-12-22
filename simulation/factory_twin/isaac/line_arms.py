@@ -32,15 +32,16 @@ FASTEN = {"ST10": [(0.04 - 0.29, 0.122, 0.47), (0.04 + 0.29, 0.122, 0.19), (0.04
                    for a in (90, 210, 330)],
           "ST40": [(-0.20, 0.224, 0.33), (0.32, 0.224, 0.33)]}
 
-# 로봇 밑동: 공정 중심 기준 (dx, y, 높이), 공구, 도는 쪽(+1 반시계, -1 시계), 대기 방향(rad)
+# 로봇 밑동: 공정 중심 기준 (dx, y, 높이), 공구, 대기 방향(rad), 어깨·손목 자세 계열, 대기할 때 뻗는 거리와 높이
+# 팔이 두 대인 공정은 한 팔이 일하는 동안 쉬는 팔과 15 cm 이상 떨어지도록 자리와 대기 자세를 정했다 (clearance.py로 확인)
 ARMS = {
     ("ST00", "handler"): dict(dx=0.0, y=1.00, h=0.55, tool="vacuum", home=math.pi, cfg=(1, 1)),
-    ("ST10", "handler"): dict(dx=-0.33, y=0.96, h=0.55, tool="vacuum", home=math.pi, cfg=(1, 1)),
-    ("ST10", "driver"): dict(dx=0.55, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
-    ("ST20", "handler"): dict(dx=-0.33, y=0.96, h=0.55, tool="vacuum_s", home=math.pi, cfg=(1, 1)),
-    ("ST20", "driver"): dict(dx=0.55, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
-    ("ST40", "handler"): dict(dx=-0.33, y=0.96, h=0.55, tool="vacuum", home=math.pi, cfg=(1, 1)),
-    ("ST40", "driver"): dict(dx=0.55, y=0.94, h=0.55, tool="nutrunner", home=-math.pi / 2, cfg=(1, 1)),
+    ("ST10", "handler"): dict(dx=-0.50, y=1.05, h=0.55, tool="vacuum", home=2.9, cfg=(1, 1), rest=(0.62, 1.50)),
+    ("ST10", "driver"): dict(dx=0.75, y=0.94, h=0.55, tool="nutrunner", home=-1.3, cfg=(1, -1)),
+    ("ST20", "handler"): dict(dx=-0.50, y=1.05, h=0.55, tool="vacuum_s", home=2.9, cfg=(1, 1), rest=(0.62, 1.50)),
+    ("ST20", "driver"): dict(dx=0.75, y=0.94, h=0.55, tool="nutrunner", home=-1.3, cfg=(1, -1)),
+    ("ST40", "handler"): dict(dx=-0.50, y=1.05, h=0.55, tool="vacuum", home=2.9, cfg=(1, 1), rest=(0.62, 1.50)),
+    ("ST40", "driver"): dict(dx=0.75, y=0.94, h=0.55, tool="nutrunner", home=-1.3, cfg=(1, -1)),
     ("ST50", "handler"): dict(dx=0.66, y=0.96, h=0.55, tool="vacuum", home=math.pi / 2, cfg=(1, 1)),
     ("NG", "handler"): dict(dx=0.95, y=NG_POCKET[1], h=0.55, tool="vacuum", home=math.pi / 2, cfg=(1, 1)),
 }
@@ -127,6 +128,7 @@ class Arm:
         self.xyz = (x0 + c["dx"], c["y"], c["h"])
         self.base = pose(*self.xyz)
         self.home_dir = c["home"]
+        self.rest = c.get("rest", (0.42 if role == "handler" else 0.32, 1.30))
         self.q = np.array([self.home_dir - math.pi, -1.9, 2.2, -0.3 - math.pi / 2 + 1.27, -math.pi / 2, 0.0])
         h = ik(self.home_flange(), self.base, self.q, self.cfg)
         self.home_q = self.q = h if h is not None else self.q
@@ -142,7 +144,7 @@ class Arm:
         return T
 
     def home_flange(self):
-        return self.radial(self.home_dir, 0.42 if self.role == "handler" else 0.32, 1.30)
+        return self.radial(self.home_dir, *self.rest)
 
     def solve(self, poses):
         """(진행률, 플랜지 자세, 정지 여부) 목록 → 관절 키프레임. 못 닿으면 None."""
