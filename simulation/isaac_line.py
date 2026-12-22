@@ -90,7 +90,8 @@ def view_of(name, line=HOME_LINE):
         if not bad:
             return view_of("supply", line)
         _, a = max(bad, key=lambda la: la[1].fault.t0)
-        return (a.x - 6.5, a.y - 1.2, 4.2), (a.x, a.y, 0.9)
+        side = -6.5 if a.x - 6.5 > scene["bounds"][0] + 0.5 else 6.5       # 서쪽 끝에서는 벽에 가리지 않게 동쪽에서 본다
+        return (a.x + side, a.y - 1.2, 4.2), (a.x, a.y, 0.9)
     return {
         "overview": ((8.0, -30.0, 34.0), (21.0, mid - 1.0, 0.0)),
         "line": ((-7.0, ly - 9.0, 8.5), (13.0, ly + 1.0, 0.5)),
