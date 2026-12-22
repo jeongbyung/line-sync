@@ -56,8 +56,9 @@ def build_context(now=None):
         })
 
     holds = [
-        {"work_order": w.code, "vehicle": w.vehicle_no, "reason": w.hold_reason}
-        for w in WorkOrder.objects.filter(status=WorkOrder.Status.HOLD)
+        {"work_order": w.code, "vehicle": w.vehicle_no, "reason": w.hold_reason,
+         "lots": [t.lot.lot_no for t in w.supply_tasks.all() if t.lot]}
+        for w in WorkOrder.objects.filter(status=WorkOrder.Status.HOLD).prefetch_related("supply_tasks__lot")
     ]
 
     notes = [
@@ -114,11 +115,11 @@ def rule_based_report(context):
 def _known_refs(context):
     refs = set()
     for s in context["supply_risks"]:
-        refs.update(filter(None, [s["id"], s["work_order"], s["vehicle"], s["lot"]]))
+        refs.update(filter(None, [s["id"], s["work_order"], s["vehicle"], s["lot"], s.get("amr")]))
     for r in context["fastening_reviews"]:
         refs.update([r["work_order"], r["vehicle"], r["lot"]])
     for h in context["holds"]:
-        refs.update([h["work_order"], h["vehicle"]])
+        refs.update([h["work_order"], h["vehicle"], *h.get("lots", [])])
     for r in context.get("equipment_incidents", []):
         refs.update([r["id"], r["amr"]])
     return refs
@@ -142,6 +143,18 @@ def validate_report(report, context):
     return clean, dropped
 
 
+def keep_holds(report, context):
+    """체결 대기 건은 AI가 빠뜨렸거나 검증에서 지워졌어도 인계서에 남긴다. 채워 넣은 건수를 돌려준다."""
+    cited = {r for item in report["holds"] for r in item["ref"]}
+    missing = [h for h in context["holds"] if not cited & {h["work_order"], h["vehicle"]}]
+    report["holds"] += [_hold_item(h) for h in missing]
+    return len(missing)
+
+
+def _hold_item(h):
+    return {"ref": [h["work_order"]], "issue": h["reason"], "action": "공급 로트 품번 재확인"}
+
+
 def fallback_report(context):
     """GMS 실패 시 규칙 기반으로 같은 형식을 채운다."""
     return {
@@ -157,7 +170,7 @@ def fallback_report(context):
              "action": "파형 확인 후 재체결 여부 판정"}
             for r in context["fastening_reviews"]
         ],
-        "holds": [{"ref": [h["work_order"]], "issue": h["reason"], "action": "공급 로트 품번 재확인"} for h in context["holds"]],
+        "holds": [_hold_item(h) for h in context["holds"]],
         "equipment_incidents": [
             {"ref": [r["id"], r["amr"]], "issue": _incident_text(r),
              "action": "같은 AMR의 재발 여부 확인" if r["resolution"] else "복구 상태 확인"}
@@ -199,7 +212,8 @@ def generate_report(memo="", now=None):
     try:
         raw = call_gms(context, memo)
         after, dropped = validate_report(raw, context)
-        meta.update(source="gms", dropped_items=dropped)
+        added = keep_holds(after, context)
+        meta.update(source="gms", dropped_items=dropped, added_holds=added)
     except Exception as exc:  # 네트워크·키·JSON 오류 모두 규칙 기반으로 대체
         after = fallback_report(context)
         meta.update(source="fallback", error=str(exc)[:200], dropped_items=0)
