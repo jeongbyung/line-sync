@@ -56,7 +56,7 @@ onUnmounted(() => clearInterval(timer))
       <div class="grid grid-4">
         <div class="panel kpi"><span class="ico">↗</span><span class="label">진행 중 작업지시</span><span class="value">{{ d.work_orders_in_progress }}</span><span class="sub">공급부터 체결까지 진행 중</span></div>
         <div class="panel kpi danger"><span class="ico">!</span><span class="label">공급 지연 위험</span><span class="value">{{ d.supply_danger }}</span><span class="sub">주의 {{ d.supply_warn }}건 · 진행 {{ d.supply_open }}건</span></div>
-        <div class="panel kpi warn"><span class="ico">✓</span><span class="label">체결 재검토 대기</span><span class="value">{{ d.review_pending }}</span><span class="sub">기준 곡선 편차 초과</span></div>
+        <div class="panel kpi warn"><span class="ico">✓</span><span class="label">체결 재검토 대기</span><span class="value">{{ d.review_pending }}</span><span class="sub">학습 모델이 다시 볼 차량으로 분류</span></div>
         <div class="panel kpi danger"><span class="ico">!</span><span class="label">품번 불일치 대기</span><span class="value">{{ d.holds }}</span><span class="sub">체결 전에 멈춘 차량</span></div>
       </div>
 

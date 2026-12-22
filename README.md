@@ -184,7 +184,7 @@ erDiagram
 
 ```
 공급 위험   = 위험도(위험 3, 주의 2) + max(0, −납기 여유초 / 600)      # 여유 −10분이면 +1
-체결 재검토 = 위험도 + min(최대 편차 / (재검토 기준 × 1.5), 2) / 2      # 최대 +1
+체결 재검토 = 위험도(점수 0.9 이상이면 3, 그 밖은 2) + 모델 위험 점수(0~1)
 체결 대기   = 3.5 (품번 불일치로 멈춘 차량은 항상 상위)
 관심 가산   = +1.0 (공급 부품이 내 관심 부품이거나, 유사 과거 불량이 내 관심 불량 유형이면)
 ```
@@ -334,6 +334,8 @@ erDiagram
 | ![](docs/images/dash.png) | ![](docs/images/kitjobs.png) |
 | **체결 상세** | **교대 인계 상세** |
 | ![](docs/images/screwrun_detail.png) | ![](docs/images/handover4.png) |
+| **공장 지도 (시뮬레이션 실행 중)** | **새로 등록한 차량의 체결 결과** |
+| ![](docs/images/factory_map.png) | ![](docs/images/new_vehicle.png) |
 
 ### 배운 점과 어려웠던 점
 
