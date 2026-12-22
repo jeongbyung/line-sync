@@ -22,7 +22,8 @@ const canAct = (i) => online.value && auth.can('production') && i.state === 'dow
 // 먼저 권하는 조치: 원격으로 풀 수 있는 등급이고 아직 실패한 적이 없으면 재시도, 아니면 현장 출동
 const advice = (i) => (i.level === 'CRITICAL' && !failedRetry(i) ? 'retry' : 'dispatch')
 const reason = (i) => (failedRetry(i) ? '재시도가 실패했습니다. 사람이 가서 통로를 비워야 합니다.'
-  : i.level === 'CRITICAL' ? '원격으로 풀 수 있는 고장입니다.' : '구동부 고장은 원격으로 풀리지 않습니다.')
+  : i.level === 'CRITICAL' ? '원격으로 풀 수 있는 고장입니다.' : '구동부 고장은 원격으로 풀리지 않습니다. 작업자가 빼내고 예비 AMR을 넣습니다.')
+const line = (i) => props.state.lines?.find((l) => l.k === i.line)
 const sec = (s) => (s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`)
 
 async function load() {
@@ -72,6 +73,7 @@ onUnmounted(() => { closed = true; clearTimeout(timer) })
           </li>
         </ul>
         <p v-else class="sub">시뮬레이션이 꺼져 있어 실시간 값을 받지 못합니다.</p>
+        <p v-if="line(i)?.worker?.out" class="sub">작업자가 통로에 있어 가까운 AMR이 서행합니다.</p>
         <ul v-if="i.actions.length" class="acts">
           <li v-for="a in i.actions" :key="a.id">
             <span class="badge" :class="{ FAILED: 'danger', SUCCEEDED: 'ok' }[a.status] || 'info'">{{ a.status_label }}</span>
@@ -86,7 +88,7 @@ onUnmounted(() => { closed = true; clearTimeout(timer) })
           <button type="button" class="btn" :class="advice(i) === 'dispatch' ? 'btn-primary' : 'btn-outline-secondary'" :disabled="!canAct(i)" @click="act(i, 'dispatch')">배차 제외 + 현장 출동</button>
         </div>
         <p v-if="!auth.can('production')" class="sub">조치는 생산 관리자만 할 수 있습니다.</p>
-        <p v-else-if="live(i)" class="sub">조치하지 않으면 약 {{ sec(live(i).auto_sec) }} 뒤 현장에서 발견됩니다.</p>
+        <p v-else-if="live(i)" class="sub">조치하지 않으면 약 {{ sec(live(i).auto_sec) }} 뒤 현장에서 {{ i.level === 'FATAL' ? '발견해 작업자를 부릅니다' : '발견됩니다' }}.</p>
       </div>
     </section>
     <section v-for="i in finished" :key="'f' + i.id" class="panel incident good">

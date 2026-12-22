@@ -16,6 +16,7 @@ const sum = ref(null)
 const error = ref('')
 const demo = ref({ line: 2, code: 'path' })
 const notice = ref('')
+const usedUp = computed(() => demo.value.code === 'drive' && state.value.lines?.find((l) => l.k === demo.value.line)?.drive_down)
 let timer
 
 const sec = (s) => (s == null ? '-' : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`)
@@ -52,7 +53,8 @@ onUnmounted(() => clearInterval(timer))
         <span class="sub">시연용 고장 내기</span>
         <select v-model.number="demo.line" class="form-select form-select-sm" aria-label="라인"><option v-for="k in 3" :key="k" :value="k">라인 {{ k }}</option></select>
         <select v-model="demo.code" class="form-select form-select-sm" aria-label="고장 종류"><option value="path">주행 경로 이탈</option><option value="drive">구동부 이상</option></select>
-        <button class="btn btn-sm btn-outline-secondary" :disabled="!auth.can('production') || !state.online">발생</button>
+        <button class="btn btn-sm btn-outline-secondary" :disabled="!auth.can('production') || !state.online || usedUp">발생</button>
+        <span v-if="usedUp" class="sub">이 라인은 예비 AMR을 이미 썼습니다.</span>
       </form>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
