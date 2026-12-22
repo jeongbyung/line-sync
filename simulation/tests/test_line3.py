@@ -443,6 +443,27 @@ def test_amrs_slow_down_and_never_hit_the_worker(t):
     assert near and ft.state == "done"
 
 
+@pytest.mark.parametrize("code", ["drive", "path"])
+@pytest.mark.parametrize("t", list(range(100, 420, 23)))
+def test_worker_never_walks_through_an_amr(t, code):
+    f = Factory(1, Params())
+    ln, w = f.lines[0], f.lines[0].worker
+    run(f, t)
+    ft = f.fault_now(1, code)
+    _, a = f.amr(ft.robot)
+    ln.act(a, "dispatch")
+    met = 0
+    while f.now < t + 420:
+        f.tick(0.1)
+        for b in ln.amrs:
+            dx, dy, c, s = w.x - b.x, w.y - b.y, math.cos(b.yaw), math.sin(b.yaw)
+            half = 0.62 if b.rack else 0.42
+            assert abs(dx * c + dy * s) > 0.70 + 0.2 or abs(dy * c - dx * s) > half + 0.2, (f.now, b.id, b.phase, w.mode, (w.x, w.y), (b.x, b.y))
+        if ft.state == "manual" and not met:
+            met = math.dist((w.x, w.y), (a.x, a.y))
+    assert ft.state == "done" and not w.out and (code == "path" or met < 3)
+
+
 def test_unattended_fault_is_found_late():
     f, _ = fault_factory(amr_mttr=300.0)
     ft = f.fault_now(1, "path")

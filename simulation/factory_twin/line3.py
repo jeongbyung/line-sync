@@ -283,7 +283,8 @@ SERVICE_Y, SERVICE_IN = 5.65, 2.0
 # 구동부가 나간 AMR은 동쪽 칸으로 빼서 AS를 기다리게 하고, 서쪽 칸에 세워 둔 예비 AMR이 대신 들어온다.
 # 그 자리에서 고칠 수 없는 고장이라 그날은 돌아오지 않는다. 라인마다 한 번까지만 다룬다 (예비차가 또 고장 나는 경우는 다루지 않음)
 OUT_BAY, SPARE_BAY = "E", "W"
-WORKER_HOME, WORKER_V = (31.4, 7.6), 1.4        # 작업자 대기 자리와 걷는 속도 (m/s)
+WORKER_HOME, WORKER_V = (31.4, 8.2), 1.4        # 작업자 대기 자리와 걷는 속도 (m/s)
+CROSS_X, CROSS_Y = (28.4, 28.0, 27.5, 27.0), 8.2     # 작업자가 슈퍼마켓 쪽 AMR 통로를 건너는 자리들과 건너기 전에 서는 y
 AISLE = (-1.6, 28.0)                            # 두 AMR 통로 사이 작업자 길의 x 범위 (y는 SERVICE_Y)
 
 
@@ -344,6 +345,8 @@ class Worker:
         self.x, self.y = self.home
         self.yaw, self.mode = -math.pi / 2, "idle"      # idle | walk | push | work
         self.soon = False
+        self.held = 0.0
+        self.cross: tuple | None = None                 # 건너는 중이면 도착할 자리
         self.jobs: list = []                            # 맡은 AMR. 맨 뒤가 지금 하는 일
 
     @property
@@ -360,33 +363,97 @@ class Worker:
         return min(max(a.x, AISLE[0]), AISLE[1]), self.aisle
 
     def travel(self, a) -> float:
-        return math.dist((self.x, self.y), self.beside(a)) / WORKER_V
+        """a 곁까지 걷는 시간. 통로를 건너기 전에 살피는 시간 5초를 더한다."""
+        to, at = self.beside(a), (self.x, self.y)
+        if self._outside(at):
+            g = (CROSS_X[0], self.aisle - SERVICE_Y + CROSS_Y)
+            return (math.dist(at, g) + CROSS_Y - SERVICE_Y + math.dist((g[0], self.aisle), to)) / WORKER_V + 5.0
+        return math.dist(at, to) / WORKER_V
 
-    def tick(self, dt: float, now: float, p: Params) -> None:
+    def _outside(self, p) -> bool:
+        """AMR이 도는 고리의 바깥(북쪽·동쪽)인가."""
+        return p[1] > self.aisle + 1.9 or p[0] > 29.95
+
+    def _clear(self, x: float, amrs) -> bool:
+        """x에서 슈퍼마켓 쪽 통로를 건너도 되는가: 차체가 걸치지 않고, 다가오는 차도 멈출 거리가 있다."""
+        lane = self.aisle - SERVICE_Y + Y_MKT
+        for b in amrs:
+            far = b.x - x + (max(0.0, lane - b.y) if b.x > 29.0 else 0.0)          # 동쪽 통로에서 올라오는 차까지
+            if not b.off and (b.x > 29.0 or abs(b.y - lane) < 1.6) and -1.3 < far < 1.45 + 2.5 * b.v:
+                return False
+        return True
+
+    @staticmethod
+    def _hits(p, b) -> bool:
+        """p에 서면 차 b(실은 랙 포함)에 몸이 닿는가."""
+        dx, dy, c, n = p[0] - b.x, p[1] - b.y, math.cos(b.yaw), math.sin(b.yaw)
+        return abs(dx * c + dy * n) < 0.95 and abs(dy * c - dx * n) < (0.87 if b.rack else 0.67)
+
+    def _via(self, to, amrs) -> tuple:
+        """to로 가기 위해 지금 향할 자리. 고리 안팎을 오갈 때는 통로 앞에 서서 비었는지 보고 곧게 건넌다."""
+        at = (self.x, self.y)
+        if self.cross is None:
+            if self._outside(at) == self._outside(to):      # 정비 구역에 넣은 차를 돌아서 자리로 간다
+                return (min(self.x, 30.1), self.home[1]) if to == self.home and self.x < 30.6 and self.y < self.home[1] - .05 else to
+            north, south = self.aisle - SERVICE_Y + CROSS_Y, self.aisle
+            here, there = (north, south) if self._outside(at) else (south, north)
+            x = next((x for x in CROSS_X if self._clear(x, amrs)), None)
+            if x is None:
+                return (at if abs(self.y - here) < 0.05 else (CROSS_X[0], here))
+            if math.dist(at, (x, here)) > 0.02:
+                return x, here
+            self.cross = (x, there)
+        return self.cross
+
+    def tick(self, dt: float, now: float, p: Params, amrs) -> None:
         a = self.job
         self.soon = a is not None and (a.fault.state != "called" or p.call_sec - (now - a.fault.since) <= self.travel(a) + 5.0)
+        pushing = a is not None and (a.fault.state == "manual" and not a.script or a.phase == "SERVICE")
         if a is None:
             to, face = self.home, None
         elif a.fault.state == "called":                 # 정해진 시각에 닿도록 출발한다
             to = self.beside(a) if p.call_sec - (now - a.fault.since) <= self.travel(a) + 2.0 else (self.x, self.y)
             face = (a.x, a.y)
-        elif a.fault.state == "manual" and not a.script or a.phase == "SERVICE":      # 통로에서는 뒤에서 민다
-            to, face = (a.x - 1.25 * math.cos(a.yaw), a.y - 1.25 * math.sin(a.yaw)), (a.x, a.y)
+        elif pushing:                                   # 통로에서는 뒤에서 민다
+            c, n = math.cos(a.yaw), math.sin(a.yaw)
+            to, face = (a.x - 1.3 * c, a.y - 1.3 * n), (a.x, a.y)
+            along, side = (self.x - a.x) * c + (self.y - a.y) * n, (self.y - a.y) * c - (self.x - a.x) * n
+            if along > -0.97 and abs(side) < 2.5:       # 옆에 있으면 차체를 돌아 뒤로 간다
+                side = math.copysign(max(1.1, min(1.25, abs(side))), side)
+                to = (a.x - c - side * n, a.y - n + side * c)
         else:
             to, face = self.beside(a), (a.x, a.y)
+            if abs(self.y - self.aisle) > 0.3 and not self._outside((self.x, self.y)):       # 차 뒤에 있었으면 옆으로 먼저 비켜선다
+                to = (self.x, self.aisle)
+        goal = to
+        at = (self.x, self.y)
+        if self.cross or not pushing or (self._outside(at) and math.dist(at, (a.x, a.y)) > 3.0):      # 건너던 중이면 마저 건넌다
+            to = self._via(to, amrs)
         d, step = math.dist((self.x, self.y), to), WORKER_V * dt
         walking = d > 1e-3
         if walking:
             want = math.atan2(to[1] - self.y, to[0] - self.x)
             k = min(1.0, step / d)
-            self.x, self.y = self.x + (to[0] - self.x) * k, self.y + (to[1] - self.y) * k
-        push = a is not None and a.fault.state == "manual" and d < 0.4 and (not a.script or a.phase == "SERVICE")
+            nxt = self.x + (to[0] - self.x) * k, self.y + (to[1] - self.y) * k
+            if any(b is not a and self._hits(nxt, b) and not self._hits((self.x, self.y), b) for b in amrs):
+                walking = False                         # 다른 차가 지나갈 때까지 기다린다
+                self.held += dt
+                if self.cross and self.held > 1.5:      # 건너다 막히면 오던 쪽으로 물러나 길을 내준다
+                    n, m = self.aisle - SERVICE_Y + CROSS_Y, self.aisle
+                    self.cross, self.held = (self.x, m if self.cross[1] == n else n), 0.0
+            else:
+                self.held = 0.0
+                self.x, self.y = nxt
+        if self.cross and math.dist((self.x, self.y), self.cross) < 1e-3:
+            self.cross = None
+        push = pushing and d < 0.4 and math.dist((self.x, self.y), (a.x, a.y)) < 1.5
         if (push or not walking) and face is not None:
             want = math.atan2(face[1] - self.y, face[0] - self.x)
         elif not walking:
             want = -math.pi / 2
         self.yaw = wrap(self.yaw + max(-5.0 * dt, min(5.0 * dt, wrap(want - self.yaw))))
-        self.mode = ("push" if push else "walk") if walking else "work" if a is not None and a.fault.state != "called" else "idle"
+        idle = a is None or a.fault.state == "called" or math.dist((self.x, self.y), goal) > 0.05
+        self.mode = ("push" if push else "walk") if walking else "idle" if idle else "work"
 
 
 @dataclass
@@ -530,7 +597,7 @@ class Line:
             self._bay(b)
         for a in self.agvs:
             self._agv(a, dt)
-        self.worker.tick(dt, self.f.now, self.f.p)
+        self.worker.tick(dt, self.f.now, self.f.p, self.amrs)
         for a in self.amrs:
             self._amr(a, dt)
         self._swap_in()
@@ -912,7 +979,7 @@ class Line:
         if not w.out or math.dist((a.x, a.y), (w.x, w.y)) >= p.slow_r:
             return p.amr_v
         dx, dy, c, n = w.x - a.x, w.y - a.y, math.cos(a.yaw), math.sin(a.yaw)
-        return 0.0 if abs(dx * c + dy * n) < 1.9 and abs(dy * c - dx * n) < 1.0 else p.slow_v      # 차체 바로 앞뒤에 있으면 선다
+        return 0.0 if abs(dx * c + dy * n) < 1.9 and abs(dy * c - dx * n) < 1.1 else p.slow_v      # 차체 바로 앞뒤에 있으면 선다
 
     def _arrived(self, a) -> None:
         """통로의 정해진 자리에 섰다: 랙을 들거나 놓는다."""
@@ -1101,7 +1168,9 @@ class Line:
                     self._recovered(a, "원격 재시도")
             return True
         if ft.state == "called":
-            if gone >= p.call_sec:                       # 도착
+            w = self.worker
+            near = w.job is a and w.cross is None and math.dist((w.x, w.y), (a.x, a.y)) < 2.6
+            if gone >= p.call_sec and (near or gone >= p.call_sec + 40.0):      # 작업자가 곁에 와야 손댄다
                 if ft.level != "FATAL":
                     self._set(ft, "onsite")
                     return True
