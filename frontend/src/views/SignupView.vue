@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
-const form = ref({ username: '', display_name: '', password: '' })
+const form = ref({ username: '', display_name: '', password: '', role: '' })
 const error = ref('')
 
 async function submit() {
@@ -28,6 +28,12 @@ async function submit() {
       <input class="form-control" v-model="form.username" />
       <label>이름 (화면 표시)</label>
       <input class="form-control" v-model="form.display_name" placeholder="예: 김정훈" />
+      <label for="role">역할</label>
+      <select id="role" class="form-select" v-model="form.role" required>
+        <option value="" disabled>역할을 선택하세요</option>
+        <option value="production">생산 관리자 (투입 계획·공급·배차)</option>
+        <option value="quality">품질 담당자 (재검토·조치 기록)</option>
+      </select>
       <label>비밀번호 (6자 이상)</label>
       <input class="form-control" v-model="form.password" type="password" />
       <p v-if="error" class="error">{{ error }}</p>

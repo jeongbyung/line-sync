@@ -28,6 +28,7 @@ AMR이 부품을 셀로 가져오고, 컨베이어로 넘겨받은 부품을 로
 | 리드타임 예측 모델로 지연 위험 판단 | 완료 | MoRoOp 실데이터, 교대 단위 교차검증 |
 | 체결 파형 기준 곡선 비교와 유사 과거 불량 | 완료 | PyScrew 실데이터 5,000건, DTW |
 | 차량 ↔ 로트 추적 | 완료 | |
+| 역할별 권한 (생산 관리자 / 품질 담당자) | 완료 | 조회는 모두, 투입 계획·공급·배차는 생산 관리자, 재검토 사유·조치는 품질 담당자 |
 | 교대 인계 커뮤니티 (글·댓글·좋아요·팔로우) | 완료 | |
 | 개인화 추천 (관심 부품·불량 유형) | 완료 | |
 | GMS AI 인계 리포트 (사용 전/후 비교) | 완료 | 키가 없으면 규칙 기반 리포트 |
@@ -43,6 +44,7 @@ AMR이 부품을 셀로 가져오고, 컨베이어로 넘겨받은 부품을 로
 
 ```mermaid
 erDiagram
+    USER ||--o| PROFILE : has
     USER ||--o{ HANDOVER : writes
     USER ||--o{ HANDOVER_COMMENT : writes
     USER }o--o{ HANDOVER : likes
@@ -108,6 +110,11 @@ erDiagram
         string title
         text memo
         json ai_report
+    }
+    PROFILE {
+        bigint id PK
+        int user_id FK
+        string role "production | quality"
     }
     INTEREST {
         int id PK

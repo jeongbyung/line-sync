@@ -18,6 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.models import Profile
 from cell import screw
 from cell.adapters import MockRmfAdapter, apply_event
 from cell.models import (ActionNote, EquipmentEvent, FasteningResult, Lot, Part, ScrewRun, SupplyTask, WorkOrder)
@@ -111,6 +112,8 @@ class Command(BaseCommand):
         for u in (jh, bg):
             u.set_password(PASSWORD)
             u.save()
+        Profile.objects.get_or_create(user=jh, defaults={"role": Profile.Role.PRODUCTION})
+        Profile.objects.get_or_create(user=bg, defaults={"role": Profile.Role.QUALITY})
 
         parts = {
             "DM-A01": Part.objects.create(part_no="DM-A01", name="A차종 도어 모듈", car_type="A", pickup_location="창고-A1", lineside_qty=0),
@@ -200,4 +203,4 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f"시연 데이터 생성 완료: 작업지시 {WorkOrder.objects.count()}건, 공급 요청 자동 생성 {len(created)}건. "
-            f"로그인 jeonghun / {PASSWORD}"))
+            f"로그인 jeonghun(생산 관리자), byeonggwan(품질 담당자) / {PASSWORD}"))

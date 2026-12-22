@@ -6,11 +6,13 @@ import CurveChart from '../components/CurveChart.vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import VideoList from '../components/VideoList.vue'
 import { EVENT_LABEL, dt, hms, min } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
+const auth = useAuthStore()
 const route = useRoute()
 const wo = ref(null)
 const error = ref('')
-const note = ref({ category: 'action', content: '' })
+const note = ref({ category: auth.can('quality') ? 'action' : 'memo', content: '' })
 const cmp = ref(null)        // 기준 곡선 비교 + DTW 유사 사례
 const picked = ref(null)     // 차트에 겹쳐 볼 유사 사례
 
@@ -116,11 +118,12 @@ watch(() => route.params.code, load)
           <h2>조치 · 재검토 기록</h2>
           <div class="btn-row">
             <select class="form-select" v-model="note.category" style="width:130px">
-              <option value="action">조치</option><option value="review">재검토 사유</option><option value="memo">메모</option>
+              <option value="action" :disabled="!auth.can('quality')">조치</option><option value="review" :disabled="!auth.can('quality')">재검토 사유</option><option value="memo">메모</option>
             </select>
             <input class="form-control" v-model="note.content" placeholder="내용을 입력하세요" style="flex:1" @keyup.enter="addNote" />
             <button class="btn btn-primary" @click="addNote">기록</button>
           </div>
+          <p v-if="!auth.can('quality')" class="sub" style="margin-top:8px">조치와 재검토 사유는 품질 담당자만 남길 수 있습니다. 메모는 누구나 남길 수 있습니다.</p>
           <ul class="notes">
             <li v-for="n in wo.notes" :key="n.id"><span class="badge neutral">{{ n.category_label }}</span> {{ n.content }}<div class="sub">{{ n.author }} · {{ dt(n.created_at) }}</div></li>
           </ul>

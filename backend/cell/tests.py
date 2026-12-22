@@ -148,7 +148,7 @@ class ApiTests(TestCase):
         self.assertEqual(self.c.put("/api/dispatches/").status_code, 405)
 
     def test_signup(self):
-        r = APIClient().post("/api/accounts/signup/", {"username": "newbie", "password": "abc12345"}, format="json")
+        r = APIClient().post("/api/accounts/signup/", {"username": "newbie", "password": "abc12345", "role": "production"}, format="json")
         self.assertEqual(r.status_code, 201)
         self.assertIn("token", r.data)
 

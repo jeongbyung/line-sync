@@ -4,7 +4,9 @@ import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import RiskBadge from '../components/RiskBadge.vue'
 import { SOURCE_LABEL, hm, min } from '../fmt'
+import { useAuthStore } from '../stores/auth'
 
+const auth = useAuthStore()
 const router = useRouter()
 const rows = ref([])
 const filter = ref('open')
@@ -52,10 +54,11 @@ onUnmounted(() => clearInterval(timer))
           <button :class="{ on: filter === 'open' }" @click="filter = 'open'; load()">진행 중</button>
           <button :class="{ on: filter === 'all' }" @click="filter = 'all'; load()">전체</button>
         </div>
-        <button class="btn btn-outline-secondary" @click="generate">공급 요청 자동 생성</button>
-        <button class="btn btn-primary" @click="dispatch">빈 AMR에 배차</button>
+        <button class="btn btn-outline-secondary" :disabled="!auth.can('production')" @click="generate">공급 요청 자동 생성</button>
+        <button class="btn btn-primary" :disabled="!auth.can('production')" @click="dispatch">빈 AMR에 배차</button>
       </div>
     </div>
+    <p v-if="!auth.can('production')" class="sub">공급 요청 생성과 배차는 생산 관리자만 할 수 있습니다.</p>
     <p v-if="message" class="notice">{{ message }}</p>
     <p v-if="error" class="error">{{ error }}</p>
 
