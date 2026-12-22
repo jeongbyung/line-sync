@@ -1,0 +1,61 @@
+{
+ "meta": {
+  "warm_sec": 900.0,
+  "shift_sec": 28800.0,
+  "seeds": 12,
+  "stuck_sec": 1800.0,
+  "delay_mean_sec": 23.0
+ },
+ "factory": [
+  {
+   "case": "불량만",
+   "lines": 36,
+   "stuck": 0,
+   "good_per_h": 115.0,
+   "sd": 6.7,
+   "min": 107.8,
+   "ng_per_h": 14.3,
+   "stuck_last_h": []
+  },
+  {
+   "case": "불량 + 고장, 관제 30초",
+   "lines": 36,
+   "stuck": 0,
+   "good_per_h": 109.5,
+   "sd": 2.2,
+   "min": 105.0,
+   "ng_per_h": 13.7,
+   "stuck_last_h": []
+  },
+  {
+   "case": "불량 + 고장, 관제 없음",
+   "lines": 36,
+   "stuck": 0,
+   "good_per_h": 81.0,
+   "sd": 4.3,
+   "min": 73.6,
+   "ng_per_h": 10.1,
+   "stuck_last_h": []
+  }
+ ],
+ "cause": [
+  {
+   "case": "지연 없음",
+   "n": 20,
+   "per_h": 122.3,
+   "sd": 2.4
+  },
+  {
+   "case": "평균값으로 고정",
+   "n": 20,
+   "per_h": 94.9,
+   "sd": 2.7
+  },
+  {
+   "case": "MoRoOp에서 뽑기",
+   "n": 20,
+   "per_h": 93.9,
+   "sd": 3.6
+  }
+ ]
+}
