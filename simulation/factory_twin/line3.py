@@ -92,9 +92,12 @@ class Params:
     hard_ratio: float = 0.3         # 고장 가운데 원격 재시도로 안 풀리는 것의 비율
     react: float | None = None      # 사람 대신 이 시간(초) 뒤에 조치하는 관제 (KPI 실험용). None이면 명령을 기다린다
     retry_sec: float = 5.0          # 원격 재시도에 걸리는 시간
-    call_sec: float = 45.0          # 정비원이 도착하는 시간
-    repair_sec: float = 180.0       # 정비 구역에서 고치는 시간
-    manual_v: float = 1.0           # 정비원이 수동으로 모는 속도 (m/s)
+    call_sec: float = 45.0          # 작업자가 도착하는 시간
+    fix_sec: float = 15.0           # 경로를 벗어난 AMR을 작업자가 그 자리에서 바로잡는 시간
+    manual_v: float = 1.0           # 작업자가 수동으로 모는 속도 (m/s)
+    slow_v: float = 0.3             # 작업자가 통로에 나와 있을 때 가까운 AMR의 속도 (m/s)
+    slow_r: float = 6.0             # 이 거리(m) 안에 작업자가 있으면 감속한다
+    spare: bool = True              # 라인마다 예비 AMR 한 대를 서쪽 정비 구역에 세워 둔다
     n_agv: int = 8
     n_amr: int = 3
     swap: bool = True               # 빈 랙을 채운 랙과 교환한다. False면 AMR이 랙을 채우는 동안 옆에서 기다린다 (예전 방식)
@@ -177,9 +180,9 @@ class Vehicle:
         self.script.extend(list(s) for s in steps)
 
     def _ramp(self, left: float, dt: float) -> float:
-        """남은 거리 left에서 멈출 수 있는 속도로 가감속한다."""
+        """남은 거리 left에서 멈출 수 있는 속도로 가감속한다. 속도 제한이 갑자기 낮아져도 서서히 줄인다."""
         a = self.accel
-        target = min(self.vmax, math.sqrt(max(0.0, 2 * a * left)))
+        target = min(max(self.vmax, self.v - a * dt), math.sqrt(max(0.0, 2 * a * left)))
         self.v = min(target, self.v + a * dt)
         return min(left, self.v * dt)
 
@@ -277,11 +280,16 @@ class Rack:
 FAULTS = {"path": ("주행 경로 이탈", "CRITICAL"), "drive": ("구동부 이상", "FATAL")}
 SERVICE = {"E": (29.4, 0.0), "W": (-3.0, math.pi)}      # 정비 구역으로 빠지는 통로 x와 방향 (공급 통로 양 끝)
 SERVICE_Y, SERVICE_IN = 5.65, 2.0
+# 구동부가 나간 AMR은 동쪽 칸으로 빼서 AS를 기다리게 하고, 서쪽 칸에 세워 둔 예비 AMR이 대신 들어온다.
+# 그 자리에서 고칠 수 없는 고장이라 그날은 돌아오지 않는다. 라인마다 한 번까지만 다룬다 (예비차가 또 고장 나는 경우는 다루지 않음)
+OUT_BAY, SPARE_BAY = "E", "W"
+WORKER_HOME, WORKER_V = (31.4, 7.6), 1.4        # 작업자 대기 자리와 걷는 속도 (m/s)
+AISLE = (-1.6, 28.0)                            # 두 AMR 통로 사이 작업자 길의 x 범위 (y는 SERVICE_Y)
 
 
 @dataclass
 class Fault:
-    """down → (retry → down …) → called → manual → repair → rejoin → done. 재시도로 풀리면 바로 done."""
+    """down → (retry → down …) → called → 경로 이탈: onsite → done · 구동부: manual → swap → done. 재시도로 풀리면 바로 done."""
     id: int
     robot: str
     line: int
@@ -296,7 +304,6 @@ class Fault:
     stop_sec: float | None = None   # 고장 난 자리에 서 있던 시간 (수동 운전을 시작하면 끝)
     max_blocked: int = 0            # 뒤에 가장 많이 막혔을 때의 AMR 수
     resolution: str = ""
-    bay: str = ""
 
     @property
     def name(self) -> str:
@@ -326,6 +333,60 @@ class Op:
     arm: str = ""                   # handler | driver | ""
     data: dict = field(default_factory=dict)
     fired: bool = False
+
+
+class Worker:
+    """라인마다 한 명 있는 보전 작업자. 두 AMR 통로 사이 길로 걸어가 고장 난 AMR을 바로잡거나 밀어서 뺀다."""
+
+    def __init__(self, oy: float):
+        self.home = (WORKER_HOME[0], oy + WORKER_HOME[1])
+        self.aisle = oy + SERVICE_Y
+        self.x, self.y = self.home
+        self.yaw, self.mode = -math.pi / 2, "idle"      # idle | walk | push | work
+        self.soon = False
+        self.jobs: list = []                            # 맡은 AMR. 맨 뒤가 지금 하는 일
+
+    @property
+    def job(self):
+        return self.jobs[-1] if self.jobs else None
+
+    @property
+    def out(self) -> bool:
+        """통로에 나와 있거나 곧 나간다 (나가기 3초 전부터 주변 AMR을 미리 늦춘다)."""
+        return self.soon or math.dist((self.x, self.y), self.home) > 0.05
+
+    def beside(self, a) -> tuple:
+        """AMR a 곁의 설 자리. 로봇이 도는 공정 쪽에는 들어가지 않는다."""
+        return min(max(a.x, AISLE[0]), AISLE[1]), self.aisle
+
+    def travel(self, a) -> float:
+        return math.dist((self.x, self.y), self.beside(a)) / WORKER_V
+
+    def tick(self, dt: float, now: float, p: Params) -> None:
+        a = self.job
+        self.soon = a is not None and (a.fault.state != "called" or p.call_sec - (now - a.fault.since) <= self.travel(a) + 5.0)
+        if a is None:
+            to, face = self.home, None
+        elif a.fault.state == "called":                 # 정해진 시각에 닿도록 출발한다
+            to = self.beside(a) if p.call_sec - (now - a.fault.since) <= self.travel(a) + 2.0 else (self.x, self.y)
+            face = (a.x, a.y)
+        elif a.fault.state == "manual" and not a.script or a.phase == "SERVICE":      # 통로에서는 뒤에서 민다
+            to, face = (a.x - 1.25 * math.cos(a.yaw), a.y - 1.25 * math.sin(a.yaw)), (a.x, a.y)
+        else:
+            to, face = self.beside(a), (a.x, a.y)
+        d, step = math.dist((self.x, self.y), to), WORKER_V * dt
+        walking = d > 1e-3
+        if walking:
+            want = math.atan2(to[1] - self.y, to[0] - self.x)
+            k = min(1.0, step / d)
+            self.x, self.y = self.x + (to[0] - self.x) * k, self.y + (to[1] - self.y) * k
+        push = a is not None and a.fault.state == "manual" and d < 0.4 and (not a.script or a.phase == "SERVICE")
+        if (push or not walking) and face is not None:
+            want = math.atan2(face[1] - self.y, face[0] - self.x)
+        elif not walking:
+            want = -math.pi / 2
+        self.yaw = wrap(self.yaw + max(-5.0 * dt, min(5.0 * dt, wrap(want - self.yaw))))
+        self.mode = ("push" if push else "walk") if walking else "work" if a is not None and a.fault.state != "called" else "idle"
 
 
 @dataclass
@@ -392,11 +453,21 @@ class Line:
             a.unit, a.parts, a.at, a.phase, a.clamped = None, set(), None, "RETURN", False
             a.next_st = "ST00"                           # 다음에 설 공정
             a.announced, a.ng_reason, a.merging, a.want_merge = False, None, False, False
-        for a in self.amrs:
-            a.rack, a.job, a.phase, a.fault, a.off = None, None, "IDLE", None, False     # off: 통로를 비우고 정비 구역에 있다
+        self.spare = Vehicle(f"AMR-S{k}", "amr", k, p.amr_v, p) if p.spare else None      # 예비차
+        self.drive_down = False                          # 구동부 고장을 이미 한 번 겪었는가
+        self.worker = Worker(oy)
+        for a in self.amrs + ([self.spare] if self.spare else []):
+            a.rack, a.job, a.phase, a.fault, a.off = None, None, "IDLE", None, False     # off: 통로 밖(정비 구역)에 있다
+        if self.spare:
+            a, (x, yaw) = self.spare, SERVICE[SPARE_BAY]
+            a.off, a.phase, a.yaw = True, "SPARE", yaw
+            a.ring, a.s = self.amr_ring, self.amr_ring.at(x, oy + SERVICE_Y)
+            a.x, a.y = x + SERVICE_IN * math.cos(yaw), oy + SERVICE_Y
         self.fork.load, self.fork.phase = None, "IDLE"        # load: ("full", 도어목록) | ("empty", None)
         self.fork.x, self.fork.y, self.fork.yaw = FORK_HOME[0], oy + FORK_HOME[1], math.pi
         self._warm_start()
+        if self.spare:
+            self.amrs.append(self.spare)
 
     # -------------------------------------------------------------------------------- 시작 상태
     def _warm_start(self) -> None:
@@ -459,8 +530,10 @@ class Line:
             self._bay(b)
         for a in self.agvs:
             self._agv(a, dt)
+        self.worker.tick(dt, self.f.now, self.f.p)
         for a in self.amrs:
             self._amr(a, dt)
+        self._swap_in()
         self._forklift(dt)
 
     # -------------------------------------------------------------------------------- 지그 AGV
@@ -791,7 +864,7 @@ class Line:
         r = self.amr_ring
         todo = [rk for rk in self.racks.values() if rk.present and rk.empty and rk.claimed is None]
         todo = [rk for rk in todo if rk.kind != "trim" or self._trim_promised(rk)]
-        return min(todo, key=lambda k: self._cover(k) * 32.0 + r.ahead(a.s, r.at(self.rack_x(k), self.oy + Y_SUP)) / a.vmax,
+        return min(todo, key=lambda k: self._cover(k) * 32.0 + r.ahead(a.s, r.at(self.rack_x(k), self.oy + Y_SUP)) / self.f.p.amr_v,
                    default=None)
 
     def _trim_promised(self, rk: Rack) -> bool:
@@ -805,7 +878,13 @@ class Line:
         return len(b.calls) < filled + fresh
 
     def _amr(self, a, dt: float) -> None:
+        a.vmax = self._speed(a)
+        if a.off:                                        # 정비 구역: 투입 중인 예비차만 움직인다
+            a.run_script(dt)
+            return
         if self._fault_step(a, dt) or a.run_script(dt):
+            return
+        if a.phase == "JOIN":
             return
         if a.fault is not None and a.job is None:        # 수동 운전으로 하던 일을 마쳤다 → 정비 구역으로
             self._evacuate(a, dt)
@@ -824,6 +903,16 @@ class Line:
                     return
         if a.follow(dt, self._amr_room(a)):
             self._arrived(a)
+
+    def _speed(self, a) -> float:
+        """속도 제한. 작업자가 통로에 나와 있으면 가까운 AMR은 서행하고, 진로에 있으면 멈춘다."""
+        p, w = self.f.p, self.worker
+        if a.fault is not None and a.fault.state == "manual":
+            return p.manual_v
+        if not w.out or math.dist((a.x, a.y), (w.x, w.y)) >= p.slow_r:
+            return p.amr_v
+        dx, dy, c, n = w.x - a.x, w.y - a.y, math.cos(a.yaw), math.sin(a.yaw)
+        return 0.0 if abs(dx * c + dy * n) < 1.9 and abs(dy * c - dx * n) < 1.0 else p.slow_v      # 차체 바로 앞뒤에 있으면 선다
 
     def _arrived(self, a) -> None:
         """통로의 정해진 자리에 섰다: 랙을 들거나 놓는다."""
@@ -941,9 +1030,10 @@ class Line:
 
     # -------------------------------------------------------------------------------- 공급 AMR 고장과 관제 조치
     def break_down(self, a, code: str) -> Fault | None:
-        """AMR a를 고장 낸다. 이미 고장이면 None."""
-        if a.fault is not None:
+        """AMR a를 고장 낸다. 이미 고장이거나 통로에 없으면, 또는 구동부 고장을 이미 겪은 라인이면 None."""
+        if a.fault is not None or a.off or (code == "drive" and self.drive_down):
             return None
+        self.drive_down |= code == "drive"
         f = self.f
         ft = a.fault = Fault(len(f.faults) + 1, a.id, self.k, code, f.now, a.phase, a.rack is not None, since=f.now)
         f.faults.append(ft)
@@ -972,15 +1062,22 @@ class Line:
             ft.first_action = now - ft.t0
         if action == "retry":
             ft.tries += 1
-        self._set(ft, "retry" if action == "retry" else "called")
+            self._set(ft, "retry")
+        else:
+            self._call(a)
         return ""
+
+    def _call(self, a) -> None:
+        """작업자를 보낸다. 다른 차를 보던 중이면 이 차부터 보고 돌아간다 (이 차가 통로를 막고 있을 수 있다)."""
+        self.worker.jobs.append(a)
+        self._set(a.fault, "called")
 
     def _fault_step(self, a, dt: float) -> bool:
         """고장 처리를 한 스텝 진행한다. AMR이 서 있어야 하면 True."""
         ft, p, now = a.fault, self.f.p, self.f.now
         if ft is None:
             if p.amr_mtbf and self.f.rng.random() < dt / p.amr_mtbf:
-                self.break_down(a, "drive" if self.f.rng.random() < p.hard_ratio else "path")
+                self.break_down(a, "drive" if self.f.rng.random() < p.hard_ratio and not self.drive_down else "path")
                 return True
             return False
         if ft.state in ("down", "retry", "called"):
@@ -991,7 +1088,10 @@ class Line:
             if p.react is not None and gone >= p.react:
                 self.act(a, "dispatch" if ft.tries else "retry")
             elif now - ft.t0 >= p.amr_mttr:              # 조치가 없으면 현장에서 뒤늦게 알아채고 고친다
-                self._recovered(a, "현장에서 발견해 복구")
+                if ft.level == "FATAL":                  # 재시도로 풀리지 않으니 사람을 부른다
+                    self._call(a)
+                else:
+                    self._recovered(a, "현장에서 발견해 복구")
             return True
         if ft.state == "retry":
             if gone >= p.retry_sec:
@@ -1001,24 +1101,22 @@ class Line:
                     self._recovered(a, "원격 재시도")
             return True
         if ft.state == "called":
-            if gone >= p.call_sec:                       # 도착: 브레이크를 풀고 사람이 몬다
-                ft.stop_sec = now - ft.t0
-                a.vmax = p.manual_v
+            if gone >= p.call_sec:                       # 도착
+                if ft.level != "FATAL":
+                    self._set(ft, "onsite")
+                    return True
+                ft.stop_sec = now - ft.t0                # 브레이크를 풀고 사람이 몬다
                 if a.phase == "TO_RACK":                 # 아직 시작하지 않은 일은 다른 AMR에 넘긴다
                     self._hand_over(a)
                 self._set(ft, "manual")
-                return False
             return True
-        if ft.state == "repair":
-            if gone >= p.repair_sec:
-                self._set(ft, "rejoin")
+        if ft.state == "onsite":
+            if gone >= p.fix_sec:
+                self._recovered(a, "현장에서 바로잡음")
             return True
-        if ft.state == "rejoin" and a.off:               # 통로에 틈이 나면 돌아온다
-            r, gap = self.amr_ring, p.amr_gap
-            if all(r.ahead(b.s, a.s) > gap + 1.8 and r.ahead(a.s, b.s) > gap for b in self.amrs if b is not a and not b.off):
-                a.off, a.vmax = False, p.amr_v
-                a.do(("drive", -SERVICE_IN), ("turn", self.amr_ring.yaw(a.s)), ("call", lambda: self._recovered(a, "현장 정비")))
-            return a.off
+        if ft.state == "manual" and self.worker.job is not a:       # 작업자가 다른 차를 보는 동안은 서 있는다
+            a.v = 0.0
+            return True
         return False
 
     def _hand_over(self, a) -> None:
@@ -1030,33 +1128,44 @@ class Line:
         a.job, a.phase, a.stop_s = None, "IDLE", None
 
     def _evacuate(self, a, dt: float) -> None:
-        """통로 양 끝의 정비 구역 가운데 먼저 닿는 빈 곳으로 뺀다."""
-        r, ft = self.amr_ring, a.fault
-        if ft.state != "manual":
+        """동쪽 정비 구역으로 뺀다. 빠지고 나면 예비차가 들어온다."""
+        if a.off:                                        # 방금 정비 구역에 들어갔다
             return
-        exits = {k: r.at(x, self.oy + SERVICE_Y) for k, (x, _) in SERVICE.items()}
-        if not ft.bay:
-            busy = {b.fault.bay for b in self.amrs if b is not a and b.fault is not None}
-            ft.bay = min((k for k in exits if k not in busy), key=lambda k: r.ahead(a.s, exits[k]), default="")
-            if not ft.bay:
-                return
-        a.phase, a.stop_s = "EVAC", exits[ft.bay]
+        x, yaw = SERVICE[OUT_BAY]
+        a.phase, a.stop_s = "EVAC", self.amr_ring.at(x, self.oy + SERVICE_Y)
         if a.follow(dt, self._amr_room(a)):
             a.phase = "SERVICE"
 
             def parked():
-                a.off = True
-                self._set(ft, "repair")
-            a.do(("turn", SERVICE[ft.bay][1]), ("drive", SERVICE_IN), ("call", parked))
+                a.off, a.phase = True, "OUT"             # AS를 기다린다. 이 라인에는 돌아오지 않는다
+                self.worker.jobs.remove(a)
+                if self.spare is None:
+                    self._recovered(a, "라인에서 뺌 (AS 대기)")
+                else:
+                    self._set(a.fault, "swap")
+            a.do(("turn", yaw), ("drive", SERVICE_IN), ("call", parked))
+
+    def _swap_in(self) -> None:
+        """고장 난 차가 빠졌으면 통로에 틈이 날 때 예비차를 넣는다."""
+        sp, bad = self.spare, next((a for a in self.amrs if a.fault is not None and a.fault.state == "swap"), None)
+        if bad is None or sp.phase != "SPARE":
+            return
+        r, gap = self.amr_ring, self.f.p.amr_gap
+        if all(r.ahead(b.s, sp.s) > gap + 1.8 and r.ahead(sp.s, b.s) > gap for b in self.amrs if b is not sp and not b.off):
+            def joined():
+                sp.phase = "IDLE"
+                self._recovered(bad, "예비 AMR 투입 (고장 차는 AS 대기)")
+            sp.off, sp.phase = False, "JOIN"
+            sp.do(("drive", -SERVICE_IN), ("turn", r.yaw(sp.s)), ("call", joined))
 
     def _recovered(self, a, how: str) -> None:
         ft, now = a.fault, self.f.now
         ft.resolution = how
         if ft.stop_sec is None:
             ft.stop_sec = now - ft.t0
-        a.fault, a.vmax = None, self.f.p.amr_v
-        if a.phase == "SERVICE":
-            self._amr_free(a)
+        a.fault = None
+        if a in self.worker.jobs:
+            self.worker.jobs.remove(a)
         self._set(ft, "done", "AMR_RECOVERED", how=how, stop_sec=round(ft.stop_sec, 1), total_sec=round(now - ft.t0, 1),
                   first_action=ft.first_action)
 
@@ -1228,7 +1337,7 @@ class Factory:
     def fault_now(self, line: int, code: str) -> Fault | None:
         """시연용: 라인에서 통로를 달리고 있는 AMR 하나를 고장 낸다 (뒤차가 있는 앞쪽 차부터)."""
         ln = self.lines[line - 1]
-        ok = [a for a in ln.amrs if a.fault is None]
+        ok = [a for a in ln.amrs if a.fault is None and not a.off]
         moving = [a for a in ok if not a.script and a.phase != "IDLE"] or ok
         if not moving:
             return None

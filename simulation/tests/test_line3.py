@@ -218,7 +218,7 @@ def test_line_bridge_routes_by_web_verdict(monkeypatch):
     assert waited == {"V1", "V2", "V3"}                       # 투입 전에는 '대기'로 보인다
     assert web.sim["layout"]["kind"] == "line3" and len(web.sim["layout"]["nodes"]) == 6
     st = web.sim["state"]
-    assert len(st["robots"]) == 12 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
+    assert len(st["robots"]) == 13 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
 
 
 def test_unfinished_web_orders_are_resumed(monkeypatch):
@@ -372,17 +372,75 @@ def test_drive_fault_needs_a_person_and_frees_the_lane():
     run(f, 6)
     assert ft.state == "down" and ft.tries == 1                                       # 재시도로는 안 풀린다
     assert ln.act(a, "dispatch") == ""
-    states = []
+    states, sp, w = [], ln.spare, ln.worker
+    assert sp.phase == "SPARE" and sp.off and not any(rk.claimed == sp.id for rk in ln.racks.values())
     while a.fault is not None and f.now < 1500:
         f.tick(0.1)
         states.append(ft.state)
-        if ft.state == "repair":
+        if ft.state == "manual" and states[-2] == "called":
+            assert math.dist((w.x, w.y), (a.x, a.y)) < 3                              # 작업자가 와 있어야 움직인다
+        if ft.state == "swap":
             assert a.off and a.rack is None and ln.blocked_by(a) == 0                 # 들고 있던 랙은 내려놓고 통로를 비웠다
-    assert [s for i, s in enumerate(states) if i == 0 or states[i - 1] != s] == ["called", "manual", "repair", "rejoin", "done"]
-    assert ft.resolution == "현장 정비" and ft.stop_sec < 60 and a.vmax == f.p.amr_v and not a.off
-    moved = f.moves
-    run(f, 300)
-    assert f.moves > moved and a.job is None or a.phase != "SERVICE"
+    assert [s for i, s in enumerate(states) if i == 0 or states[i - 1] != s] == ["called", "manual", "swap", "done"]
+    assert "예비 AMR 투입" in ft.resolution and ft.stop_sec < 60
+    run(f, 600)
+    assert a.off and a.phase == "OUT" and not sp.off and not w.out                    # 고장 난 차는 안 돌아오고 예비차가 일한다
+    assert sum(not x.off for x in ln.amrs) == f.p.n_amr
+    assert sp.job is not None or any(e.get("robot") == sp.id for e in f.ev)
+    assert f.fault_now(1, "drive") is None and f.fault_now(1, "path") is not None     # 구동부 고장은 라인마다 한 번만
+
+
+def test_drive_fault_without_spare_runs_with_fewer_amrs():
+    f, ln = fault_factory(spare=False)
+    ft = f.fault_now(1, "drive")
+    _, a = f.amr(ft.robot)
+    ln.act(a, "dispatch")
+    run(f, 900)
+    assert ft.state == "done" and a.off and "AS 대기" in ft.resolution
+    n = ln.finished
+    run(f, 600)
+    assert ln.finished > n + 8
+
+
+def test_unattended_drive_fault_still_needs_a_person():
+    f, _ = fault_factory(amr_mttr=300.0)
+    ft = f.fault_now(1, "drive")
+    run(f, 310)
+    assert ft.state == "called" and ft.first_action is None                           # 저절로 낫지 않는다
+
+
+def test_worker_can_fix_a_path_fault_on_the_spot():
+    f, ln = fault_factory()
+    ft = f.fault_now(1, "path")
+    _, a = f.amr(ft.robot)
+    ln.act(a, "dispatch")
+    run(f, 62)
+    assert ft.state == "done" and ft.resolution == "현장에서 바로잡음" and not a.off and ln.spare.off
+    run(f, 60)
+    assert not ln.worker.out and ln.worker.mode == "idle"
+
+
+@pytest.mark.parametrize("t", [100, 117, 133, 150, 190, 231, 260, 305])
+def test_amrs_slow_down_and_never_hit_the_worker(t):
+    f, ln = Factory(1, Params()), None
+    ln, w = f.lines[0], f.lines[0].worker
+    run(f, t)
+    ft = f.fault_now(1, "drive")
+    _, a = f.amr(ft.robot)
+    ln.act(a, "dispatch")
+    near, slow = 0, {}
+    while f.now < t + 420:
+        was = {b.id: (b.x, b.y) for b in ln.amrs}
+        f.tick(0.1)
+        for b in ln.amrs:
+            if b is a or b.off or not w.out:
+                continue
+            v, d = math.dist(was[b.id], (b.x, b.y)) / 0.1, math.dist((b.x, b.y), (w.x, w.y))
+            near += d < 5
+            assert not (v > 0.02 and d < 1.0), (f.now, b.id, v, d)
+            slow[b.id] = slow.get(b.id, 0) + 1 if d < 5.5 else 0
+            assert not (v > 0.35 and slow[b.id] > 20), (f.now, b.id, v, d)            # 2초 안에 서행으로 줄인다
+    assert near and ft.state == "done"
 
 
 def test_unattended_fault_is_found_late():
@@ -451,7 +509,7 @@ class FakeIncidentWeb:
         self.acts.append({"id": len(self.acts), "incident": inc, "kind": kind, "status": "PENDING"})
 
 
-@pytest.mark.parametrize("code, kinds, how", [("path", ["retry"], "원격 재시도"), ("drive", ["retry", "dispatch"], "현장 정비")])
+@pytest.mark.parametrize("code, kinds, how", [("path", ["retry"], "원격 재시도"), ("drive", ["retry", "dispatch"], "예비 AMR 투입 (고장 차는 AS 대기)")])
 def test_bridge_runs_operator_actions(monkeypatch, code, kinds, how):
     import time
 
