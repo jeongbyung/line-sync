@@ -252,6 +252,19 @@ class ApiTests(TestCase):
         self.assertEqual(task.status, SupplyTask.Status.ARRIVED)
         self.assertEqual(self.c.post(f"/api/supply-tasks/{task.pk}/events/", {"event_type": "BAD"}, format="json").status_code, 400)
 
+    def test_similar_fastenings_recommend_past_actions(self):
+        """F08: 비슷한 파형의 지난 차량과 당시 조치. 자기 자신과 체결 전 공급 조치는 나오지 않는다."""
+        wo21 = WorkOrder.objects.get(code="WO-021")
+        old = WorkOrder.objects.get(code="WO-022")
+        note = old.notes.create(author=get_user_model().objects.first(), category="action", content="ST-9 우선순위 1로 조정")
+        type(note).objects.filter(pk=note.pk).update(created_at=old.fastening.fastened_at - timedelta(minutes=30))
+        cases = self.c.get("/api/work-orders/WO-021/similar-fastenings/").data["past_actions"]
+        codes = [c["work_order"] for c in cases]
+        self.assertEqual(sorted(codes), ["WO-015", "WO-016", "WO-017"])
+        self.assertNotIn(wo21.code, codes)
+        self.assertEqual([c["dtw"] for c in cases], sorted(c["dtw"] for c in cases))
+        self.assertEqual([n["category_label"] for n in cases[0]["notes"]], ["재검토 사유", "조치"])
+
     def test_work_order_similar_fastenings(self):
         d = self.c.get("/api/work-orders/WO-021/similar-fastenings/").data
         self.assertGreater(d["max_deviation"], d["review_threshold"])
