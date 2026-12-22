@@ -1,7 +1,7 @@
 """3라인 지그 AGV 공장의 Isaac 씬. 배치 값은 factory_twin/line3.py와 line_arms.py에서 가져온다.
 
 물리 엔진을 쓰지 않는다. 움직이는 것(차량·부품·로봇 링크)은 자세만 바꿔 그린다. 그래서 로봇팔 27대와
-차량 33대를 한 화면에서 돌릴 수 있다.
+차량 36대를 한 화면에서 돌릴 수 있다.
 """
 from __future__ import annotations
 

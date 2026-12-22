@@ -2,7 +2,7 @@
 
 라인마다 물류 경로가 셋으로 나뉘어 서로 만나지 않는다.
   - 지그 AGV 8대: 도어를 지그에 고정한 채 ST00 → ST50을 한 방향으로 돌고, 빈 몸으로 복귀 통로를 돌아온다.
-  - 공급 AMR 2대: 빈 랙을 들어 자재 슈퍼마켓에서 채운 뒤 같은 자리에 돌려놓는다(공정마다 랙 2개).
+  - 공급 AMR 3대: 빈 랙을 자재 슈퍼마켓에서 채운 랙과 교환해 같은 자리에 놓는다(공정마다 랙 2개).
   - 지게차 1대: 완성 도어 8짝이 찬 랙을 완성품 창고로 옮기고 빈 랙을 가져다 놓는다.
 
 공정
@@ -59,7 +59,9 @@ PALLET_CAP, NG_CAP = 8, 6
 # 반납 칸의 랙은 그 자리에서 채운 뒤 출고 칸으로 밀어 놓는다. 부품마다 여분 랙이 하나씩 있다
 BAY_DX, BAY_Y = (0.75, -0.75), 8.35
 BAY_SHIFT = 3.0                     # 채운 랙을 출고 칸으로 미는 시간(초)
-SEQ_KINDS = ("module", "trim")      # 차량 순서대로 담는 부품: 미리 못 채우고, AMR이 빈 랙을 가지러 갈 때 주문을 받아 채운다
+# 차량 순서대로 담는 부품. 모듈은 미리 못 채우고 AMR이 빈 랙을 가지러 갈 때 주문을 받아 채운다(미리 채우면 급한 주문을 못 끼운다).
+# 트림은 모듈이 정해지면 순서가 나오므로, 한 랙 분이 모이는 대로 미리 채운다
+SEQ_KINDS = ("module", "trim")
 
 
 @dataclass
@@ -311,7 +313,7 @@ class Bay:
     kind: str
     back: Rack | None = None        # 반납 칸 (여기서 채운다)
     out: Rack | None = None         # 출고 칸 (다 채운 랙)
-    calls: list = field(default_factory=list)      # 순서 부품: 아직 채우기 시작하지 않은 호출 시각
+    calls: list = field(default_factory=list)      # AMR이 가지러 온 시각. 모듈은 채우기 시작할 때, 트림은 들고 갈 때 지운다
     shift_t: float | None = None    # 출고 칸으로 밀기 시작한 시각
 
 
@@ -432,8 +434,9 @@ class Line:
         self.pallets[0].items = [f.own_unit(inject=False) for _ in range(3 + self.k)]
         for i in range(self.k % 3 + 1):
             self.stored[i] = [f.own_unit(inject=False) for _ in range(PALLET_CAP)]
+        span = 13.0 if self.bays else 24.0               # 교환 방식에서는 마지막 차가 모듈 반납 칸에 막 닿기 전에 선다
         for i, a in enumerate(self.amrs):
-            a.place(self.amr_ring, self.amr_ring.at(26.0 - min(13.0, 24.0 / max(1, len(self.amrs) - 1)) * i - self.k, self.oy + Y_MKT))
+            a.place(self.amr_ring, self.amr_ring.at(26.0 - min(13.0, span / max(1, len(self.amrs) - 1)) * i - self.k, self.oy + Y_MKT))
         for b in self.bays.values():                     # 순서와 상관없는 부품은 여분 랙이 이미 채워져 있다
             if b.kind not in SEQ_KINDS:
                 self._load(b.back)
@@ -784,11 +787,19 @@ class Line:
         """비어 있는 공정 랙 가운데 가장 급한 것. 반대쪽 랙으로 버틸 시간과 가는 거리를 함께 본다."""
         r = self.amr_ring
         todo = [rk for rk in self.racks.values() if rk.present and rk.empty and rk.claimed is None]
-        # 트림은 채울 차량이 정해져 있어야 가지러 간다
-        todo = [rk for rk in todo if rk.kind != "trim" or len(self.trim_queue) >= 3
-                or (self.trim_queue and self.racks["ST40", 1 - rk.slot].empty)]
+        todo = [rk for rk in todo if rk.kind != "trim" or self._trim_promised(rk)]
         return min(todo, key=lambda k: self._cover(k) * 32.0 + r.ahead(a.s, r.at(self.rack_x(k), self.oy + Y_SUP)) / a.vmax,
                    default=None)
+
+    def _trim_promised(self, rk: Rack) -> bool:
+        """트림은 실을 차량이 정해져 있어야 가지러 간다. 나올 랙보다 많은 AMR이 가면, 뒤차가 외길을 막고 서서
+        순서를 정해 줄 모듈 랙까지 못 지나간다(교착). 그래서 이미 가지러 간 AMR 수보다 나올 랙이 많을 때만 보낸다."""
+        fresh = len(self.trim_queue) >= 3 or bool(self.trim_queue and self.racks["ST40", 1 - rk.slot].empty)
+        b = self.bays.get("trim")
+        if b is None:
+            return fresh
+        filled = (b.out is not None) + (b.back is not None and b.back.fill_t is not None)
+        return len(b.calls) < filled + fresh
 
     def _amr(self, a, dt: float) -> None:
         if self._fault_step(a, dt) or a.run_script(dt):
@@ -878,6 +889,8 @@ class Line:
     def _take_full(self, a) -> None:
         bay = self.bays[a.job.kind]
         a.rack, bay.out = bay.out, None
+        if bay.kind == "trim" and bay.calls:
+            bay.calls.pop(0)
         self._announce(a)
 
     def _go_station(self, a) -> None:
@@ -1073,12 +1086,15 @@ class Line:
         if rk is None:
             return
         if rk.fill_t is None:
-            if b.kind in SEQ_KINDS:
+            if b.kind == "module":
                 if not b.calls or now < b.calls[0]:
                     return
-                if b.kind == "trim" and len(self.trim_queue) < RACK_CAP["trim"] and (now - b.calls[0] < 20.0 or not self.trim_queue):
-                    return                               # 덜 찬 랙을 보내지 않게 순서가 더 정해지길 잠깐 기다린다
                 b.calls.pop(0)
+            elif b.kind == "trim" and len(self.trim_queue) < RACK_CAP["trim"]:
+                waited = now - b.calls[0] if b.calls and b.out is None else 0.0
+                # 덜 찬 랙은 AMR이 기다리고 있을 때만 보낸다. 기다리던 차량이 불량으로 다 빠졌으면 빈 랙이라도 보내 통로를 비운다
+                if waited < 20.0 or (not self.trim_queue and waited < 90.0):
+                    return
             self._load(rk)
             rk.fill_end = now + p.market_load + (p.load_delay(self.f.rng) if p.load_delay else 0.0)
         elif b.shift_t is not None:

@@ -472,3 +472,16 @@ def test_bridge_runs_operator_actions(monkeypatch, code, kinds, how):
     assert (r["status"], r["resolution"], r["code"]) == ("RESOLVED", how, code) and r["stop_sec"] > 0 and r["response_sec"] > 0
     assert [(a["kind"], a["status"]) for a in web.acts] == list(zip(kinds, ["FAILED", "SUCCEEDED"][-len(kinds):]))
     assert seen and seen[-1]["id"] == 2 and {"blocked", "shortage", "sec"} <= seen[0].keys() and len(f.faults) == 1
+
+
+@pytest.mark.parametrize("n_amr, ng, seed", [(2, 0, 4), (2, 0, 5), (2, 9, 0), (2, 9, 2), (3, 3, 3)])
+def test_trim_racks_never_deadlock_the_supply_lane(n_amr, ng, seed):
+    """채워 둔 트림 랙보다 많은 AMR이 가지러 가 통로를 막던 문제. AMR 2대인 네 조건은 고치기 전 코드에서 라인이 영영 멈췄다."""
+    f = Factory(1, Params(n_amr=n_amr, ng_every=ng, op_spread=0.1, load_delay=lambda r: r.uniform(0, 80)), seed)
+    ln, last, t = f.lines[0], 0, 0.0
+    while f.now < 9000:
+        f.tick(0.1)
+        n = ln.finished + ln.ng_total
+        if n != last:
+            last, t = n, f.now
+        assert f.now - t < 400, [(a.id, a.phase, a.job and a.job.kind) for a in ln.amrs]
