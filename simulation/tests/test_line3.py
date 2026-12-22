@@ -127,9 +127,12 @@ def test_part_mismatch_is_not_fastened():
 
 
 def test_silent_web_does_not_stop_the_line():
+    """웹이 답하지 않으면 그 차량은 합격이 아니라 불량 적치대로 가고, 라인은 계속 돈다."""
     f = web_factory(lambda u: None, lambda u: None)
     run(f, 1800)
-    assert "VERDICT_TIMEOUT" in types(f, "V001")
+    for v in ("V001", "V002", "V003"):
+        assert types(f, v)[-3:] == ["VERDICT_TIMEOUT", "INSPECT_NG", "NG_STACKED"]
+    assert [d["reason"] for d in f.lines[0].ng] == ["판정 없음 (웹 응답 없음)"] * 3
     assert f.finished > 20 and len(ST) == 6
 
 
@@ -215,7 +218,7 @@ def test_line_bridge_routes_by_web_verdict(monkeypatch):
     assert waited == {"V1", "V2", "V3"}                       # 투입 전에는 '대기'로 보인다
     assert web.sim["layout"]["kind"] == "line3" and len(web.sim["layout"]["nodes"]) == 6
     st = web.sim["state"]
-    assert len(st["robots"]) == 11 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
+    assert len(st["robots"]) == 12 and {r["type"] for r in st["robots"]} == {"agv", "amr", "fork"}
 
 
 def test_unfinished_web_orders_are_resumed(monkeypatch):
@@ -304,3 +307,184 @@ def test_arms_reach_every_job():
             step = max(abs(b[1][:5] - a[1][:5]).max() for a, b in zip(arm.keys, arm.keys[1:]))
             assert step < 2.9, (st, role, op.name, step)          # 키 하나 사이에 반 바퀴 넘게 돌지 않는다
             arm.at(1.0)
+
+
+def test_door_leans_back_and_tools_follow():
+    """도어는 로봇 반대쪽으로 15도 눕고, 나사 공구는 그 면에 수직으로 들어간다."""
+    import numpy as np
+
+    from factory_twin.isaac.line_arms import FASTEN, TILT, TIP, Arm, door_on, plan
+    from factory_twin.line3 import ST_X, Op
+    D = door_on(ST_X["ST10"], 0.0)
+    assert D[1, 2] == pytest.approx(-math.sin(TILT)) and D[2, 1] == pytest.approx(math.sin(TILT)) and math.degrees(TILT) == pytest.approx(15)
+    arm = Arm("ST10", "driver")
+    for i, p in enumerate(FASTEN["ST10"]):
+        assert plan(arm, Op("screw", 0, 1, data={"i": i, "n": 4}))
+        arm.at(0.8)
+        F = arm.links()[-1]
+        assert np.allclose(F[:3, 2], -D[:3, 1], atol=1e-6)                                   # 면에 수직
+        assert np.allclose(F[:3, 3] + F[:3, 2] * TIP["nutrunner"], (D @ [*p, 1])[:3], atol=1e-6)      # 공구 끝이 나사 위
+        arm.at(1.0)
+
+
+def test_swap_beats_waiting_at_the_market():
+    """랙 채우기에 실측만큼 시간이 걸려도, 교환하면 AMR이 기다리지 않아 라인이 부품을 덜 기다린다."""
+    out = {}
+    for swap in (False, True):
+        f = Factory(1, Params(ng_every=0, swap=swap, load_delay=lambda r: r.uniform(0, 60)))
+        run(f, 2400)
+        out[swap] = f.finished
+        for bay in f.lines[0].bays.values():                  # 부품마다 랙은 공정 자리 둘 + 여분 하나를 넘지 않는다
+            slots = sum(rk.present for rk in f.lines[0].racks.values() if rk.kind == bay.kind)
+            moving = sum(a.rack is not None and a.rack.kind == bay.kind for a in f.lines[0].amrs)
+            assert slots + moving + (bay.back is not None) + (bay.out is not None) == 3
+    assert out[True] > out[False]
+
+
+# ---------------------------------------------------------------- 공급 AMR 고장과 관제 조치
+def fault_factory(**kw):
+    f = Factory(1, Params(ng_every=0, **kw))
+    f.ev = []
+    f.bus.subscribe(f.ev.append)
+    run(f, 120)
+    return f, f.lines[0]
+
+
+def test_path_fault_is_cleared_by_remote_retry():
+    f, ln = fault_factory()
+    ft = f.fault_now(1, "path")
+    _, a = f.amr(ft.robot)
+    at = (a.x, a.y)
+    run(f, 20)
+    assert (a.x, a.y) == at and ft.state == "down" and ft.level == "CRITICAL"         # 조치 전에는 그대로 서 있다
+    assert ln.act(a, "retry") == "" and ln.act(a, "retry")                            # 진행 중에는 다시 못 누른다
+    run(f, 6)
+    assert a.fault is None and ft.resolution == "원격 재시도" and 24 < ft.stop_sec < 27 and 19 < ft.first_action < 21
+    run(f, 60)
+    assert (a.x, a.y) != at
+
+
+def test_drive_fault_needs_a_person_and_frees_the_lane():
+    f, ln = fault_factory()
+    ft = f.fault_now(1, "drive")
+    _, a = f.amr(ft.robot)
+    ln.act(a, "retry")
+    run(f, 6)
+    assert ft.state == "down" and ft.tries == 1                                       # 재시도로는 안 풀린다
+    assert ln.act(a, "dispatch") == ""
+    states = []
+    while a.fault is not None and f.now < 1500:
+        f.tick(0.1)
+        states.append(ft.state)
+        if ft.state == "repair":
+            assert a.off and a.rack is None and ln.blocked_by(a) == 0                 # 들고 있던 랙은 내려놓고 통로를 비웠다
+    assert [s for i, s in enumerate(states) if i == 0 or states[i - 1] != s] == ["called", "manual", "repair", "rejoin", "done"]
+    assert ft.resolution == "현장 정비" and ft.stop_sec < 60 and a.vmax == f.p.amr_v and not a.off
+    moved = f.moves
+    run(f, 300)
+    assert f.moves > moved and a.job is None or a.phase != "SERVICE"
+
+
+def test_unattended_fault_is_found_late():
+    f, _ = fault_factory(amr_mttr=300.0)
+    ft = f.fault_now(1, "path")
+    run(f, 299)
+    assert ft.state == "down"
+    run(f, 3)
+    assert ft.state == "done" and ft.resolution == "현장에서 발견해 복구" and ft.first_action is None
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_many_faults_never_collide_or_stop_the_line(seed):
+    """고장이 잦아도(평균 5분에 한 번) 차끼리 겹치지 않고, 조치하면 라인이 계속 돈다."""
+    f = Factory(1, Params(op_spread=0.1, load_delay=lambda r: r.uniform(0, 60), amr_mtbf=300.0, hard_ratio=0.5, react=15.0), seed)
+    ln, last, t = f.lines[0], 0, 0.0
+    vs = ln.agvs + ln.amrs
+    for i in range(54000):
+        f.tick(0.1)
+        if i % 5 == 0:
+            assert not any(overlap(a, b) for n, a in enumerate(vs) for b in vs[n + 1:]), f.now
+        if ln.finished != last:
+            last, t = ln.finished, f.now
+        assert f.now - t < 900, (f.now, [(a.id, a.phase, a.fault and a.fault.state) for a in ln.amrs])
+    assert len(f.faults) > 20 and {x.code for x in f.faults} == {"path", "drive"}
+    for kind, bay in ln.bays.items():
+        assert sum(rk.present for rk in ln.racks.values() if rk.kind == kind) + (bay.back is not None) + (bay.out is not None) \
+            + sum(a.rack is not None and a.rack.kind == kind for a in ln.amrs) == 3
+
+
+class FakeIncidentWeb:
+    """고장 API만 흉내 내는 웹. 관제자는 고장이 보이면 재시도하고, 실패하면 현장 출동을 누른다."""
+
+    def __init__(self):
+        self.inc, self.acts, self.demo, self.down = {}, [], [], 0
+        self.inc[1] = {"id": 1, "sim_key": "isaac-0-9", "source": "isaac", "status": "OPEN"}        # 지난 실행이 남긴 것
+
+    def __call__(self, method, path, body=None):
+        import urllib.error
+        if "/incidents/" in path and method == "POST" and self.down:
+            self.down -= 1
+            raise urllib.error.URLError("웹이 잠깐 꺼짐")
+        if method == "POST" and path == "/api/incidents/":
+            r = {"id": len(self.inc) + 1, "status": "OPEN", **body}
+            self.inc[r["id"]] = r
+            self._press(r["id"], "retry")
+            return 201, r
+        if method == "PATCH" and path.startswith("/api/incidents/"):
+            self.inc[int(path.split("/")[3])].update(body)
+            return 200, {}
+        if method == "PATCH" and path.startswith("/api/incident-actions/"):
+            a = self.acts[int(path.split("/")[3])]
+            a.update(body)
+            if a["status"] == "FAILED" and a["kind"] == "retry":
+                self._press(a["incident"], "dispatch")
+            return 200, {}
+        if path.startswith("/api/incidents/"):
+            return 200, [r for r in self.inc.values() if r["status"] in ("OPEN", "ACTING")]
+        if path.startswith("/api/incident-actions/"):
+            return 200, [a for a in self.acts if a["status"] == "PENDING"]
+        if path == "/api/sim/faults/":
+            return 200, list(self.demo)
+        return 200, []
+
+    def _press(self, inc, kind):
+        self.acts.append({"id": len(self.acts), "incident": inc, "kind": kind, "status": "PENDING"})
+
+
+@pytest.mark.parametrize("code, kinds, how", [("path", ["retry"], "원격 재시도"), ("drive", ["retry", "dispatch"], "현장 정비")])
+def test_bridge_runs_operator_actions(monkeypatch, code, kinds, how):
+    import time
+
+    from factory_twin.line_bridge import LineBridge
+    web = FakeIncidentWeb()
+    monkeypatch.setattr(LineBridge, "_request", lambda self, m, p, b=None: web(m, p, b))
+    f = Factory(1, Params(ng_every=0))
+    br = LineBridge(f, "http://fake", "x", poll_sec=0.01, log=lambda *_: None)
+    time.sleep(0.9)
+    assert web.inc[1]["status"] == "CLOSED"                    # 지난 실행의 고장은 닫는다
+    web.down = 1                                               # 첫 등록은 실패해도 다시 보낸다
+    web.demo.append({"id": 7, "line": 1, "code": code})
+    seen, end = [], time.time() + 12
+    while time.time() < end and not (2 in web.inc and web.inc[2]["status"] == "RESOLVED"):
+        br.tick()
+        f.tick(0.1)
+        seen += [r["fault"] for r in br.state_payload()["robots"] if r["broken"]]
+        time.sleep(0.0005)
+    br.close()
+    r = web.inc[2]
+    assert (r["status"], r["resolution"], r["code"]) == ("RESOLVED", how, code) and r["stop_sec"] > 0 and r["response_sec"] > 0
+    assert [(a["kind"], a["status"]) for a in web.acts] == list(zip(kinds, ["FAILED", "SUCCEEDED"][-len(kinds):]))
+    assert seen and seen[-1]["id"] == 2 and {"blocked", "shortage", "sec"} <= seen[0].keys() and len(f.faults) == 1
+
+
+@pytest.mark.parametrize("n_amr, ng, seed", [(2, 0, 4), (2, 0, 5), (2, 9, 0), (2, 9, 2), (3, 3, 3)])
+def test_trim_racks_never_deadlock_the_supply_lane(n_amr, ng, seed):
+    """채워 둔 트림 랙보다 많은 AMR이 가지러 가 통로를 막던 문제. AMR 2대인 네 조건은 고치기 전 코드에서 라인이 영영 멈췄다."""
+    f = Factory(1, Params(n_amr=n_amr, ng_every=ng, op_spread=0.1, load_delay=lambda r: r.uniform(0, 80)), seed)
+    ln, last, t = f.lines[0], 0, 0.0
+    while f.now < 9000:
+        f.tick(0.1)
+        n = ln.finished + ln.ng_total
+        if n != last:
+            last, t = n, f.now
+        assert f.now - t < 400, [(a.id, a.phase, a.job and a.job.kind) for a in ln.amrs]

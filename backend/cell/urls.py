@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import sim_map, sim_stream, views
+from . import incidents, sim_map, sim_stream, views
 
 urlpatterns = [
     path("dashboard/", views.dashboard),
@@ -12,6 +12,14 @@ urlpatterns = [
     path("sim/stream/offers/", sim_stream.sim_stream_offers),
     path("sim/stream/offers/<str:offer_id>/", sim_stream.sim_stream_offer),
     # 공급 작업 · 배차
+    # AMR 고장 대응
+    path("incidents/", incidents.incidents),
+    path("incidents/summary/", incidents.incident_summary),
+    path("incidents/<int:pk>/", incidents.incident_detail),
+    path("incidents/<int:pk>/actions/", incidents.incident_actions),
+    path("incident-actions/", incidents.action_list),
+    path("incident-actions/<int:pk>/", incidents.action_detail),
+    path("sim/faults/", incidents.demo_faults),
     path("supply-tasks/", views.supply_tasks),
     path("supply-tasks/<int:pk>/", views.supply_task_detail),
     path("supply-tasks/<int:pk>/events/", views.supply_task_events),

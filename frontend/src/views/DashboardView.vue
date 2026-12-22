@@ -8,6 +8,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { errorText } from '../api'
 import { LINE_DIAGRAM, amrIcon, partImage } from '../assets'
+import IncidentPanel from '../components/IncidentPanel.vue'
 import LineStatus from '../components/LineStatus.vue'
 import EmptyState from '../components/EmptyState.vue'
 import DataBadge from '../components/DataBadge.vue'
@@ -22,9 +23,9 @@ const router = useRouter()
 // 3라인 시뮬레이션이 켜져 있으면 AMR 상태도 시뮬레이션이 보내는 값을 쓴다
 const { state: sim, isLine3 } = useSimState()
 const RACK = { panel: '도어 패널', module: '도어 모듈', speaker: '스피커', screw: '나사', trim: '도어 트림' }
-const AMR_PHASE = { IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기' }
+const AMR_PHASE = { IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', SWAP: '랙 교환', SERVICE: '정비', TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기' }
 const simAmrs = computed(() => sim.value.robots.filter((r) => r.type === 'amr').map((r) => ({
-  id: r.id, line: r.line, busy: r.phase !== 'IDLE', label: AMR_PHASE[r.phase] || r.phase, kind: RACK[r.kind], exts: r.exts || [],
+  id: r.id, line: r.line, busy: r.phase !== 'IDLE', broken: r.broken, label: r.broken ? '고장' : AMR_PHASE[r.phase] || r.phase, kind: RACK[r.kind], exts: r.exts || [],
 })))
 const d = ref(null)
 const error = ref('')
@@ -62,6 +63,7 @@ onUnmounted(() => clearInterval(timer))
       <div class="mode" v-if="d">{{ d.rmf_mode === 'mock' ? 'MOCK · 시연용 가상 데이터' : '시뮬레이션 연동 · 시연용 가상 데이터' }}</div>
     </header>
     <p v-if="error" class="error">{{ error }}</p>
+    <IncidentPanel :state="sim" />
 
     <template v-if="d">
       <div class="grid grid-4">
@@ -99,7 +101,7 @@ onUnmounted(() => clearInterval(timer))
               <img :src="amrIcon(a.busy ? '운반 중' : '대기')" alt="" />
               <div>
                 <b>{{ a.id }}</b>
-                <span class="badge" :class="a.busy ? 'info' : 'neutral'">{{ a.label }}</span>
+                <span class="badge" :class="a.broken ? 'danger' : a.busy ? 'info' : 'neutral'">{{ a.label }}</span>
                 <div class="sub">라인 {{ a.line }}{{ a.kind ? ` · ${a.kind} 랙` : '' }}{{ a.exts.length ? ` · 웹 주문 ${a.exts.length}건` : '' }}</div>
               </div>
             </div>

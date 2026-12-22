@@ -364,16 +364,21 @@ def video_list(request):
 
 # =============================================================== 로트·차량 추적
 def _trace_rows(work_orders_, lot_filter=None):
+    """공급 작업의 로트마다 한 행. 공급 기록 없이 체결 기록에만 로트가 남은 차량도 빠뜨리지 않는다."""
     rows = []
     for wo in work_orders_:
-        for t in wo.supply_tasks.select_related("lot__part", "part"):
-            if lot_filter and (not t.lot or t.lot.lot_no != lot_filter):
+        fast = getattr(wo, "fastening", None)
+        used = [(t.part, t.lot, t) for t in wo.supply_tasks.select_related("lot__part", "part")]
+        if fast and fast.lot_id not in {lot.pk for _, lot, _ in used if lot}:
+            used.append((fast.lot.part, fast.lot, None))
+        for part, lot, t in used:
+            if lot_filter and (not lot or lot.lot_no != lot_filter):
                 continue
-            fast = getattr(wo, "fastening", None)
             rows.append({
                 "work_order": wo.code, "vehicle_no": wo.vehicle_no, "car_type": wo.car_type,
-                "status_label": wo.get_status_display(), "part_no": t.part.part_no, "part_name": t.part.name,
-                "lot_no": t.lot.lot_no if t.lot else None, "amr_id": t.amr_id, "handed_over_at": t.handed_over_at,
+                "status_label": wo.get_status_display(), "part_no": part.part_no, "part_name": part.name,
+                "lot_no": lot.lot_no if lot else None, "amr_id": t.amr_id if t else "",
+                "handed_over_at": t.handed_over_at if t else None,
                 "fastened_at": fast.fastened_at if fast else None,
                 "judgement": fast.get_judgement_display() if fast else None,
                 "final_torque": fast.final_torque if fast else None,

@@ -6,10 +6,12 @@ const SECTIONS = [
   { key: 'supply_risks', title: '공급 지연 위험' },
   { key: 'fastening_reviews', title: '체결 재검토' },
   { key: 'holds', title: '체결 대기' },
+  { key: 'equipment_incidents', title: 'AMR 고장' },
 ]
 
 function link(ref) {
   if (ref.startsWith('ST-')) return `/supply/${ref.slice(3)}`
+  if (ref.startsWith('IN-') || ref.startsWith('AMR')) return '/incidents'
   if (ref.startsWith('WO-')) return `/work-orders/${ref}`
   return `/trace?q=${ref}`
 }

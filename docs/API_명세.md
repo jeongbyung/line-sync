@@ -21,7 +21,7 @@
 
 | 역할 | 할 수 있는 일 | API |
 | --- | --- | --- |
-| 생산 관리자 `production` | 투입 계획 등록, 공급 요청 생성, 우선순위 조정, 배차 | `POST /work-orders/`, `POST /supply-tasks/`, `PATCH /supply-tasks/<id>/`, `POST /dispatches/` |
+| 생산 관리자 `production` | 투입 계획 등록, 공급 요청 생성, 우선순위 조정, 배차, AMR 고장 조치 | `POST /work-orders/`, `POST /supply-tasks/`, `PATCH /supply-tasks/<id>/`, `POST /dispatches/` |
 | 품질 담당자 `quality` | 재검토 사유·조치 기록 | `POST /work-orders/<code>/notes/` (`category`가 `review`·`action`) |
 
 역할이 맞지 않으면 403입니다. 조회, 메모, 교대 인계는 로그인한 사용자 누구나, 관리자(`is_staff`)는 모두 할 수 있습니다. 설비 이벤트 API는 시뮬레이션 브리지가 쓰므로 역할을 확인하지 않습니다.
@@ -48,6 +48,21 @@
 | GET | `/supply-tasks/<id>/events/` | 이벤트 목록 |
 | POST | `/supply-tasks/<id>/events/` | 이벤트 기록 `{event_type, amr_id, source, payload}`. `event_type`이 없으면 MOCK 다음 단계 진행 (더 없으면 409) |
 | POST | `/dispatches/` | 빈 AMR에 가장 급한 요청 1건 배차. 빈 AMR·대기 요청이 없으면 409 |
+
+## AMR 고장 대응
+
+시뮬레이션이 고장을 등록하고, 관제자가 만든 조치를 가져가 실행한 뒤 결과를 돌려줍니다. 웹은 시뮬레이션 PC에 접속하지 않습니다. 시간(초)은 모두 공장(시뮬레이션) 시간입니다.
+
+| 메서드 | 주소 | 설명 |
+| --- | --- | --- |
+| GET | `/incidents/` | 고장 목록, 최근 100건. `?status=active`면 안 끝난 것만 |
+| POST | `/incidents/` | 고장 등록 `{sim_key, line, amr_id, code, title, level, loaded}`. `sim-bridge` 계정만. 같은 `sim_key`면 새로 만들지 않고 200 |
+| GET | `/incidents/summary/` | 평균 정지 시간, 첫 조치까지 시간, 조치 없이 지나간 건수, 복구 방법별 집계 |
+| GET / PATCH | `/incidents/<id>/` | 상세 / 단계·정지 시간·복구 갱신 (`sim-bridge` 계정만) |
+| POST | `/incidents/<id>/actions/` | 조치 지시 `{kind: "retry" \| "dispatch"}`. 생산 관리자만. 이미 끝났거나 조치 중이거나 시뮬레이션이 꺼져 있으면 409 |
+| GET | `/incident-actions/?status=PENDING` | 시뮬레이션이 가져갈 조치 |
+| PATCH | `/incident-actions/<id>/` | 실행 결과 `{status, detail}`. `sim-bridge` 계정만 |
+| GET / POST | `/sim/faults/` | 시연용 고장 요청 `{line, code: "path" \| "drive"}`. 등록은 생산 관리자만, 30초 뒤 사라짐 |
 
 ## 시뮬레이션 2D 지도
 

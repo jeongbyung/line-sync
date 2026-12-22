@@ -18,6 +18,7 @@ import os
 
 import bmesh
 import bpy
+from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _ns = {"__name__": "door_assets", "__file__": os.path.join(HERE, "door_assets.py"), "result": None}
@@ -29,6 +30,7 @@ cutter_prism, boolean_cut, rounded_rect_xz = _ns["cutter_prism"], _ns["boolean_c
 set_single_material, poly_face_object, OUT = _ns["set_single_material"], _ns["poly_face_object"], _ns["OUT"]
 BELT, DOOR_W = _ns["BELT"], _ns["DOOR_W"]
 FACE = (math.pi / 2, 0, 0)            # 원기둥 축을 Y로
+JIG_Z, JIG_Y, JIG_TILT = 0.62, 0.15, math.radians(15.0)      # factory_twin/isaac/line_arms.py의 DOOR_Z, DOOR_Y, TILT와 같아야 한다
 
 
 def root(name):
@@ -155,7 +157,7 @@ def make_trim(name, base, insert):
 
 # ------------------------------------------------------------------ 설비
 def make_agv():
-    """지그 AGV: 낮은 차체 위에 도어를 세워 고정하는 지그. 도어 받침 윗면 z=0.62."""
+    """지그 AGV: 낮은 차체 위에 도어를 15도 눕혀 고정하는 지그. 도어 받침 윗면 z=0.62."""
     r = root("agv_jig")
     L, W = 1.70, 0.92
     box("chassis", (L, W, 0.20), (0, 0, 0.17), AGVBODY, r, bevel=0.035)
@@ -167,20 +169,31 @@ def make_agv():
         for sy in (-1, 1):
             cyl(f"wheel{sx}{sy}", 0.075, 0.05, (sx * 0.52, sy * (W / 2 - 0.05), 0.075), RUBBER, rot=FACE, parent=r, verts=24)
     box("light_front", (0.012, 0.42, 0.018), (L / 2 + 0.002, 0, 0.225), mat("agv_led", (0.2, 0.9, 1.0), rough=0.3), r)
-    # 지그 프레임
+    # 지그 프레임: 수평 받침틀 + 로봇 반대쪽으로 15도 누운 도어 틀 + 뒤 버팀대
     P = 0.05
-    for y in (-0.17, 0.10):
+    for y in (-0.36, 0.21):
         box(f"jrail{y}", (1.36, P, P), (0, y, 0.345), ALU, r, bevel=0.004)
+    tilt = Matrix.Translation((0, JIG_Y, JIG_Z)) @ Matrix.Rotation(JIG_TILT, 4, "X") @ Matrix.Translation((0, 0, -JIG_Z))
+
+    def lean(o):
+        """도어와 같은 각도로 눕힌다."""
+        o.matrix_basis = tilt @ o.matrix_basis
     for sx in (-1, 1):
-        box(f"jpost{sx}", (0.07, 0.07, 0.72), (sx * 0.655, -0.02, 0.68), DARK, r, bevel=0.006)
-        box(f"jbrace{sx}", (0.05, 0.30, 0.05), (sx * 0.655, -0.03, 0.345), ALU, r, bevel=0.004)
-        box(f"clamp{sx}", (0.12, 0.10, 0.10), (sx * 0.625, 0.01, 1.00), ORANGE, r, bevel=0.012)
-        box(f"jaw{sx}", (0.05, 0.075, 0.045), (sx * 0.563, 0.02, 1.00), BLACK, r, bevel=0.006)
-        cyl(f"clampcyl{sx}", 0.026, 0.13, (sx * 0.655, 0.01, 1.11), ALU, parent=r, verts=20)
-        box(f"valve{sx}", (0.10, 0.08, 0.12), (sx * 0.655, -0.10, 0.45), YEL, r, bevel=0.01)
+        box(f"jbrace{sx}", (0.05, 0.60, 0.05), (sx * 0.655, -0.075, 0.345), ALU, r, bevel=0.004)
+        lean(box(f"jpost{sx}", (0.07, 0.07, 0.72), (sx * 0.655, -0.02, 0.68), DARK, r, bevel=0.006))
+        lean(box(f"clamp{sx}", (0.12, 0.10, 0.10), (sx * 0.625, 0.01, 1.00), ORANGE, r, bevel=0.012))
+        lean(box(f"jaw{sx}", (0.05, 0.075, 0.045), (sx * 0.563, 0.02, 1.00), BLACK, r, bevel=0.006))
+        lean(cyl(f"clampcyl{sx}", 0.026, 0.13, (sx * 0.655, 0.01, 1.11), ALU, parent=r, verts=20))
+        y0, z0, y1, z1 = -0.36, 0.35, 0.02, 0.88         # 뒤 버팀대: 미는 힘을 차체 뒤쪽으로 내려보낸다
+        st = box(f"strut{sx}", (0.05, 0.05, math.hypot(y1 - y0, z1 - z0)), (0, 0, 0), ALU, r, bevel=0.004)
+        st.matrix_basis = (Matrix.Translation((sx * 0.655, (y0 + y1) / 2, (z0 + z1) / 2))
+                           @ Matrix.Rotation(-math.atan2(y1 - y0, z1 - z0), 4, "X"))
+        box(f"valve{sx}", (0.10, 0.08, 0.12), (sx * 0.52, -0.33, 0.43), YEL, r, bevel=0.01)
+        lean(box(f"pad{sx}", (0.10, 0.022, 0.07), (sx * 0.34, -0.043, 0.92), RUBBER, r, bevel=0.004))
+    lean(box("backrail", (1.26, 0.04, 0.05), (0, -0.074, 0.92), ALU, r, bevel=0.004))      # 도어 뒤받침
     for i, x in enumerate((-0.36, 0.0, 0.36)):
-        box(f"support{i}", (0.07, 0.07, 0.24), (x, 0.02, 0.48), ALU, r, bevel=0.004)
-        box(f"locator{i}", (0.15, 0.13, 0.05), (x, 0.02, 0.595), BLACK, r, bevel=0.010)
+        box(f"support{i}", (0.07, 0.07, 0.22), (x, JIG_Y + 0.02, 0.47), ALU, r, bevel=0.004)
+        lean(box(f"locator{i}", (0.15, 0.13, 0.05), (x, 0.02, 0.595), BLACK, r, bevel=0.010))
     return r
 
 
@@ -290,7 +303,7 @@ FONT = next((f for f in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
 # 바닥 글자 (공정 이름, 라인 번호 등)와 검사 결과판
 LABELS = {"st00": "ST00 패널 투입", "st10": "ST10 모듈", "st20": "ST20 스피커", "st30": "ST30 검사", "st40": "ST40 트림",
           "st50": "ST50 적재", "ng": "NG 재작업", "market": "자재 슈퍼마켓", "forklift": "지게차 전용", "fg": "완성품 창고",
-          "line1": "LINE 1", "line2": "LINE 2", "line3": "LINE 3"}
+          "service": "정비 구역", "line1": "LINE 1", "line2": "LINE 2", "line3": "LINE 3"}
 
 
 def text_mesh(name, text, size, material, depth=0.002, parent=None):
@@ -331,6 +344,24 @@ def make_result(name, text, color):
         t = text_mesh(f"{name}_t{sy}", text, 0.56, WHITE, depth=0.004, parent=r)
         t.rotation_euler = (math.pi / 2, 0, rz)
         t.location = (0, sy * 0.030, -0.01)
+    return r
+
+
+def make_beacon(name, text, color):
+    """AMR 위에 띄우는 상태 표시등. 네 방향에서 글자가 보인다."""
+    r = root(name)
+    m = mat(f"{name}_panel", color, rough=0.4)
+    m.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (*color, 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.35
+    white = mat("beacon_text", (1.0, 1.0, 1.0), rough=0.4)
+    white.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    white.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 4.0
+    box(f"{name}_body", (0.86, 0.86, 0.42), (0, 0, 0), m, r, bevel=0.03)
+    for i in range(4):
+        a = i * math.pi / 2
+        t = text_mesh(f"{name}_t{i}", text, 0.38, white, depth=0.004, parent=r)
+        t.rotation_euler = (math.pi / 2, 0, a)
+        t.location = (math.sin(a) * 0.435, -math.cos(a) * 0.435, -0.01)
     return r
 
 
@@ -386,18 +417,20 @@ def build_all():
         "tool_vacuum": make_vacuum(), "tool_nutrunner": make_nutrunner(), "screw_bin": make_bin(),
         "tool_vacuum_s": make_vacuum_small(), "result_ok": make_result("result_ok", "OK", (0.02, 0.55, 0.20)),
         "result_ng": make_result("result_ng", "NG", (0.80, 0.04, 0.03)),
+        "beacon_fault": make_beacon("beacon_fault", "고장", (0.80, 0.03, 0.02)),
+        "beacon_service": make_beacon("beacon_service", "정비", (0.85, 0.32, 0.01)),
         **{f"label_{k}": make_label(k) for k in LABELS},
     }
     bpy.context.view_layer.update()
     paths = {k: export([o], f"{k}.usd") for k, o in made.items()}
     # 미리보기: 조립된 지그 AGV와 나머지 부품을 늘어놓는다
-    made["door_panel"].location = (0, 0, 0.62)
-    made["module_a"].location = (0.04, 0.095, 0.95)
-    made["speaker"].location = (-0.16, 0.107, 0.95)
+    door = Matrix.Translation((0, JIG_Y, JIG_Z)) @ Matrix.Rotation(JIG_TILT, 4, "X")
+    for k, at in (("door_panel", (0, 0, 0)), ("module_a", (0.04, 0.095, 0.33)), ("speaker", (-0.16, 0.107, 0.33))):
+        made[k].matrix_basis = door @ Matrix.Translation(at)
     spots = {"trim_a": (-1.6, 0, 0.0), "trim_b": (-3.0, 0, 0.0), "module_b": (-1.6, 0, 1.1), "rack_low": (1.9, 0, 0),
              "rack_high": (3.4, 0, 0), "pallet_rack": (5.1, 0, 0), "ng_rack": (6.8, 0, 0), "vision_gate": (0, -3.2, 0),
              "tool_vacuum": (-2.6, 0, 1.0), "tool_nutrunner": (-3.1, 0, 1.0), "screw_bin": (-3.6, 0, 1.0)}
-    spots.update({k: (-6 + 1.5 * i, -7 - (i % 3), 0.0) for i, k in enumerate(k for k in made if k.startswith(("label", "result")))},
+    spots.update({k: (-6 + 1.5 * i, -7 - (i % 3), 0.0) for i, k in enumerate(k for k in made if k.startswith(("label", "result", "beacon")))},
                  tool_vacuum_s=(-2.1, 0, 1.0))
     for k, p in spots.items():
         made[k].location = p

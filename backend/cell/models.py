@@ -110,6 +110,69 @@ class EquipmentEvent(models.Model):
         ordering = ["occurred_at", "id"]
 
 
+class AmrIncident(models.Model):
+    """공급 AMR 고장 한 건. 시뮬레이션이 등록하고 갱신하며, 시간(초)은 모두 공장(시뮬레이션) 시간이다."""
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "조치 필요"
+        ACTING = "ACTING", "조치 중"
+        RESOLVED = "RESOLVED", "복구 완료"
+        CLOSED = "CLOSED", "기록 종료"
+
+    # AGV 통신 표준 VDA 5050의 errorLevel 가운데 '지금 작업을 이어 갈 수 없는' 두 등급
+    LEVELS = [("CRITICAL", "원격 조치 가능"), ("FATAL", "현장 조치 필요")]
+    ACTIVE = (Status.OPEN, Status.ACTING)
+
+    sim_key = models.CharField("시뮬레이션 고장 번호", max_length=60, unique=True)
+    source = models.CharField(max_length=10, default="isaac")
+    line = models.PositiveSmallIntegerField("라인")
+    amr_id = models.CharField(max_length=10)
+    code = models.CharField("고장 종류", max_length=20)
+    title = models.CharField("고장 이름", max_length=50)
+    level = models.CharField("등급", max_length=10, choices=LEVELS)
+    loaded = models.BooleanField("랙을 싣고 있었음", default=False)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    state = models.CharField("시뮬레이션 단계", max_length=10, default="down")
+    max_blocked = models.PositiveSmallIntegerField("가장 많이 막힌 AMR 수", default=0)
+    response_sec = models.FloatField("첫 조치까지(초)", null=True, blank=True)
+    stop_sec = models.FloatField("멈춰 있던 시간(초)", null=True, blank=True)
+    total_sec = models.FloatField("복귀까지(초)", null=True, blank=True)
+    resolution = models.CharField("복구 방법", max_length=50, blank=True)
+    occurred_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-occurred_at", "-id"]
+
+    def __str__(self):
+        return f"IN-{self.pk} {self.amr_id} {self.title}"
+
+
+class IncidentAction(models.Model):
+    """관제자가 내린 조치. 시뮬레이션이 PENDING을 가져가 실행하고 결과를 돌려준다."""
+
+    class Kind(models.TextChoices):
+        RETRY = "retry", "원격 재시도"
+        DISPATCH = "dispatch", "배차 제외 + 현장 출동"
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "전달 대기"
+        RUNNING = "RUNNING", "실행 중"
+        SUCCEEDED = "SUCCEEDED", "성공"
+        FAILED = "FAILED", "실패"
+
+    incident = models.ForeignKey(AmrIncident, on_delete=models.CASCADE, related_name="actions")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    detail = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+
 class FasteningResult(models.Model):
     """체결 결과. 파형(curve)은 [[각도, 토크], ...] 형식."""
 

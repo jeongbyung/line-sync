@@ -2,6 +2,7 @@
 
     python3 -m experiments.kpi3      # 약 1분 (코어 수만큼 나눠 돌림) → docs/kpi3/results.json, docs/images/kpi3_*.png
 
+- 랙 교환을 넣기 전 방식(swap=False: AMR이 랙을 채우는 동안 기다림)으로 돌린다. 교환과 고장 관제는 kpi4.py.
 - 라인끼리는 통로·설비·재고를 나누지 않으므로 라인 하나만 돌린다. 공장 전체는 3배다.
 - 변동: 공정 작업 시간 표준편차 10%(가정), 랙 채우는 시간에 MoRoOp 실측 지연(성공 건)을 더함.
 - 워밍업 15분 뒤 1시간을 재고, 시드 20개로 반복한다.
@@ -36,7 +37,7 @@ def one(job):
     if vary and not DELAYS:
         DELAYS = delays()
     L.RACK_CAP.update({k: max(1, round(v * scale)) for k, v in CAP.items()})
-    f = L.Factory(1, L.Params(n_agv=agv, n_amr=amr, ng_every=ng, op_spread=0.10 if vary else 0.0, amr_mtbf=mtbf,
+    f = L.Factory(1, L.Params(n_agv=agv, n_amr=amr, swap=False, ng_every=ng, op_spread=0.10 if vary else 0.0, amr_mtbf=mtbf,
                               load_delay=(lambda r: r.choice(DELAYS)) if vary else None), seed)
     ln, dt, busy, n = f.lines[0], 0.1, 0, 0
     while f.now < WARM:

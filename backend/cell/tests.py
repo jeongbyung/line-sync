@@ -91,6 +91,21 @@ class AiReportTests(TestCase):
         self.assertEqual(dropped, 1)
         self.assertEqual(clean["supply_risks"][0]["issue"], "진짜")
 
+    def test_hold_item_may_cite_the_wrong_lot(self):
+        context = ai.build_context()
+        raw = {"holds": [{"ref": ["WO-025", "L018"], "issue": "i", "action": "a"}],
+               "supply_risks": [{"ref": [s["id"], s["amr"]], "issue": "i", "action": "a"} for s in context["supply_risks"] if s["amr"]]}
+        clean, dropped = ai.validate_report(raw, context)
+        self.assertEqual((dropped, clean["holds"][0]["ref"]), (0, ["WO-025", "L018"]))
+        self.assertEqual(ai.keep_holds(clean, context), 0)
+
+    def test_missing_hold_is_put_back(self):
+        fake = {"summary": "특이사항 없음", "holds": [{"ref": ["WO-025", "L999"], "issue": "i", "action": "a"}]}
+        with mock.patch.object(ai, "call_gms", return_value=fake):
+            out = ai.generate_report()
+        self.assertEqual([h["ref"] for h in out["after"]["holds"]], [["WO-025"]])
+        self.assertEqual((out["meta"]["dropped_items"], out["meta"]["added_holds"]), (1, 1))
+
     def test_fallback_when_gms_fails(self):
         with mock.patch.object(ai, "call_gms", side_effect=RuntimeError("down")):
             out = ai.generate_report()
@@ -157,6 +172,13 @@ class ApiTests(TestCase):
         r = self.c.get("/api/trace/?q=L017")
         self.assertEqual(r.data["type"], "lot")
         self.assertIn("V024", [row["vehicle_no"] for row in r.data["rows"]])
+
+    def test_trace_finds_vehicles_known_only_from_fastening(self):
+        """공급 기록 없이 체결 기록에만 로트가 남은 지난 차량도 로트·차량 양쪽에서 찾는다."""
+        for lot, vehicle in (("L011", "V015"), ("L012", "V017"), ("L015", "V016")):
+            self.assertIn(vehicle, [r["vehicle_no"] for r in self.c.get(f"/api/trace/?q={lot}").data["rows"]])
+            self.assertEqual([r["lot_no"] for r in self.c.get(f"/api/trace/?q={vehicle}").data["rows"]], [lot])
+        self.assertEqual(len([r for r in self.c.get("/api/trace/?q=L017").data["rows"] if r["vehicle_no"] == "V024"]), 1)
 
     def test_trace_vehicle_and_not_found(self):
         self.assertEqual(self.c.get("/api/trace/?q=v024").data["rows"][0]["lot_no"], "L017")

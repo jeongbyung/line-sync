@@ -32,7 +32,7 @@ export const LINE_DIAGRAM = `${BASE}/diagrams/three-line-dark.svg`
 export const NAV_ICON = {
   plan: `${BASE}/icons/plan.svg`, map: `${BASE}/icons/map.svg`,
   overview: `${BASE}/icons/warehouse.svg`, supply: `${BASE}/amr/moving.svg`, kitJobs: `${BASE}/icons/conveyor.svg`,
-  quality: `${BASE}/icons/shield-check.svg`, trace: `${BASE}/icons/tray.svg`, handover: `${BASE}/icons/torque-wrench.svg`,
+  quality: `${BASE}/icons/shield-check.svg`, trace: `${BASE}/icons/tray.svg`, incident: `${BASE}/icons/alert.svg`, handover: `${BASE}/icons/torque-wrench.svg`,
 }
 export const BRAND_LOGO = `${BASE}/brand/logo-dark.svg`
 export const HERO = `${BASE}/cell-hero.jpg`

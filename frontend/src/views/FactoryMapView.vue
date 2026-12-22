@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import DataBadge from '../components/DataBadge.vue'
+import IncidentPanel from '../components/IncidentPanel.vue'
 import LineMap from '../components/LineMap.vue'
 import IsaacStream from '../components/IsaacStream.vue'
 
@@ -175,6 +176,7 @@ onUnmounted(() => clearInterval(timer))
       </div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
+    <IncidentPanel :state="state" />
 
     <div v-if="view === 'map' && !layout" class="panel empty offline-map">
       <h2>실시간 위치 수신 대기 중</h2>시뮬레이션 PC에서 <code>isaac_line.py --web</code>을 실행하면 지도가 나타납니다. Isaac Sim이 없는 PC에서는 <code>run_line.py --web --rate 2</code>로 같은 공장을 돌릴 수 있습니다.

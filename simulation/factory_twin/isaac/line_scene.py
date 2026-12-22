@@ -1,7 +1,7 @@
 """3라인 지그 AGV 공장의 Isaac 씬. 배치 값은 factory_twin/line3.py와 line_arms.py에서 가져온다.
 
 물리 엔진을 쓰지 않는다. 움직이는 것(차량·부품·로봇 링크)은 자세만 바꿔 그린다. 그래서 로봇팔 27대와
-차량 33대를 한 화면에서 돌릴 수 있다.
+차량 36대를 한 화면에서 돌릴 수 있다.
 """
 from __future__ import annotations
 
@@ -10,13 +10,16 @@ import os
 
 import numpy as np
 
-from ..line3 import (EMPTY_SLOT, FENCE_X, FG_SLOTS, MARKET_X, NG_POCKET, PALLET_Y, PITCH, RACK_KINDS, ST, ST_X, X_WEST,
+from ..line3 import (BAY_DX, BAY_Y, EMPTY_SLOT, FENCE_X, FG_SLOTS, MARKET_X, NG_POCKET, PALLET_Y, PITCH, RACK_KINDS, SERVICE,
+                     SERVICE_IN, SERVICE_Y, ST, ST_X, X_WEST,
                      Y_MKT, Y_PROC, Y_RET, Y_SUP)
 from .factory_scene import P, YELLOW, Builder, yaw_quat
 from .line_arms import ARMS, NG_RACK_X
 
 LINE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "line")) + "/"
 GREEN_LANE, BLUE_LANE, GREY_LANE = (0.05, 0.26, 0.21), (0.07, 0.17, 0.34), (0.15, 0.17, 0.21)
+SERVICE_COL = (0.34, 0.22, 0.03)
+BAY_IN, BAY_OUT = (0.36, 0.17, 0.04), (0.05, 0.30, 0.10)
 PAD, NG_RED, TAN = (0.12, 0.135, 0.15), (0.42, 0.05, 0.05), (0.34, 0.27, 0.15)
 
 
@@ -200,17 +203,22 @@ def _line(b, k, oy, out):
     b.asset("label_ng", f"{R}/ng_label", (px + 1.35, py - 1.02, 0.008))
     b.asset("ng_rack", f"{R}/ng_rack", (NG_RACK_X, py, 0.0), yaw=math.pi / 2)
 
-    # ---------- 자재 슈퍼마켓 ----------
-    my = oy + Y_MKT + 1.75
-    b.asset("label_market", f"{R}/market_label", (-3.6, my, 0.008))
+    # ---------- 자재 슈퍼마켓: 앞줄은 랙 교환 칸(반납·출고), 뒷줄은 부품 선반 ----------
+    my = oy + BAY_Y + 1.10
+    b.asset("label_market", f"{R}/market_label", (-3.6, oy + BAY_Y + 0.2, 0.008))
     goods = {"module": "SM_CratePlastic_A_01.usd", "speaker": "SM_CratePlastic_C_01.usd", "screw": "SM_CratePlastic_B_01.usd",
              "trim": "SM_CardBoxB_01.usd"}
     for kind, x in MARKET_X.items():
+        for i, dx in enumerate(BAY_DX):                  # 주황: 빈 랙 반납, 초록: 채운 랙 출고
+            b.box(f"{R}/bay_{kind}/p{i}", (x + dx, oy + BAY_Y - 0.02, 0.004), (1.40, 1.36, 0.003), BAY_OUT if i else BAY_IN)
+        for i, y in enumerate((-0.40, 0.40)):            # 랙을 옆 칸으로 미는 바닥 레일
+            b.box(f"{R}/bay_{kind}/r{i}", (x, oy + BAY_Y + y, 0.012), (2.85, 0.05, 0.02), (0.45, 0.47, 0.5))
         if kind == "panel":                              # 도어 패널은 세워 둔 채 보관
             for i in range(2):
-                b.asset("pallet_rack", f"{R}/mk_{kind}/p{i}", (x - 0.75 + 1.5 * i, my + 0.1, 0.0))
+                px = x - 2.45 - 1.5 * i
+                b.asset("pallet_rack", f"{R}/mk_{kind}/p{i}", (px, oy + BAY_Y + 0.45, 0.0))
                 for j in range(9):
-                    b.asset("door_panel", f"{R}/mk_{kind}/d{i}_{j}", (x - 0.75 + 1.5 * i, my + 0.75 - 0.17 * j, 0.16))
+                    b.asset("door_panel", f"{R}/mk_{kind}/d{i}_{j}", (px, oy + BAY_Y + 1.10 - 0.17 * j, 0.16))
             continue
         for i, dx in enumerate((-2.0, 2.0)):
             b.ref(P + "SM_RackFrame_03.usd", f"{R}/mk_{kind}/f{i}", (x + dx, my, 0.0), instance=True)
@@ -220,6 +228,14 @@ def _line(b, k, oy, out):
                 if (lv * 5 + c) % 8 == 6:
                     continue
                 b.ref(P + goods[kind], f"{R}/mk_{kind}/g{lv}_{c}", (x - 1.6 + 0.8 * c, my, z + 0.03), instance=True)
+
+    # ---------- 정비 구역: 고장 난 공급 AMR을 통로 밖으로 뺀다 ----------
+    for k_, (x, yaw) in SERVICE.items():
+        sx = x + SERVICE_IN * math.cos(yaw)
+        b.box(f"{R}/svc{k_}", (sx + 0.15 * math.cos(yaw), oy + SERVICE_Y, 0.004), (2.0, 1.9, 0.003), SERVICE_COL)
+        for i, y in enumerate((-0.92, 0.92)):
+            b.box(f"{R}/svc{k_}_e{i}", (sx + 0.15 * math.cos(yaw), oy + SERVICE_Y + y, 0.007), (2.0, 0.07, 0.003), YELLOW)
+        b.asset("label_service", f"{R}/svc{k_}_label", (sx + 0.2 * math.cos(yaw), oy + SERVICE_Y - 1.35, 0.008))
 
     # ---------- 지게차 구역 ----------
     b.asset("label_forklift", f"{R}/fork_label", (39.6, oy - 4.4, 0.008))

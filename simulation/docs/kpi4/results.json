@@ -1,0 +1,179 @@
+{
+ "meta": {
+  "warm_sec": 900.0,
+  "span_sec": 3600.0,
+  "seeds": 40,
+  "op_spread": 0.1,
+  "hard_ratio": 0.3,
+  "unattended_sec": 300.0,
+  "call_sec": 45.0,
+  "repair_sec": 180.0
+ },
+ "summary": [
+  {
+   "case": "예전 방식 · AMR 2",
+   "mtbf": 0.0,
+   "react": null,
+   "n": 40,
+   "per_h": 93.0,
+   "sd": 4.3,
+   "min": 83.0,
+   "stop_avg": null,
+   "faults": 0
+  },
+  {
+   "case": "예전 방식 · AMR 2",
+   "mtbf": 1800.0,
+   "react": null,
+   "n": 40,
+   "per_h": 68.7,
+   "sd": 9.9,
+   "min": 52.0,
+   "stop_avg": 300.1,
+   "faults": 134
+  },
+  {
+   "case": "예전 방식 · AMR 2",
+   "mtbf": 1800.0,
+   "react": 30.0,
+   "n": 40,
+   "per_h": 85.5,
+   "sd": 5.6,
+   "min": 72.0,
+   "stop_avg": 55.3,
+   "faults": 157
+  },
+  {
+   "case": "예전 방식 · AMR 3",
+   "mtbf": 0.0,
+   "react": null,
+   "n": 40,
+   "per_h": 121.0,
+   "sd": 3.0,
+   "min": 114.0,
+   "stop_avg": null,
+   "faults": 0
+  },
+  {
+   "case": "예전 방식 · AMR 3",
+   "mtbf": 1800.0,
+   "react": null,
+   "n": 40,
+   "per_h": 82.8,
+   "sd": 11.5,
+   "min": 56.0,
+   "stop_avg": 300.1,
+   "faults": 182
+  },
+  {
+   "case": "예전 방식 · AMR 3",
+   "mtbf": 1800.0,
+   "react": 30.0,
+   "n": 40,
+   "per_h": 111.5,
+   "sd": 6.2,
+   "min": 96.0,
+   "stop_avg": 57.6,
+   "faults": 215
+  },
+  {
+   "case": "랙 교환 · AMR 2",
+   "mtbf": 0.0,
+   "react": null,
+   "n": 40,
+   "per_h": 109.5,
+   "sd": 1.6,
+   "min": 107.0,
+   "stop_avg": null,
+   "faults": 0
+  },
+  {
+   "case": "랙 교환 · AMR 2",
+   "mtbf": 1800.0,
+   "react": null,
+   "n": 40,
+   "per_h": 79.8,
+   "sd": 10.9,
+   "min": 56.0,
+   "stop_avg": 300.1,
+   "faults": 131
+  },
+  {
+   "case": "랙 교환 · AMR 2",
+   "mtbf": 1800.0,
+   "react": 30.0,
+   "n": 40,
+   "per_h": 100.5,
+   "sd": 6.4,
+   "min": 83.0,
+   "stop_avg": 53.8,
+   "faults": 157
+  },
+  {
+   "case": "랙 교환 · AMR 3",
+   "mtbf": 0.0,
+   "react": null,
+   "n": 40,
+   "per_h": 129.5,
+   "sd": 0.7,
+   "min": 128.0,
+   "stop_avg": null,
+   "faults": 0
+  },
+  {
+   "case": "랙 교환 · AMR 3",
+   "mtbf": 1800.0,
+   "react": null,
+   "n": 40,
+   "per_h": 88.2,
+   "sd": 12.0,
+   "min": 62.0,
+   "stop_avg": 300.1,
+   "faults": 205
+  },
+  {
+   "case": "랙 교환 · AMR 3",
+   "mtbf": 1800.0,
+   "react": 30.0,
+   "n": 40,
+   "per_h": 122.3,
+   "sd": 4.2,
+   "min": 107.0,
+   "stop_avg": 59.9,
+   "faults": 243
+  },
+  {
+   "case": "랙 교환 · AMR 3",
+   "mtbf": 1800.0,
+   "react": 10.0,
+   "n": 40,
+   "per_h": 126.2,
+   "sd": 2.4,
+   "min": 122.0,
+   "stop_avg": 32.0,
+   "faults": 233
+  },
+  {
+   "case": "랙 교환 · AMR 3",
+   "mtbf": 1800.0,
+   "react": 60.0,
+   "n": 40,
+   "per_h": 117.0,
+   "sd": 7.0,
+   "min": 106.0,
+   "stop_avg": 96.0,
+   "faults": 232
+  },
+  {
+   "case": "랙 교환 · AMR 3",
+   "mtbf": 1800.0,
+   "react": 120.0,
+   "n": 40,
+   "per_h": 103.8,
+   "sd": 8.3,
+   "min": 84.0,
+   "stop_avg": 177.0,
+   "faults": 223
+  }
+ ]
+}
