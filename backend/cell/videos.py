@@ -1,6 +1,6 @@
 """YouTube Data API v3 연동 (F1302 외부 API 활용).
 
-AMR이 고장 나 사람이 라인 안으로 들어가기 전에 볼 안전 교육 영상을 찾아 준다. 키는 .env의 YOUTUBE_API_KEY에만 두고,
+AMR이 고장 났을 때 작업자가 따라 할 점검·조치 영상을 증상에 맞춰 찾아 준다. 키는 .env의 YOUTUBE_API_KEY에만 두고,
 브라우저에는 노출하지 않도록 Django가 대신 호출한다(NF1302). 같은 검색어는 10분 캐시한다(쿼터 절약).
 """
 
@@ -14,14 +14,15 @@ SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
 CACHE_SEC = 600
 _cache = {}
 
-# 안전보건공단 공식 채널에서만 찾는다. 검색어만으로 찾으면 공장과 관계없는 영상이 섞인다.
-KOSHA_CHANNEL = "UCu3HPCnMF_W07x6fmmwUuhQ"
+# AMR 제조사 Mobile Industrial Robots(MiR) 공식 채널에서만 찾는다. 검색어만으로 찾으면 관계없는 영상이 섞인다.
+MIR_CHANNEL = "UC3MRxsNU6AW_hKdExtnGr1Q"
 
-# 현장 출동 전에 볼 안전 주제 → 검색어
+# 고장 증상 → 검색어 (채널의 영상 제목이 영어다)
 TOPICS = {
-    "stop": {"label": "정비 중 운전 정지", "query": "정비 중 끼임 사고 예방"},
-    "robot": {"label": "로봇 끼임 예방", "query": "산업용 로봇 끼임 재해예방"},
-    "forklift": {"label": "지게차 충돌 예방", "query": "지게차 안전수칙"},
+    "wheel": {"label": "바퀴가 돌지 않음", "query": "inspecting drive wheels"},
+    "sensor": {"label": "앞을 인식하지 못함", "query": "inspecting 3D cameras"},
+    "power": {"label": "전원이 켜지지 않음", "query": "inspecting battery disconnect switch"},
+    "all": {"label": "전체 점검", "query": "preventative maintenance"},
 }
 
 
@@ -40,8 +41,8 @@ def search(query, max_results=4):
     try:
         resp = requests.get(SEARCH_URL, params={
             "key": settings.YOUTUBE_API_KEY, "part": "snippet", "type": "video", "q": query,
-            "maxResults": max_results, "safeSearch": "strict", "relevanceLanguage": "ko",
-            "channelId": KOSHA_CHANNEL, "videoEmbeddable": "true",      # 화면 안에서 재생할 수 있는 영상만
+            "maxResults": max_results, "safeSearch": "strict",
+            "channelId": MIR_CHANNEL, "videoEmbeddable": "true",      # 화면 안에서 재생할 수 있는 영상만
         }, timeout=8)
     except requests.RequestException as exc:
         raise VideoError(f"YouTube API에 연결하지 못했습니다: {exc.__class__.__name__}", 502) from exc

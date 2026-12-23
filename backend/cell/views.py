@@ -355,8 +355,8 @@ def my_interest_detail(request, pk):
 # =============================================================== 외부 API: YouTube (F1302)
 @api_view(["GET"])
 def video_list(request):
-    """현장 출동 전 안전 영상. ?topic=stop | robot | forklift"""
-    topic = videos.TOPICS.get(request.query_params.get("topic", "stop"))
+    """AMR 고장 조치 영상. ?topic=wheel | sensor | power | all"""
+    topic = videos.TOPICS.get(request.query_params.get("topic", "wheel"))
     if topic is None:
         return Response({"detail": f"topic은 {', '.join(videos.TOPICS)} 중 하나입니다."}, status=status.HTTP_400_BAD_REQUEST)
     query = topic["query"]

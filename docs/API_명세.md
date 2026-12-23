@@ -104,7 +104,7 @@
 
 | 메서드 | 주소 | 설명 |
 | --- | --- | --- |
-| GET | `/videos/?topic=stop\|robot\|forklift` | 현장 출동 전 안전 영상. YouTube Data API v3로 안전보건공단 채널에서 검색 (10분 캐시). 없는 주제 400, 키가 없으면 503, 호출 실패 502 |
+| GET | `/videos/?topic=wheel\|sensor\|power\|all` | AMR 고장 증상별 조치 영상. YouTube Data API v3로 AMR 제조사 MiR 채널에서 검색 (10분 캐시). 없는 주제 400, 키가 없으면 503, 호출 실패 502 |
 
 ## 교대 인계 커뮤니티
 
