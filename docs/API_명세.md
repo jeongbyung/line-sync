@@ -104,7 +104,7 @@
 
 | 메서드 | 주소 | 설명 |
 | --- | --- | --- |
-| GET | `/videos/?q=` 또는 `?defect_class=` | YouTube Data API v3 검색 결과 (10분 캐시). 키가 없으면 503, 호출 실패 502 |
+| GET | `/videos/?topic=wheel\|sensor\|power\|all` | AMR 고장 증상별 조치 영상. YouTube Data API v3로 AMR 제조사 MiR 채널에서 검색 (10분 캐시). 없는 주제 400, 키가 없으면 503, 호출 실패 502 |
 
 ## 교대 인계 커뮤니티
 

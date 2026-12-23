@@ -11,7 +11,7 @@ import os
 import numpy as np
 
 from ..line3 import (BAY_DX, BAY_Y, EMPTY_SLOT, FENCE_X, FG_SLOTS, MARKET_X, NG_POCKET, PALLET_Y, PITCH, RACK_KINDS, SERVICE,
-                     SERVICE_IN, SERVICE_Y, ST, ST_X, X_WEST,
+                     SERVICE_IN, SERVICE_Y, SPARE_BAY, ST, ST_X, X_WEST,
                      Y_MKT, Y_PROC, Y_RET, Y_SUP)
 from .factory_scene import P, YELLOW, Builder, yaw_quat
 from .line_arms import ARMS, NG_RACK_X
@@ -235,7 +235,7 @@ def _line(b, k, oy, out):
         b.box(f"{R}/svc{k_}", (sx + 0.15 * math.cos(yaw), oy + SERVICE_Y, 0.004), (2.0, 1.9, 0.003), SERVICE_COL)
         for i, y in enumerate((-0.92, 0.92)):
             b.box(f"{R}/svc{k_}_e{i}", (sx + 0.15 * math.cos(yaw), oy + SERVICE_Y + y, 0.007), (2.0, 0.07, 0.003), YELLOW)
-        b.asset("label_service", f"{R}/svc{k_}_label", (sx + 0.2 * math.cos(yaw), oy + SERVICE_Y - 1.35, 0.008))
+        b.asset("label_spare" if k_ == SPARE_BAY else "label_service", f"{R}/svc{k_}_label", (sx + 0.2 * math.cos(yaw), oy + SERVICE_Y - 1.35, 0.008))
 
     # ---------- 지게차 구역 ----------
     b.asset("label_forklift", f"{R}/fork_label", (39.6, oy - 4.4, 0.008))

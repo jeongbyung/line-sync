@@ -303,7 +303,7 @@ FONT = next((f for f in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
 # 바닥 글자 (공정 이름, 라인 번호 등)와 검사 결과판
 LABELS = {"st00": "ST00 패널 투입", "st10": "ST10 모듈", "st20": "ST20 스피커", "st30": "ST30 검사", "st40": "ST40 트림",
           "st50": "ST50 적재", "ng": "NG 재작업", "market": "자재 슈퍼마켓", "forklift": "지게차 전용", "fg": "완성품 창고",
-          "service": "정비 구역", "line1": "LINE 1", "line2": "LINE 2", "line3": "LINE 3"}
+          "service": "AS 대기", "spare": "예비 AMR", "line1": "LINE 1", "line2": "LINE 2", "line3": "LINE 3"}
 
 
 def text_mesh(name, text, size, material, depth=0.002, parent=None):

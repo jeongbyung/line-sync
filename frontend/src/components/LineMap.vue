@@ -13,7 +13,7 @@ const TYPE = {
 const PHASE = {
   PROCESS: '조립 중', RETURN: '복귀', NG: '불량 분기', IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', SWAP: '랙 교환', SERVICE: '정비',
   TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기', TO_PALLET: '완성품 랙으로', TO_FG: '창고로 운반', TO_EMPTY: '빈 랙 가지러',
-  RETURN_EMPTY: '빈 랙 반납', TO_HOME: '복귀',
+  RETURN_EMPTY: '빈 랙 반납', TO_HOME: '복귀', SPARE: '예비', OUT: 'AS 대기',
 }
 const ST_STATE = { busy: 'busy', wait_part: 'wait', verdict: 'verdict', blocked: 'blocked' }
 
@@ -53,7 +53,7 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
 
           <g v-for="(v, i) in l.service || []" :key="'v' + i">
             <rect :x="v.x - 1.1" :y="Y(v.y + 0.9)" width="2.2" height="1.8" rx="0.2" class="service" />
-            <text :x="v.x" :y="Y(v.y - 1.75)" class="tiny">정비</text>
+            <text :x="v.x" :y="Y(v.y - 1.75)" class="tiny">{{ v.name || '정비' }}</text>
           </g>
           <g v-for="m in l.market" :key="m.kind">
             <rect :x="m.x - 2" :y="Y(m.y + 0.5)" width="4" height="1" rx="0.15" class="market" />
@@ -90,12 +90,20 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
           <text :x="l.fork_zone[2] - 0.6" :y="Y(l.fork_zone[3]) + 1.3" class="zone-name">완성품 창고</text>
         </g>
 
+        <g v-for="l in state.lines || []" :key="'w' + l.k">
+          <g v-if="l.worker" class="worker" :style="{ transform: `translate(${l.worker.x}px, ${Y(l.worker.y)}px)` }">
+            <circle v-if="l.worker.out" r="1.3" class="worker-ring" />
+            <circle r="0.48" class="worker-body" />
+            <title>라인 {{ l.k }} 작업자{{ l.worker.out ? ' · 통로 안 (주변 AMR 서행)' : ' · 대기' }}</title>
+          </g>
+        </g>
+
         <g v-for="r in robots" :key="r.id" class="veh" :style="robotStyle(r)" @click="selected = r.id">
           <circle v-if="r.broken" r="1.9" class="fault-ring" />
           <circle v-if="r.ext" r="1.25" class="ext-ring" />
           <circle v-if="selected === r.id" r="1.5" class="sel-ring" />
           <rect :x="-TYPE[r.type].w / 2" :y="-TYPE[r.type].h / 2" :width="TYPE[r.type].w" :height="TYPE[r.type].h" rx="0.2"
-                :fill="r.broken || r.phase === 'NG' ? '#c93a2f' : TYPE[r.type].color" :opacity="r.type === 'agv' && !r.loaded ? 0.45 : 1" class="body" />
+                :fill="r.broken || ['NG', 'OUT'].includes(r.phase) ? '#c93a2f' : TYPE[r.type].color" :opacity="(r.type === 'agv' && !r.loaded) || ['SPARE', 'OUT'].includes(r.phase) ? 0.45 : 1" class="body" />
           <path :d="`M${TYPE[r.type].w / 2} 0 l-0.5 -0.3 l0 0.6 Z`" class="nose" />
           <rect v-if="r.loaded" x="-0.5" y="-0.3" width="0.75" height="0.6" rx="0.08" class="load" />
           <title>{{ r.id }} {{ r.broken ? '고장 · ' : '' }}{{ PHASE[r.phase] || r.phase }}{{ r.vehicle ? ` · ${r.vehicle}` : '' }}</title>
@@ -103,6 +111,7 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
       </svg>
       <div class="legend">
         <span v-for="(t, k) in TYPE" :key="k"><i :style="{ background: t.color }"></i>{{ t.label }} {{ robots.filter((r) => r.type === k).length }}</span>
+        <span><i class="man"></i>작업자</span>
         <span><i class="ring"></i>웹 주문 차량</span>
         <span><i style="background: #fdecea; border: 1px solid #c93a2f"></i>불량 구역</span>
       </div>
@@ -185,6 +194,10 @@ const robotStyle = (r) => ({ transform: `translate(${r.x}px, ${Y(r.y)}px) rotate
 .rack.gone { fill: none; stroke-dasharray: 0.2 0.15; opacity: 0.6; }
 .rack-fill { fill: #7fbfae; }
 .service { fill: #fff4d6; stroke: #c77700; stroke-width: 0.08; stroke-dasharray: 0.3 0.2; }
+.worker { transition: transform 0.5s linear; }
+.worker-body { fill: #e8590c; stroke: #fff; stroke-width: 0.14; }
+.worker-ring { fill: #e8590c22; stroke: #e8590c; stroke-width: 0.1; }
+.legend .man { background: #e8590c; border-radius: 50%; }
 .fault-ring { fill: #c93a2f22; stroke: #c93a2f; stroke-width: 0.16; animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .fault-ring { animation: none; } }

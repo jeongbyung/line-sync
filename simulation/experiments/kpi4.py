@@ -5,7 +5,7 @@
 - 라인 하나만 돌린다(라인끼리 나누는 것이 없다). 변동 조건은 3차와 같다: 작업 시간 표준편차 10%, 랙 채우기에 MoRoOp 실측 지연.
 - 고장: AMR 한 대가 평균 30분마다 고장, 그 가운데 30%는 원격으로 풀리지 않는다 (둘 다 가정).
 - 관제 없음: 5분 뒤 현장에서 발견해 복구 (가정). 관제 있음: 반응 시간 뒤 원격 재시도, 실패하면 같은 시간 뒤 현장 출동.
-  정비원 도착 45초, 수동 운전 1m/s, 정비 3분 (가정).
+  작업자 도착 45초, 수동 운전 1m/s (가정). 구동부가 나간 차는 빠지고 예비 AMR이 대신 들어온다.
 - 워밍업 15분 뒤 1시간, 시드 40개.
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def main():
                     "min": round(min(v), 1), "stop_avg": round(st.mean(stops), 1) if stops else None, "faults": len(stops)})
     OUT.mkdir(parents=True, exist_ok=True)
     meta = {"warm_sec": WARM, "span_sec": SPAN, "seeds": SEEDS, "op_spread": 0.10, "hard_ratio": L.Params.hard_ratio,
-            "unattended_sec": L.Params.amr_mttr, "call_sec": L.Params.call_sec, "repair_sec": L.Params.repair_sec}
+            "unattended_sec": L.Params.amr_mttr, "call_sec": L.Params.call_sec}
     (OUT / "results.json").write_text(json.dumps({"meta": meta, "summary": out}, ensure_ascii=False, indent=1))
     for r in out:
         how = "고장 없음" if not r["mtbf"] else "관제 없음" if r["react"] is None else f"관제 {r['react']:.0f}초"

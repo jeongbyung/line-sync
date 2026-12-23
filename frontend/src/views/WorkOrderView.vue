@@ -6,7 +6,6 @@ import { partImage } from '../assets'
 import DataBadge from '../components/DataBadge.vue'
 import CurveChart from '../components/CurveChart.vue'
 import RiskBadge from '../components/RiskBadge.vue'
-import VideoList from '../components/VideoList.vue'
 import { EVENT_LABEL, dt, hms, min } from '../fmt'
 import { useAuthStore } from '../stores/auth'
 
@@ -127,7 +126,6 @@ watch(() => route.params.code, load)
                 </li>
               </ul>
               <p v-else class="sub">비슷한 차량에 남은 조치 기록이 아직 없습니다. 아래에 조치를 남기면 다음 재검토 때 여기에 추천됩니다.</p>
-              <VideoList v-if="cmp.similar.length" class="mt-3" :defect-class="cmp.similar[0].class" title="유사 불량 관련 작업 표준·교육 영상" />
             </template>
           </template>
           <p v-else-if="cmp" class="sub">{{ cmp.detail }}</p>

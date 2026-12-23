@@ -31,6 +31,7 @@ ap.add_argument("--tour", action="store_true", help="시작부터 장면을 차�
 ap.add_argument("--tour-sec", type=float, default=10.0, help="장면마다 머무는 실제 초")
 ap.add_argument("--fault-at", default="", help="시연용 AMR 고장: '시뮬초:라인:종류'를 쉼표로 (종류 path | drive). 예) 60:2:path")
 ap.add_argument("--react", type=float, default=None, help="관제 대신 이 시간(시뮬 초) 뒤에 자동으로 조치 (웹 없이 볼 때)")
+ap.add_argument("--snap-line", type=int, default=0, help="스냅샷을 찍을 라인 (0이면 2라인)")
 ap.add_argument("--web", action="store_true", help="LineSync 웹과 연동 (simulation/.env)")
 args = ap.parse_args()
 
@@ -79,7 +80,7 @@ if args.web:
     print(f"[web] {bridge.base} 연동", flush=True)
 
 mid = PITCH * (args.lines - 1) / 2
-HOME_LINE = min(2, args.lines)               # 웹 주문이 없을 때 가까이 보는 라인
+HOME_LINE = min(args.snap_line or 2, args.lines)               # 웹 주문이 없을 때 가까이 보는 라인
 
 
 def view_of(name, line=HOME_LINE):
@@ -100,6 +101,8 @@ def view_of(name, line=HOME_LINE):
         "ng": ((23.6, ly - 5.6, 3.0), (20.3, ly - 1.6, 0.8)),
         "pallet": ((39.0, ly - 9.0, 5.2), (39.0, ly + 1.0, 0.6)),
         "supply": ((-7.0, ly + 6.4, 4.0), (8.0, ly + 4.4, 0.6)),
+        "service": ((22.5, ly + 2.2, 4.6), (30.0, ly + 6.0, 0.7)),
+        "spare": ((3.6, ly + 2.6, 4.2), (-4.0, ly + 5.8, 0.6)),
     }[name]
 
 

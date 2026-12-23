@@ -46,7 +46,7 @@ def one(job):
     while f.now < WARM + SPAN:
         f.tick(dt)
         n += amr
-        busy += sum(a.phase != "IDLE" for a in ln.amrs)
+        busy += sum(a.phase != "IDLE" for a in ln.amrs if not a.off)
     return {"exp": exp, "x": x, "series": series, "per_h": (ln.finished - done) / SPAN * 3600,
             "amr_busy": 100 * busy / n, "wait": {s: 100 * (ln.st[s].t_wait - wait[s]) / SPAN for s in L.ST}}
 

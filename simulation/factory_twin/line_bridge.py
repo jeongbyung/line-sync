@@ -20,12 +20,12 @@ import urllib.error
 
 from .bridge import MODULE_PREFIX, WebBridge
 from .line3 import (EMPTY_SLOT, FENCE_X, FG_SLOTS, KIND_KO, MARKET_X, NG_CAP, NG_POCKET, PALLET_CAP, PALLET_X, PALLET_Y,
-                    RACK_CAP, RACK_DX, RACK_DX_ST00, RACK_KINDS, RACK_Y, SCREWS, SERVICE, SERVICE_IN, SERVICE_Y, ST, ST_NAME,
+                    RACK_CAP, RACK_DX, RACK_DX_ST00, RACK_KINDS, RACK_Y, SCREWS, SERVICE, SERVICE_IN, SERVICE_Y, SPARE_BAY, ST, ST_NAME,
                     ST_X, Factory)
 
 PHASE = {"IDLE": "IDLE", "TO_RACK": "TO_PICKUP", "PICK_RACK": "TO_PICKUP", "TO_BACK": "TO_PICKUP", "DROP_EMPTY": "SWAP",
          "TO_OUT": "SWAP", "TAKE_FULL": "SWAP", "TO_MARKET": "TO_PICKUP", "FILL": "LOADING", "TO_STATION": "TO_DROPOFF",
-         "PLACE_RACK": "UNLOADING", "EVAC": "SERVICE", "SERVICE": "SERVICE"}
+         "PLACE_RACK": "UNLOADING", "EVAC": "SERVICE", "SERVICE": "SERVICE", "JOIN": "SPARE"}
 
 
 WAIT_SEC = 8.0             # 웹 답을 기다리는 최대 시간. 배속과 상관없게 실제 시간으로 잰다
@@ -234,7 +234,8 @@ class LineBridge(WebBridge):
                           "pallets": [{"x": PALLET_X, "y": oy + y, "cap": PALLET_CAP} for y in PALLET_Y],
                           "fg": [{"x": x, "y": oy + y} for x, y in FG_SLOTS],
                           "empty": {"x": EMPTY_SLOT[0], "y": oy + EMPTY_SLOT[1]},
-                          "service": [{"x": x + SERVICE_IN * math.cos(yaw), "y": oy + SERVICE_Y} for x, yaw in SERVICE.values()],
+                          "service": [{"x": x + SERVICE_IN * math.cos(yaw), "y": oy + SERVICE_Y, "name": "예비" if k == SPARE_BAY else "AS 대기"}
+                                      for k, (x, yaw) in SERVICE.items()],
                           "fork_zone": [FENCE_X, oy - 5.4, 50.0, oy + 8.0]})
         return {"name": "3라인 지그 AGV 공장", "kind": "line3", "nodes": nodes, "links": links, "cells": [], "lines": lines,
                 "bounds": [-7.5, -6.5, 50.5, self.prod.lines[-1].oy + 10.0]}
@@ -273,7 +274,12 @@ class LineBridge(WebBridge):
             left = ln.screws_left()
             on_amr = {u.external_id for a in ln.amrs if a.rack for u in ln._jis_units(a.rack)}
             last = {**ln.last, "t": round(ln.last["t"], 1)} if ln.last else None
+            w = ln.worker
             lines.append({"k": ln.k, "finished": ln.finished, "stations": stations,
+                          # 예비 AMR: ready(대기) | used(투입됨) | none(없음), 작업자: 통로에 나와 있으면 out
+                          "spare": "none" if ln.spare is None else "ready" if ln.spare.phase == "SPARE" else "used",
+                          "drive_down": ln.drive_down,
+                          "worker": {"x": round(w.x, 2), "y": round(w.y, 2), "out": w.out, "mode": w.mode},
                           "racks": [{"st": st, "slot": i, "level": rk.level, "present": rk.present}
                                     for (st, i), rk in ln.racks.items()],
                           "next": [u.vehicle for u in ln.plan][:6],

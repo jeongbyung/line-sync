@@ -5,7 +5,6 @@ import { useRoute } from 'vue-router'
 import api, { errorText } from '../api'
 import DataBadge from '../components/DataBadge.vue'
 import CurveChart from '../components/CurveChart.vue'
-import VideoList from '../components/VideoList.vue'
 
 const route = useRoute()
 const run = ref(null)
@@ -68,8 +67,5 @@ watch(() => route.params.id, load)
         <p class="sub mt-2">유클리드 거리로 후보 40건을 고른 뒤 DTW(창 10)로 다시 순위를 매겨요.</p>
       </section>
     </div>
-    <section class="panel mt-3">
-      <VideoList :defect-class="run.defect_class" />
-    </section>
   </div>
 </template>
