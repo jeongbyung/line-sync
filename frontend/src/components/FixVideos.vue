@@ -1,9 +1,9 @@
 <script setup>
-// 현장 출동 전 안전 영상. YouTube Data API(F1302)로 안전보건공단 영상을 찾고, 누르면 화면 안에서 재생한다.
+// AMR 고장 조치 영상. YouTube Data API(F1302)로 AMR 제조사의 점검·조치 영상을 찾고, 누르면 화면 안에서 재생한다.
 import { ref, watch } from 'vue'
 import api, { errorText } from '../api'
 
-const TOPICS = [['stop', '정비 중 운전 정지'], ['robot', '로봇 끼임 예방'], ['forklift', '지게차 충돌 예방']]
+const TOPICS = [['wheel', '바퀴가 돌지 않음'], ['sensor', '앞을 인식하지 못함'], ['power', '전원이 켜지지 않음'], ['all', '전체 점검']]
 const props = defineProps({ code: String })
 const topic = ref('')
 const videos = ref([])
@@ -25,15 +25,15 @@ async function pick(t) {
     notice.value = errorText(e)
   }
 }
-// 구동부 고장은 차를 세우고 손대는 일이고, 경로 이탈은 움직이는 로봇 옆으로 들어가는 일이다
-watch(() => props.code, (c) => pick(c === 'path' ? 'robot' : 'stop'), { immediate: true })
+// 구동부 이상이면 바퀴, 경로 이탈이면 센서와 카메라 쪽 영상을 먼저 보여 준다
+watch(() => props.code, (c) => pick(c === 'path' ? 'sensor' : 'wheel'), { immediate: true })
 </script>
 
 <template>
   <section class="panel mb-3">
     <div class="head">
-      <div><h2>현장 출동 전 안전 영상</h2><div class="sub">고장 종류에 맞는 안전보건공단 영상을 YouTube에서 찾습니다.</div></div>
-      <div class="btn-group" role="group" aria-label="안전 주제">
+      <div><h2>AMR 고장 조치 영상</h2><div class="sub">고장 증상에 맞는 점검·조치 영상을 YouTube에서 찾습니다. AMR 제조사 MiR의 공식 영상이라 기종에 따라 순서가 다를 수 있습니다.</div></div>
+      <div class="btn-group" role="group" aria-label="고장 증상">
         <button v-for="[k, t] in TOPICS" :key="k" class="btn btn-sm" :class="topic === k ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="topic === k" @click="pick(k)">{{ t }}</button>
       </div>
     </div>

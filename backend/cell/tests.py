@@ -321,7 +321,7 @@ class ApiTests(TestCase):
     # ---- 외부 API (F1302)
     def test_videos_without_key_returns_503(self):
         with self.settings(YOUTUBE_API_KEY=""):
-            r = self.c.get("/api/videos/?topic=stop")
+            r = self.c.get("/api/videos/?topic=wheel")
         self.assertEqual(r.status_code, 503)
         self.assertIn("YOUTUBE_API_KEY", r.data["detail"])
 
@@ -331,9 +331,9 @@ class ApiTests(TestCase):
             "title": "t", "channelTitle": "c", "thumbnails": {"default": {"url": "u"}}}}]}
         with self.settings(YOUTUBE_API_KEY="k"), mock.patch("cell.videos.requests.get", return_value=fake) as get, \
                 mock.patch.dict("cell.videos._cache", clear=True):
-            r = self.c.get("/api/videos/?topic=forklift")
+            r = self.c.get("/api/videos/?topic=power")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(get.call_args.kwargs["params"]["q"], "지게차 안전수칙")
+        self.assertEqual(get.call_args.kwargs["params"]["q"], "inspecting battery disconnect switch")
         self.assertEqual(get.call_args.kwargs["params"]["videoEmbeddable"], "true")
         self.assertEqual(r.data["videos"][0]["url"], "https://www.youtube.com/watch?v=abc")
 
