@@ -4,6 +4,7 @@ import api, { errorText } from '../api'
 import DataBadge from '../components/DataBadge.vue'
 import EmptyState from '../components/EmptyState.vue'
 import IncidentPanel from '../components/IncidentPanel.vue'
+import SafetyVideos from '../components/SafetyVideos.vue'
 import { dt } from '../fmt'
 import { useAuthStore } from '../stores/auth'
 import { useSimState } from '../useSimState'
@@ -16,6 +17,8 @@ const sum = ref(null)
 const error = ref('')
 const demo = ref({ line: 2, code: 'path' })
 const notice = ref('')
+const usedUp = computed(() => demo.value.code === 'drive' && state.value.lines?.find((l) => l.k === demo.value.line)?.drive_down)
+const lastCode = computed(() => (rows.value.find((r) => ['OPEN', 'ACTING'].includes(r.status)) || rows.value[0])?.code)
 let timer
 
 const sec = (s) => (s == null ? '-' : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`)
@@ -52,7 +55,8 @@ onUnmounted(() => clearInterval(timer))
         <span class="sub">시연용 고장 내기</span>
         <select v-model.number="demo.line" class="form-select form-select-sm" aria-label="라인"><option v-for="k in 3" :key="k" :value="k">라인 {{ k }}</option></select>
         <select v-model="demo.code" class="form-select form-select-sm" aria-label="고장 종류"><option value="path">주행 경로 이탈</option><option value="drive">구동부 이상</option></select>
-        <button class="btn btn-sm btn-outline-secondary" :disabled="!auth.can('production') || !state.online">발생</button>
+        <button class="btn btn-sm btn-outline-secondary" :disabled="!auth.can('production') || !state.online || usedUp">발생</button>
+        <span v-if="usedUp" class="sub">이 라인은 예비 AMR을 이미 썼습니다.</span>
       </form>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
@@ -66,6 +70,8 @@ onUnmounted(() => clearInterval(timer))
       <div class="panel kpi"><span class="label">첫 조치까지</span><span class="value">{{ sec(sum.response_avg) }}</span><span class="sub">고장부터 관제자가 누르기까지 평균</span></div>
       <div class="panel kpi" :class="{ warn: sum.unattended }"><span class="label">조치 없이 지나간 고장</span><span class="value">{{ sum.unattended }}</span><span class="sub">현장에서 뒤늦게 발견</span></div>
     </div>
+
+    <SafetyVideos :code="lastCode" />
 
     <section class="panel">
       <h2>고장 이력</h2>

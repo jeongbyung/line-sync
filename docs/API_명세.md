@@ -104,7 +104,7 @@
 
 | 메서드 | 주소 | 설명 |
 | --- | --- | --- |
-| GET | `/videos/?q=` 또는 `?defect_class=` | YouTube Data API v3 검색 결과 (10분 캐시). 키가 없으면 503, 호출 실패 502 |
+| GET | `/videos/?topic=stop\|robot\|forklift` | 현장 출동 전 안전 영상. YouTube Data API v3로 안전보건공단 채널에서 검색 (10분 캐시). 없는 주제 400, 키가 없으면 503, 호출 실패 502 |
 
 ## 교대 인계 커뮤니티
 

@@ -28,7 +28,8 @@ from .sim_map import OFFLINE_SEC, STATE_KEY, _is_bridge
 
 ACTIVE = AmrIncident.ACTIVE
 BUSY = (IncidentAction.Status.PENDING, IncidentAction.Status.RUNNING)
-STATE_LABEL = {"down": "정지", "retry": "원격 재시도 중", "called": "정비원 이동 중", "manual": "수동 운전으로 통로 비우는 중",
+STATE_LABEL = {"down": "정지", "retry": "원격 재시도 중", "called": "작업자 이동 중", "manual": "작업자가 정비 구역으로 빼는 중",
+               "onsite": "작업자가 현장에서 바로잡는 중", "swap": "예비 AMR 투입 중",
                "repair": "정비 구역에서 수리 중", "rejoin": "통로 복귀 중", "done": "복구 완료"}
 DEMO_KEY, DEMO_TTL = "sim_demo_faults", 30
 DEMO_CODES = {"path": "주행 경로 이탈", "drive": "구동부 이상"}

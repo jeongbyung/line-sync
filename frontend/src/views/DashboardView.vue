@@ -23,9 +23,9 @@ const router = useRouter()
 // 3라인 시뮬레이션이 켜져 있으면 AMR 상태도 시뮬레이션이 보내는 값을 쓴다
 const { state: sim, isLine3 } = useSimState()
 const RACK = { panel: '도어 패널', module: '도어 모듈', speaker: '스피커', screw: '나사', trim: '도어 트림' }
-const AMR_PHASE = { IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', SWAP: '랙 교환', SERVICE: '정비', TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기' }
+const AMR_PHASE = { IDLE: '대기', TO_PICKUP: '빈 랙 회수', LOADING: '랙 채우기', SWAP: '랙 교환', SERVICE: '정비', TO_DROPOFF: '랙 공급', UNLOADING: '랙 내려놓기', SPARE: '예비', OUT: 'AS 대기' }
 const simAmrs = computed(() => sim.value.robots.filter((r) => r.type === 'amr').map((r) => ({
-  id: r.id, line: r.line, busy: r.phase !== 'IDLE', broken: r.broken, label: r.broken ? '고장' : AMR_PHASE[r.phase] || r.phase, kind: RACK[r.kind], exts: r.exts || [],
+  id: r.id, line: r.line, busy: !['IDLE', 'SPARE', 'OUT'].includes(r.phase), broken: r.broken, label: r.broken ? '고장' : AMR_PHASE[r.phase] || r.phase, kind: RACK[r.kind], exts: r.exts || [],
 })))
 const d = ref(null)
 const error = ref('')
